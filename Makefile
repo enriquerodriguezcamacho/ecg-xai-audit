@@ -1,0 +1,32 @@
+# Skeleton: M0 completes it; later milestones add the scripts each target calls.
+PY := uv run python
+RUN ?= $(shell cat results/main_run.txt 2>/dev/null)
+SPLIT ?= probe_val
+SUITE ?= core
+METHODS ?= course,controls
+.PHONY: test test-all lint fmt data checks cache train grid glassbox xai examples global xai-eval reliance \
+        intervention figures tables gallery report xai-final final-eval fetch-checkpoints
+
+test:              ; uv run pytest tests/unit tests/data -q -m "not slow"
+test-all:          ; uv run pytest -q
+lint:              ; uv run ruff check . && uv run ruff format --check .
+fmt:               ; uv run ruff format . && uv run ruff check --fix .
+data:              ; bash scripts/download_data.sh
+checks:            ; $(PY) scripts/data_checks.py
+cache:             ; $(PY) scripts/make_cache.py && $(PY) scripts/make_probes.py
+train:             ; $(PY) scripts/train.py --config $(CFG) --seed $(SEED)
+grid:              ; bash scripts/launch_grid.sh $(GRID)
+glassbox:          ; $(PY) scripts/run_glassbox.py
+xai:               ; $(PY) scripts/run_xai.py --run $(RUN) --methods $(METHODS) --split $(SPLIT)
+examples:          ; $(PY) scripts/run_xai.py --run $(RUN) --examples --split $(SPLIT)
+global:            ; $(PY) scripts/run_global.py
+xai-eval:          ; $(PY) scripts/run_xai_eval.py --split $(SPLIT) --suite $(SUITE)
+reliance:          ; $(PY) scripts/run_xai_eval.py --split $(SPLIT) --suite reliance
+intervention:      ; $(PY) scripts/run_intervention.py --name $(NAME)
+figures:           ; $(PY) scripts/make_figures.py --all
+tables:            ; $(PY) scripts/make_tables.py --all
+gallery:           ; $(PY) scripts/build_gallery.py
+report:            ; latexmk -pdf -cd report/main.tex
+xai-final:         ; $(PY) scripts/run_xai.py --frozen --split probe_test,probe_test_sub --methods all && $(PY) scripts/run_xai_eval.py --frozen --split probe_test --suite all
+final-eval:        ; test -f results/FINAL_EVAL_UNLOCKED && $(PY) scripts/final_eval.py
+fetch-checkpoints: ; $(PY) scripts/release_checkpoints.py --fetch

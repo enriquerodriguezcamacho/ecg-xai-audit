@@ -1,0 +1,19 @@
+# data and outputs (never commit)
+data/
+results/
+checkpoints/
+logs/
+*.npz
+*.npy
+*.safetensors
+# environments and secrets
+.venv/
+envs/*/.venv/
+.env
+.claude/settings.local.json
+CLAUDE.local.md
+# python
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
