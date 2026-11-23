@@ -1,0 +1,144 @@
+{
+ "resnet1d_wang_subdiag": {
+  "grid": "R2",
+  "path": "configs/train/grid/resnet1d_wang_subdiag.yaml"
+ },
+ "resnet1d_wang_superdiag_shuffled": {
+  "grid": "R4",
+  "path": "configs/train/grid/resnet1d_wang_superdiag_shuffled.yaml"
+ },
+ "resnet1d_wang_superdiag_reweight": {
+  "grid": "R6",
+  "path": "configs/train/grid/resnet1d_wang_superdiag_reweight.yaml"
+ },
+ "resnet1d_wang_superdiag_noiseaug": {
+  "grid": "R7",
+  "path": "configs/train/grid/resnet1d_wang_superdiag_noiseaug.yaml"
+ },
+ "resnet1d_wang_superdiag_bandpass": {
+  "grid": "R8",
+  "path": "configs/train/grid/resnet1d_wang_superdiag_bandpass.yaml"
+ },
+ "resnet1d_wang_superdiag_artifact_rho0.0": {
+  "grid": "R9",
+  "path": "configs/train/grid/resnet1d_wang_superdiag_artifact_rho0.0.yaml"
+ },
+ "resnet1d_wang_superdiag_artifact_rho0.5": {
+  "grid": "R9",
+  "path": "configs/train/grid/resnet1d_wang_superdiag_artifact_rho0.5.yaml"
+ },
+ "resnet1d_wang_superdiag_artifact_rho0.9": {
+  "grid": "R9",
+  "path": "configs/train/grid/resnet1d_wang_superdiag_artifact_rho0.9.yaml"
+ },
+ "resnet1d_wang_superdiag_leads_clin_k1": {
+  "grid": "R5",
+  "path": "configs/train/grid/resnet1d_wang_superdiag_leads_clin_k1.yaml"
+ },
+ "resnet1d_wang_superdiag_leads_clin_k2": {
+  "grid": "R5",
+  "path": "configs/train/grid/resnet1d_wang_superdiag_leads_clin_k2.yaml"
+ },
+ "resnet1d_wang_superdiag_leads_clin_k3": {
+  "grid": "R5",
+  "path": "configs/train/grid/resnet1d_wang_superdiag_leads_clin_k3.yaml"
+ },
+ "resnet1d_wang_superdiag_leads_rand_k1_1": {
+  "grid": "R5",
+  "path": "configs/train/grid/resnet1d_wang_superdiag_leads_rand_k1_1.yaml"
+ },
+ "resnet1d_wang_superdiag_leads_rand_k1_2": {
+  "grid": "R5",
+  "path": "configs/train/grid/resnet1d_wang_superdiag_leads_rand_k1_2.yaml"
+ },
+ "resnet1d_wang_superdiag_leads_rand_k2_1": {
+  "grid": "R5",
+  "path": "configs/train/grid/resnet1d_wang_superdiag_leads_rand_k2_1.yaml"
+ },
+ "resnet1d_wang_superdiag_leads_rand_k2_2": {
+  "grid": "R5",
+  "path": "configs/train/grid/resnet1d_wang_superdiag_leads_rand_k2_2.yaml"
+ },
+ "resnet1d_wang_superdiag_leads_rand_k3_1": {
+  "grid": "R5",
+  "path": "configs/train/grid/resnet1d_wang_superdiag_leads_rand_k3_1.yaml"
+ },
+ "resnet1d_wang_superdiag_leads_rand_k3_2": {
+  "grid": "R5",
+  "path": "configs/train/grid/resnet1d_wang_superdiag_leads_rand_k3_2.yaml"
+ },
+ "resnet1d_wang_superdiag_leads_rand_k6_1": {
+  "grid": "R5",
+  "path": "configs/train/grid/resnet1d_wang_superdiag_leads_rand_k6_1.yaml"
+ },
+ "resnet1d_wang_superdiag_leads_rand_k6_2": {
+  "grid": "R5",
+  "path": "configs/train/grid/resnet1d_wang_superdiag_leads_rand_k6_2.yaml"
+ },
+ "resnet1d_wang_superdiag_leads_k8": {
+  "grid": "R5",
+  "path": "configs/train/grid/resnet1d_wang_superdiag_leads_k8.yaml"
+ },
+ "_random_subsets_all": {
+  "rand_k1_1": [
+   "V5"
+  ],
+  "rand_k1_2": [
+   "V4"
+  ],
+  "rand_k1_3": [
+   "V3"
+  ],
+  "rand_k2_1": [
+   "II",
+   "V1"
+  ],
+  "rand_k2_2": [
+   "I",
+   "V6"
+  ],
+  "rand_k2_3": [
+   "V4",
+   "V6"
+  ],
+  "rand_k3_1": [
+   "V2",
+   "V3",
+   "V6"
+  ],
+  "rand_k3_2": [
+   "V2",
+   "V5",
+   "V6"
+  ],
+  "rand_k3_3": [
+   "I",
+   "V2",
+   "V3"
+  ],
+  "rand_k6_1": [
+   "I",
+   "II",
+   "V2",
+   "V3",
+   "V4",
+   "V6"
+  ],
+  "rand_k6_2": [
+   "I",
+   "II",
+   "V1",
+   "V2",
+   "V5",
+   "V6"
+  ],
+  "rand_k6_3": [
+   "II",
+   "V1",
+   "V2",
+   "V3",
+   "V5",
+   "V6"
+  ]
+ }
+}

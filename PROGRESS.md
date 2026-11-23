@@ -225,6 +225,15 @@
     10 epochs), resnet1d_wang_superdiag (R1), xresnet1d50_superdiag (R3).
   - Pilot in tmux (run-experiment skill); then gate G2: s/epoch per model, grid cost vs 48 CPU-h, cuts by the M5 rule.
 
+### M6 — Training grid and baselines (2026-11-23) — status: in progress
+- Plan: commit scripts/make_grid_configs.py (R2-R9 configs from R1; R5 clinical, 2+1 seeded random subsets per k, k=8;
+  XAI subsets and R10 added after M8), scripts/launch_grid.sh (sequential queue, skips finished runs, continues after a
+  failure) and queues configs/train/grid/queues/{day3,day4,day6}.txt after the D-015 cuts; launch day3 in tmux
+  (~20 runs incl. R3 s0, ~35 CPU-h, so the M6 run checks are next-day items).
+  Glass-box while the queue runs, with few threads: glassbox/{features,models}.py, scripts/run_glassbox.py
+  (prevalence, LR age+sex, elastic-net LR (C on val_a), EBM; imputer/scaler inside pipelines fitted on train ids),
+  results/glassbox/val_a_metrics.csv with patient-bootstrap CIs and the CNN row once R1 s0 exists; leakage-auditor.
+
 ### M? — <title> (date) — status: done | partial (reason)
 - What changed:
 - Key numbers (state the split: val_a / probe_val / probe_test / final):

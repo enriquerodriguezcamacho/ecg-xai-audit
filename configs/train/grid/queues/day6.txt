@@ -1,0 +1,3 @@
+# Day-6 queue (Tier 1): R6 and R7 seed 0 only; R9 rest, R8 and R10 were cut (D-015).
+configs/train/grid/resnet1d_wang_superdiag_reweight.yaml 0
+configs/train/grid/resnet1d_wang_superdiag_noiseaug.yaml 0

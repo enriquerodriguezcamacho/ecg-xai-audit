@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Sequential CPU queue (run-experiment skill, D-008): runs "<config> <seed>" lines of a queue file one at a time.
+# Usage: bash scripts/launch_grid.sh <queue name | path>   (queue name -> configs/train/grid/queues/<name>.txt)
+# A line whose run already finished (results/runs/<name>_s<seed>_*/metrics_val.json) is skipped, so the queue can be
+# restarted after an interruption; a failed run is logged and the queue continues.
+set -uo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+Q="${1:?queue name or file}"
+[[ -f "$Q" ]] || Q="configs/train/grid/queues/$Q.txt"
+[[ -f "$Q" ]] || { echo "no queue $Q" >&2; exit 2; }
+mkdir -p logs
+while read -r cfg seed; do
+  [[ -z "${cfg:-}" || "$cfg" == \#* ]] && continue
+  name="$(uv run python -c "import yaml,sys; print(yaml.safe_load(open(sys.argv[1]))['name'])" "$cfg")"
+  if compgen -G "results/runs/${name}_s${seed}_*/metrics_val.json" >/dev/null; then
+    echo "[queue] skip $name s$seed (finished)"; continue
+  fi
+  sha="$(git rev-parse --short HEAD)"
+  log="logs/${name}_s${seed}_${sha}.log"
+  echo "[queue] $(date -Iseconds) start $name s$seed -> $log"
+  if uv run python scripts/train.py --config "$cfg" --seed "$seed" >"$log" 2>&1; then
+    echo "[queue] $(date -Iseconds) done  $name s$seed"
+  else
+    echo "[queue] $(date -Iseconds) FAILED $name s$seed (see $log)"
+  fi
+done <"$Q"
+echo "[queue] $(date -Iseconds) queue $Q finished"
