@@ -330,7 +330,7 @@
 
 ## Running jobs
 | glass-box LR stage (D-024), tmux glassbox_lr | M6 baselines | scripts/run_glassbox.py --stage lr | 0 | 2026-11-23 17:03 | laptop | finished 17:09: every class and C converged (n_iter 50-418 of 5000), 608 of 750 columns used, LR features 326 s; val_a macro AUROC prevalence 0.500, LR age+sex 0.680, LR features 0.917 (dev, val_a; results/glassbox/lr_convergence.json) |
-| glass-box EBM stage, tmux glassbox_ebm | M6 baselines | scripts/run_glassbox.py --stage ebm --n-jobs 6 | 0 | 2026-11-23 17:09 | laptop | running (logs/glassbox_ebm.log, memory logs/glassbox_ebm_mem.log) |
+| glass-box EBM stage, tmux glassbox_ebm | M6 baselines | scripts/run_glassbox.py --stage ebm --n-jobs 6 | 0 | 2026-11-23 17:09 | laptop | finished 18:03 (3 199 s; min available memory 577 MB at 18:00 while a full pytest ran concurrently): val_a macro AUROC EBM 0.936 [0.928, 0.945] (dev; results/glassbox/val_a_metrics.csv). loky resource_tracker KeyError in the log is benign |
 | Kaggle session 1 v2 (accelerator NvidiaTeslaP100 -> runs on T4, D-026) | env + benchmark + R4 s0, R1 s1 | kaggle_s1.txt | 0, 1 | 2026-11-23 17:01 | Kaggle, code 597f401 | queued (v1 queued 13:50-17:01 on T4 x2) |
 | Kaggle session 1 (kernel kikerodriguezzz/ecgxai-s1 v1, private) | env probe + benchmark + R4 s0, R1 s1 (GPU) | configs/train/grid/queues/kaggle_s1.txt | 0, 1 | 2026-11-23 13:50 | Kaggle GPU, code sha 597f401 (K2; K = f485b46), datasets ecgxai-code-597f401 + ecgxai-ptbxl-cache (private) | running |
 **2026-11-23 ~13:25: local CPU queue STOPPED (D-020); no local training runs. The rest of the grid goes to Kaggle GPU
