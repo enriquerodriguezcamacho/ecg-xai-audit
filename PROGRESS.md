@@ -305,7 +305,14 @@
   - M2 diff (spec-reviewer + leakage-auditor): no blocking, leakage CLEAN (probe patients disjoint from train and
     from the other fold; labels re-derived from scp_codes). Open should-fix: test_probe_ids_hash should assert the
     file equals build_probes(...) (tests/data, add when the machine is free).
-- To do: localization.py (needs clinical_masks.yaml), scripts/run_xai_eval.py (store reader, aggregation with patient
+- 2026-11-23 afternoon (code level, toy-tested): configs/prereg.yaml + clinical_masks.yaml (0f5800b, D-021),
+  localization.py, stats.py (patient-bootstrap aggregation), criteria.py (verdicts from prereg.yaml), scripts/run_xai_eval.py
+  (all core checks; missing inputs recorded as "not run"), viz/tables.py + scripts/make_tables.py (T1, T2),
+  check_outputs areas xai (P3.6 pass/fail) and xai_eval. OPEN RULES (fail closed in criteria.py until the human decides):
+  P31_MODES (deletion and/or insertion for "faithful under s"), P31_AUC_STAT (mean or median of per-sample AUCs),
+  P21_CONFLICT (P2.1 when pass and fail conditions both hold). Still to do: F4-F7; the M9 verification needs the GPU runs
+  (R1 s0-2, R4, R3 s0, R2 s0) and `make xai` on probe_val / probe_val_sub.
+- Superseded to-do list: localization.py (needs clinical_masks.yaml), scripts/run_xai_eval.py (store reader, aggregation with patient
   bootstrap, --methods/--only/--n), viz/tables.py + make_tables.py (T1, T2), check_outputs --area xai_eval, F4-F7.
 
 ### M? — <title> (date) — status: done | partial (reason)
