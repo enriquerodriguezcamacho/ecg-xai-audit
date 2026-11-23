@@ -269,6 +269,19 @@
   lead_ranking.json (default IG baseline chosen on probe_val), region_importance.csv, check_outputs --area global, F3,
   then R5 XAI-subset configs into queues/day4.txt.
 
+### M9 — XAI evaluation battery, core (2026-11-23) — status: in progress (partial code only)
+- NOT created on purpose: configs/prereg.yaml and configs/clinical_masks.yaml (hook-frozen once created).
+  clinical_masks.yaml depends on the LAFB decision (docs/CLINICAL_MASKS.md: "edit this file (human) before M9 if names
+  differ"), and no battery can run before probe_ids.json exists, so creating them now adds irreversible risk for no
+  gain. Create both (verbatim copies + test_prereg_matches_doc, committed first) once the human has decided LAFB.
+- Done (committed, toy-tested, tests/unit/test_xai_eval.py 6 passed): xai_eval/levels.py (time / group_segment / group,
+  temporal marginal for Grad-CAM), agreement.py (rank_agreement, seed_stability), complexity.py (gini, entropy),
+  amplitude.py (amplitude_tracking), randomization.py (cascading_mprt with default re-init of conv/linear, BN untouched;
+  label_randomization; random_logit over classes negative for the record), faithfulness.py (deletion / insertion on
+  7 groups x chunks of 10 via replace_groups, |f(x)-f(b)| < 0.1 excluded and flagged, random_floor, curve_auc).
+- To do: localization.py (needs clinical_masks.yaml), scripts/run_xai_eval.py (store reader, aggregation with patient
+  bootstrap, --methods/--only/--n), viz/tables.py + make_tables.py (T1, T2), check_outputs --area xai_eval, F4-F7.
+
 ### M? — <title> (date) — status: done | partial (reason)
 - What changed:
 - Key numbers (state the split: val_a / probe_val / probe_test / final):
