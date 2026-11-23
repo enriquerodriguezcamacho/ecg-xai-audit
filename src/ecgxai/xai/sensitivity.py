@@ -1,0 +1,62 @@
+"""Sensitivity profiles (SPEC §8.3): per record, the L2 norm of the gradient with respect to the independent leads over
+each (group, wave) cell; summarised per class with mean, quantiles and max."""
+
+import numpy as np
+import pandas as pd
+import torch
+from torch import Tensor, nn
+
+from ecgxai.data.segments import WAVES
+from ecgxai.leads import GROUPS, INDEPENDENT, independent_grad
+
+GROUP_IDX = {
+    "limb": [INDEPENDENT.index("I"), INDEPENDENT.index("II")],
+    **{g: [INDEPENDENT.index(g)] for g in GROUPS[1:]},
+}
+
+
+def cell_sensitivity(model: nn.Module, x: Tensor, targets: Tensor, seg: Tensor) -> np.ndarray:
+    """(N, 7, 6): L2 norm of d logit_target / d u over the group's independent leads and the wave's samples."""
+    model.eval()
+    xg = x.clone().requires_grad_(True)
+    (g,) = torch.autograd.grad(model(xg)[torch.arange(len(x)), targets].sum(), xg)
+    ig2 = independent_grad(g).double() ** 2  # (N, 8, T)
+    s = seg.double()
+    out = np.zeros((len(x), len(GROUPS), len(WAVES)))
+    for gi, group in enumerate(GROUPS):
+        sq = ig2[:, GROUP_IDX[group]].sum(1)  # (N, T)
+        out[:, gi] = torch.einsum("nt,nwt->nw", sq, s).sqrt().numpy()
+    return out
+
+
+def sensitivity_profile(
+    model: nn.Module,
+    x: Tensor,
+    targets: Tensor,
+    seg: Tensor,
+    classes: list[str],
+    quantiles: tuple[float, ...] = (0.5, 0.9, 0.99),
+) -> pd.DataFrame:
+    """Columns class, group, wave, mean, q50, q90, q99, max, n (records of that target class)."""
+    s = cell_sensitivity(model, x, targets, seg)
+    rows = []
+    t = targets.numpy()
+    for k, c in enumerate(classes):
+        sel = s[t == k]
+        if not len(sel):
+            continue
+        for gi, group in enumerate(GROUPS):
+            for wi, wave in enumerate(WAVES):
+                v = sel[:, gi, wi]
+                rows.append(
+                    {
+                        "class": c,
+                        "group": group,
+                        "wave": wave,
+                        "mean": v.mean(),
+                        **{f"q{int(q * 100)}": np.quantile(v, q) for q in quantiles},
+                        "max": v.max(),
+                        "n": len(v),
+                    }
+                )
+    return pd.DataFrame(rows)

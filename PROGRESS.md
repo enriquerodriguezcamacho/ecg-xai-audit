@@ -260,6 +260,15 @@
 - Still to do (needs probe_ids.json): `make xai` on probe_val for R1 s0-2 and probe_val_sub for R2 s0, sanity battery
   on saliency and ig_zero, F2, M7 verification and reviews.
 
+### M8 — Global explanations and lead ranking (2026-11-23) — status: in progress (runs blocked on probe_ids.json)
+- Done (committed, toy-tested): xai/global_.py (cohort_profile, grouped_pfi by group / independent lead via
+  propagate_delta, wave and 42-cell ablation via perturb, glassbox_agreement), xai/sensitivity.py, glassbox/regions.py
+  (Uni-G name -> (group, wave) map; QT/RR/HR/QRS-T angle/LVH strain/age/sex unmapped and listed; "all" features split
+  over 7 groups; LR |standardised coef| and EBM term importances, interactions split equally); tests/unit/test_global.py.
+- To do once probes and R1 s0-2 exist: scripts/run_global.py (rank_val, correctly predicted probe_val positives),
+  lead_ranking.json (default IG baseline chosen on probe_val), region_importance.csv, check_outputs --area global, F3,
+  then R5 XAI-subset configs into queues/day4.txt.
+
 ### M? — <title> (date) — status: done | partial (reason)
 - What changed:
 - Key numbers (state the split: val_a / probe_val / probe_test / final):
