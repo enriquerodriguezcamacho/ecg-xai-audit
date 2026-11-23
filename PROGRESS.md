@@ -322,6 +322,7 @@
 - 06ff3a0 M7-M9 review fixes (D-019): 178 passed
 
 ## Running jobs
+| Kaggle session 1 (kernel kikerodriguezzz/ecgxai-s1 v1, private) | env probe + benchmark + R4 s0, R1 s1 (GPU) | configs/train/grid/queues/kaggle_s1.txt | 0, 1 | 2026-11-23 13:50 | Kaggle GPU, code sha 597f401 (K2; K = f485b46), datasets ecgxai-code-597f401 + ecgxai-ptbxl-cache (private) | running |
 **2026-11-23 ~13:25: local CPU queue STOPPED (D-020); no local training runs. The rest of the grid goes to Kaggle GPU
 (plan in D-020, sessions not started).** R3 s0 CPU killed after epoch 10 -> results/runs/_failed/…_stopped_epoch10;
 R4's empty 0df5228 dir -> _failed/…_oom_0736. Kept CPU runs (cross-device check only): R1 s0 8b0a2aa, R2 s0 8b0a2aa.
