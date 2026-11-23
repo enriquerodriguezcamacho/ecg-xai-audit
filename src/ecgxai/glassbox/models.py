@@ -91,6 +91,8 @@ def fit_lr_features(
         for c in LR_FEATURE_CS:
             m = _lr_features(c).fit(X_train[cols], y_train[:, k])
             auc = per_class_auroc(y_val_a[:, [k]], m.predict_proba(X_val_a[cols])[:, [1]])[0]
+            if not np.isfinite(auc):
+                raise ValueError(f"val_a AUROC undefined for class {k} (no positives or negatives)")
             if best is None or auc > best[0]:
                 best = (auc, c, m)
         est.append(best[2])

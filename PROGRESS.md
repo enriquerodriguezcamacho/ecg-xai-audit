@@ -1,7 +1,7 @@
 # PROGRESS
 
 ## Current state
-- Active milestone: M6 (M2 partial: probe_ids.json waits for the LAFB decision)
+- Active milestone: M6 (queue running) + M7 code (M2 partial: probe_ids.json waits for the LAFB decision)
 - Last verified command + result: M1 verification (`make data && make checks && ... pytest ...`) -> exit 0, 20 passed;
   `make lint && make test` -> 28 passed (2026-11-23)
 - Gates: G1 [x] G2 [x] G3 [ ] G4 [ ] G5 [ ]
@@ -233,6 +233,20 @@
   Glass-box while the queue runs, with few threads: glassbox/{features,models}.py, scripts/run_glassbox.py
   (prevalence, LR age+sex, elastic-net LR (C on val_a), EBM; imputer/scaler inside pipelines fitted on train ids),
   results/glassbox/val_a_metrics.csv with patient-bootstrap CIs and the CNN row once R1 s0 exists; leakage-auditor.
+
+### M7 — Local explainers (course) and controls (2026-11-23) — status: in progress (runs on probes blocked)
+- Blocker: probe_val / probe_val_sub live in results/probe_ids.json (LAFB open issue), so `make xai` and the F2 figure
+  cannot run yet; everything else is built and tested on tiny / untrained models now.
+- Plan: tests first (tests/unit/test_xai_local.py on a tiny resnet1d_wang), then src/ecgxai/xai/:
+  base (Explanation), gradients (saliency abs=False, ixg), ig_baselines (zero; lowpass = 0.5 Hz zero-phase low-pass of
+  the independent leads, derived regenerated; normbeat = median NORM-only train beat on the independent leads placed
+  at the R peaks of x; IG gausslegendre 64 steps, 128 if |delta| > 0.01 |f(x)-f(b)|), smoothgrad (32 samples of
+  electrode-level noise, lead-I noise std = 0.1 x median train lead-I std), occlusion (7 groups x 20-sample windows,
+  stride 10, interp replacement via replace_groups), gradcam (LayerGradCam on last_conv_block, linear upsampling),
+  controls (random seeded per ecg_id, input, edge on the independent leads), registry (METHOD_SETS course / controls),
+  store (AttributionStore); models/io.load_run; scripts/run_xai.py (probe_test* refused unless the run is in
+  results/frozen_models.yaml); check_outputs --area xai; viz/figures.py + scripts/make_figures.py (F1 now, F2 after
+  the probes exist).
 
 ### M? — <title> (date) — status: done | partial (reason)
 - What changed:

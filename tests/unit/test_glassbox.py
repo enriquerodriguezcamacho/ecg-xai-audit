@@ -28,13 +28,35 @@ def test_glassbox_fit_train_only() -> None:
     imp = m.estimators[0].named_steps["imp"]
     np.testing.assert_allclose(imp.statistics_[0], np.nanmedian(X.loc[tr, "f0"]))
     assert set(m.chosen[0]) == {"C", "val_a_auroc"}
-    # poisoning validation rows does not change the fitted model
+    # poisoning the val_a features (which are only used to choose C) leaves every fitted statistic unchanged
     Xp = X.copy()
-    Xp.loc[va, "f0"] = 1e6
-    m2 = fit_lr_features(Xp.loc[tr], y[:200], tr, X.loc[va], y[200:])
-    np.testing.assert_allclose(m.predict(X.loc[va]), m2.predict(X.loc[va]))
+    Xp.loc[va, :] = 1e6
+    m2 = fit_lr_features(X.loc[tr], y[:200], tr, Xp.loc[va], y[200:])
+    for e1, e2 in zip(m.estimators, m2.estimators, strict=True):
+        np.testing.assert_array_equal(e1.named_steps["imp"].statistics_, e2.named_steps["imp"].statistics_)
+        np.testing.assert_array_equal(e1.named_steps["sc"].mean_, e2.named_steps["sc"].mean_)
+        np.testing.assert_array_equal(e1.named_steps["sc"].mean_[:6], np.nanmean(_impute_like(X.loc[tr]), axis=0)[:6])
     with pytest.raises(ValueError):
         fit_lr_features(X.loc[ids], y, tr, X.loc[va], y[200:])  # rows are not exactly the train ids
+
+
+def _impute_like(X):
+    return X.fillna(X.median())
+
+
+def test_lr_agesex_and_ebm_see_train_ids_only() -> None:
+    from ecgxai.glassbox.models import fit_ebm
+
+    ids, X, y = _toy(2)
+    tr = ids[:200]
+    Xn = X.copy()
+    Xn.loc[ids[::5], "age"] = np.nan
+    a = fit_lr_agesex(Xn.loc[tr], y[:200], tr)
+    np.testing.assert_allclose(a.estimators[0].named_steps["imp"].statistics_[0], np.nanmedian(Xn.loc[tr, "age"]))
+    with pytest.raises(ValueError, match="train ids"):
+        fit_ebm(X.loc[ids], y, tr, seed=0, n_jobs=1)
+    with pytest.raises(ValueError, match="train ids"):
+        fit_lr_agesex(X.loc[ids], y, tr)
 
 
 def test_simple_baselines() -> None:
