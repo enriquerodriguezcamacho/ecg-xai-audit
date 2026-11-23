@@ -1,7 +1,8 @@
 # PROGRESS
 
 ## Current state
-- Active milestone: M6 (queue running) + M7 code (M2 partial: probe_ids.json waits for the LAFB decision)
+- Active milestone: M6 (queue running); M7-M9 code committed, runs on probes not started (memory rule). M2: probe_ids.json
+  written 2026-11-23 11:39 (D-016 LAFB code, D-017 = D-012 confirmed); M2 verification pending the heavy parts.
 - Last verified command + result: M1 verification (`make data && make checks && ... pytest ...`) -> exit 0, 20 passed;
   `make lint && make test` -> 28 passed (2026-11-23)
 - Gates: G1 [x] G2 [x] G3 [ ] G4 [ ] G5 [ ]
@@ -35,7 +36,7 @@
 | Reproducibility and communication (0.5) | make targets, README, CI, gallery | |
 
 ## Milestone log
-### M0 — Repository bootstrap and environment (2026-11-22 Windows, closed 2026-11-23 on WSL2) — status: done (CI green pending the push of this commit)
+### M0 — Repository bootstrap and environment (2026-11-22 Windows, closed 2026-11-23 on WSL2) — status: done (CI green: run 45090313874, confirmed by the human 2026-11-23)
 - What changed:
   - Environment moved to WSL2 Ubuntu 22.04: `uv sync --frozen` (uv 0.13.9, user pip install), Python 3.12.11, torch 2.15.0+cpu / torchvision 0.29.1+cpu; uv.lock unchanged (`uv lock --check` OK).
   - `.gitignore` `data/` -> `/data/` (it ignored `tests/data/` and would ignore `src/ecgxai/data/`); added `tests/data/.gitkeep` (fixes `make test` and CI run 45087728412).
@@ -48,7 +49,7 @@
 - Decisions (and why) -> also in docs/decisions.md: D-006 (env: WSL2, uv, CPU index; native Windows dropped for hooks and access-violation warnings); D-008 (grid: R1 resnet1d_wang s0-4, R3 xresnet1d50 s0-2, R5 16 ROAR runs incl. own k=8, max 30 epochs OneCycle, patience 8 from epoch 12, R4 15 epochs last checkpoint, 48 CPU-hour budget and cut order); D-009 (prereg clarification).
 - Deviations from SPEC or PREREGISTRATION: R4 exempt from early stopping (must fit shuffled labels for P1.4/P2.2); P8.2 KAR row reported as "identical by construction (control), not evidence", P8.2 tested on ROAR only.
 - Subagent verdicts (spec-reviewer / leakage-auditor / xai-critic): spec-reviewer: no blocking gaps; 7 should-fix items, all resolved (2 mechanical fixes; 6 design points decided by the human as a-f in D-008).
-- Open issues: CI must be confirmed green after pushing this commit (`gh run list`). "Hook payload fields" row in decisions.md still unverified against a real harness payload. Hooks run with system python3 3.10 (stdlib only).
+- Open issues: [RESOLVED] CI green, run 45090313874. "Hook payload fields" row in decisions.md still unverified against a real harness payload. Hooks run with system python3 3.10 (stdlib only).
 - Next step + kickoff prompt: M1 (kickoff prompt in docs/MILESTONES.md).
 
 ### M1 — Data download and day-1 data checks (2026-11-23) — status: done
@@ -74,7 +75,7 @@
   0.5 samples at 500 Hz (5 records checked) -> M2 uses it as the per-beat consensus (to confirm on more records in M2).
 - Deviations from SPEC or PREREGISTRATION: none.
 - Open issues (human decision needed):
-  - **LAFB target (blocks writing results/probe_ids.json in M2)**: SPEC §2.3 LOCALISATION_SUBCLASSES and
+  - [RESOLVED 2026-11-23 by D-016: option (b), SCP code LAFB alone] **LAFB target**: SPEC §2.3 LOCALISATION_SUBCLASSES and
     docs/CLINICAL_MASKS.md use `LAFB`, but PTB-XL has no such subclass; the subclass is `LAFB/LPFB`
     (codes LAFB 1 298 + LPFB 141 records in folds 1-8; fold 9: 163 + 18). The mask cell (limb x QRS) is the same for
     both. Options: (a) keep the subclass `LAFB/LPFB` as the target and rename it in SPEC/CLINICAL_MASKS (simplest,
@@ -129,8 +130,13 @@
   (segment tests sample folds 1-8, normaliser-hash data test, toy split unit test).
 - Deviations: none from PREREGISTRATION. Cache was built three times while fixing segmentation (superseded copies
   kept in data/processed_superseded_m2v0, _m2v1; can be deleted by the human).
-- Open issues: LAFB (see M1) and D-012 confirmation -> then run `uv run python scripts/make_probes.py` once, record
-  the sha256 here, rerun the M2 verification. Detector misses some beats cut by the record end (e.g. ecg_id 20552
+- 2026-11-23 11:39: LAFB decided (D-016) and D-012 confirmed (D-017); probe_ids.json written once (sha in Artefacts;
+  probe_val 125, probe_test 250, probe_val_sub 90 = 6 x 15, probe_test_sub 180 = 6 x 30, rank_val 500).
+  `pytest tests/data/test_probes.py tests/unit/test_code_targets.py` -> 8 passed (hash test no longer skipped);
+  `make lint` passed. NOT yet run (memory rule while the queue trains): `check_outputs --area data` (loads segments.npz),
+  the rest of tests/data, `make test`; the diff (labels.code_targets, probes.with_code_targets/target_column) is
+  uncommitted until `make test` can run, and needs spec-reviewer + leakage-auditor.
+- Open issues: detector misses some beats cut by the record end (e.g. ecg_id 20552
   at ~9.9 s stays TP).
 
 ### M3 — Lead groups, physically consistent perturbations, electrode noise, artefact injector (2026-11-23) — status: done
@@ -205,6 +211,8 @@
   `ids=` on choose_thresholds / fit_temperature). spec-reviewer: no blocking gaps; 3 should-fix fixed (early stopping
   as `should_stop()` with >= min_delta + unit tests, single D-015 row from grid_cost_g2.json, config enforces the
   R4-only checkpoint=last combination).
+- Reviewer audit (2026-11-23 11:35, from the night transcript): the M5 spec-reviewer completed at 04:36; a duplicate
+  launched by the second session was stopped unfinished; the M5 leakage-auditor ran twice (both completed).
 - Note: from ~05:15 two Claude sessions (the interactive one and an auto-resumed `claude -c -p`) edited the tree at the
   same time; resolved by message: the auto-resumed session owns the repo; both sets of uncommitted edits reconciled.
 - Next: M6 (launch the day-3 queue, glass-box baselines).
@@ -279,6 +287,7 @@
   amplitude.py (amplitude_tracking), randomization.py (cascading_mprt with default re-init of conv/linear, BN untouched;
   label_randomization; random_logit over classes negative for the record), faithfulness.py (deletion / insertion on
   7 groups x chunks of 10 via replace_groups, |f(x)-f(b)| < 0.1 excluded and flagged, random_floor, curve_auc).
+- Spec review of partial M7-M9 code (05:53) FAILED (usage limit); no reviewer has seen M7, M8 or M9.
 - To do: localization.py (needs clinical_masks.yaml), scripts/run_xai_eval.py (store reader, aggregation with patient
   bootstrap, --methods/--only/--n), viz/tables.py + make_tables.py (T1, T2), check_outputs --area xai_eval, F4-F7.
 
@@ -294,13 +303,17 @@
 ## Running jobs
 | run_id | grid | config | seed | started | host | status |
 |---|---|---|---|---|---|---|
-| queue day3 (20 runs, sha 0df5228) | R1 s0-2, R4, R2 s0, R3 s0, R9 rho 0/0.9 s0, R5 clinical + random + k8 | configs/train/grid/queues/day3.txt | — | 2026-11-23 05:43 | laptop WSL2, tmux `queue_day3`, worktree .worktrees/queue | running (log logs/queue_day3.log; ~35 CPU-h) |
-| resnet1d_wang_superdiag_s0_0df5228 | R1 s0 | configs/train/resnet1d_wang_superdiag.yaml | 0 | 05:43 | laptop | OOM-killed 06:32 at epoch 4 (concurrent pytest + glass-box); partial dir moved to results/runs/_failed/…_oom_0632; re-queued after R4 (queue file in place, worktree at 8b0a2aa) |
-| glass-box (scripts/run_glassbox.py --n-jobs 1 --seed 0) | M6 baselines | — | 0 | 05:50 | laptop, tmux `glassbox`, niced, 1 thread | running |
+| queue day3 (21 lines, worktree at 8b0a2aa) | R1 s0-2, R4, R2 s0, R3 s0, R9 rho 0/0.9 s0, R5 clinical + random + k8 | configs/train/grid/queues/day3.txt | — | 2026-11-23 05:43 | laptop WSL2, tmux `queue_day3`, worktree .worktrees/queue | running (log logs/queue_day3.log); 11:32: on R3 s0, epoch 5 |
+| resnet1d_wang_superdiag_s0_0df5228 | R1 s0 | configs/train/resnet1d_wang_superdiag.yaml | 0 | 05:43 | laptop | OOM-killed 06:32 at epoch 4 (concurrent pytest + glass-box); partial dir moved to results/runs/_failed/…_oom_0632; re-queued after R4 |
+| resnet1d_wang_superdiag_shuffled_s0_0df5228 | R4 | grid/resnet1d_wang_superdiag_shuffled.yaml | 0 | 06:32 | laptop | OOM-killed 07:36 after epoch 15 (kernel log: anon-rss 2.3 GB), empty dir left in results/runs; **PENDING RE-QUEUE**: picked up by the relaunch of `launch_grid.sh day3` after the WSL RAM upgrade (new sha dir, no metrics_val.json) |
+| resnet1d_wang_superdiag_s0_8b0a2aa | R1 s0 | resnet1d_wang_superdiag.yaml | 0 | 07:36 | laptop | finished 08:47: val_a macro AUROC 0.9357, best epoch 26, stopped 27 |
+| resnet1d_wang_subdiag_s0_8b0a2aa | R2 s0 | grid/resnet1d_wang_subdiag.yaml | 0 | 08:47 | laptop | finished 10:02: val_a macro AUROC 0.9339, 30 epochs |
+| xresnet1d50_superdiag_s0_8b0a2aa | R3 s0 | xresnet1d50_superdiag.yaml | 0 | 10:02 | laptop | running (epoch 5 val_a 0.910 at 11:32; 600-1150 s/epoch) |
+| glass-box (scripts/run_glassbox.py --n-jobs 1 --seed 0) | M6 baselines | — | 0 | 05:50 | laptop, tmux `glassbox`, niced, 1 thread | STOPPED 2026-11-23 ~11:50 by human decision: 6 h in "fitting LR features (C on val_a)", no outputs; not to be relaunched until the saga LR slowness is fixed |
 | pilot_resnet1d_wang_superdiag_s0_ff56772 | M5 pilot | configs/train/pilot.yaml | 0 | 2026-11-23 03:16 | laptop WSL2 (8 cores, 3.7 GB) | finished 03:50: val_a macro AUROC 0.9364 [0.9261, 0.9460], windowed 0.9346 |
 
 ## Artefacts
-- probe_ids.json sha256:
+- probe_ids.json sha256: a2fef4a3857112889547b7134e4e036b7d63de3d8e225875db2b7a303274bf73 (canonical-JSON field; file sha256sum 930608cb0794802a69a4d490d3486beb3aa52c321f87a36090e14e61fc5b334f; written 2026-11-23 11:39, D-016/D-017)
 - configs/prereg.yaml commit:
 - configs/clinical_masks.yaml commit:
 - results/main_run.txt:

@@ -65,7 +65,7 @@ any claim of clinical fitness for use.
 ```python
 # labels.py
 SUPERCLASSES = ("NORM", "MI", "STTC", "CD", "HYP")
-LOCALISATION_SUBCLASSES = ("IMI", "AMI", "CLBBB", "CRBBB", "LVH", "LAFB")   # names VERIFY in M1
+LOCALISATION_SUBCLASSES = ("IMI", "AMI", "CLBBB", "CRBBB", "LVH", "LAFB")   # verified M1; LAFB = SCP code alone (D-016)
 def load_metadata(root: Path) -> pd.DataFrame                    # index ecg_id; adds age_clipped (300 -> 90), sex_label
 def superdiag_targets(meta, scp, min_likelihood: float = 0.0) -> np.ndarray          # (N, 5) uint8
 def subdiag_targets(meta, scp, min_likelihood: float = 0.0) -> tuple[np.ndarray, list[str]]   # (N, K)

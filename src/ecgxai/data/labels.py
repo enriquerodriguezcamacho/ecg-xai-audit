@@ -12,8 +12,10 @@ import numpy as np
 import pandas as pd
 
 SUPERCLASSES: tuple[str, ...] = ("NORM", "MI", "STTC", "CD", "HYP")
-# Names verified in M1: "LAFB" is not a subclass (it is "LAFB/LPFB"); open issue for the human (PROGRESS.md).
+# Names verified in M1: "LAFB" is not a subclass (PTB-XL has "LAFB/LPFB"). Human decision D-016: the LAFB slot uses
+# the SCP code LAFB alone (LOCALISATION_CODE_TARGETS), the other five are diagnostic subclasses.
 LOCALISATION_SUBCLASSES: tuple[str, ...] = ("IMI", "AMI", "CLBBB", "CRBBB", "LVH", "LAFB")
+LOCALISATION_CODE_TARGETS: dict[str, str] = {"LAFB": "LAFB"}  # localisation target name -> single SCP code
 SEX_CODING: dict[int, str] = {0: "male", 1: "female"}  # measured in M1 (docs/decisions.md, day-1 rows)
 AGE_BINS: tuple[tuple[float, float, str], ...] = (
     (0, 40, "<40"),
@@ -95,3 +97,23 @@ def subdiag_targets(meta: pd.DataFrame, scp: pd.DataFrame, min_likelihood: float
     diag = scp[scp["diagnostic"] == 1]
     names = sorted(diag["diagnostic_subclass"].unique().tolist())
     return _targets(meta, diag["diagnostic_subclass"].to_dict(), names, min_likelihood), names
+
+
+def code_targets(meta: pd.DataFrame, codes: tuple[str, ...], min_likelihood: float = 0.0) -> np.ndarray:
+    """Multi-hot targets for single SCP codes (D-016), with the same likelihood rule as the class targets.
+
+    Parameters
+    ----------
+    meta : pd.DataFrame
+        Output of ``load_metadata`` (parsed ``scp_codes``).
+    codes : tuple[str, ...]
+        SCP codes, one column each.
+    min_likelihood : float
+        A code counts when its likelihood is >= this value.
+
+    Returns
+    -------
+    np.ndarray
+        Shape (N, len(codes)), uint8, rows in ``meta`` order.
+    """
+    return _targets(meta, {c: c for c in codes}, list(codes), min_likelihood)

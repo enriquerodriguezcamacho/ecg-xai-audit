@@ -6,17 +6,19 @@ import numpy as np
 import pytest
 
 from ecgxai.data import REPO_ROOT
-from ecgxai.data.probes import PROBE_PATH, build_probes, probe_sha256
+from ecgxai.data.probes import PROBE_PATH, build_probes, probe_sha256, target_column, with_code_targets
 
 pytestmark = pytest.mark.data
 
 
 @pytest.fixture(scope="module")
 def ctx():
+    from ecgxai.data import RAW_PTBXL
     from ecgxai.data.cache import load_meta
+    from ecgxai.data.labels import LOCALISATION_CODE_TARGETS, load_metadata
     from ecgxai.data.splits import make_splits
 
-    meta = load_meta()
+    meta = with_code_targets(load_meta(), load_metadata(RAW_PTBXL), LOCALISATION_CODE_TARGETS)
     return meta, make_splits(meta)
 
 
@@ -50,7 +52,7 @@ def _check(p: dict, meta, splits, subclasses) -> None:
         for cls in subclasses:
             sel = [i for i, c in p[key] if c == cls]
             assert 0 < len(sel) <= n and set(sel) <= pool
-            assert meta.loc[sel, f"sub_{cls}"].all()
+            assert meta.loc[sel, target_column(meta, cls)].all()
     assert len(p["rank_val"]) == 500 and set(p["rank_val"]) <= val_a
     assert p["seed"] == 0
 

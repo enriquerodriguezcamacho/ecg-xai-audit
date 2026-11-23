@@ -8,13 +8,46 @@ import numpy as np
 import pandas as pd
 
 from ecgxai.data import REPO_ROOT
-from ecgxai.data.labels import LOCALISATION_SUBCLASSES
+from ecgxai.data.labels import LOCALISATION_SUBCLASSES, code_targets
 
 PROBE_PATH = REPO_ROOT / "results" / "probe_ids.json"
 PATHOLOGIES = ("MI", "STTC", "CD", "HYP")
 N_PROBE = {"probe_val": 25, "probe_test": 50}
 N_PROBE_SUB = {"probe_val_sub": 15, "probe_test_sub": 30}
 N_RANK = 500
+
+
+def with_code_targets(meta: pd.DataFrame, raw_meta: pd.DataFrame, code_map: dict[str, str]) -> pd.DataFrame:
+    """Copy of ``meta`` with a bool column ``code_<name>`` per single-code localisation target (D-016).
+
+    Parameters
+    ----------
+    meta : pd.DataFrame
+        Cache metadata (index ecg_id).
+    raw_meta : pd.DataFrame
+        ``load_metadata`` output covering every ecg_id of ``meta``.
+    code_map : dict[str, str]
+        Target name -> SCP code (``LOCALISATION_CODE_TARGETS``).
+    """
+    clash = [n for n in code_map if f"sub_{n}" in meta.columns]
+    if clash:
+        raise ValueError(f"code targets {clash} clash with diagnostic subclasses of the same name")
+    missing = meta.index.difference(raw_meta.index)
+    if len(missing):
+        raise ValueError(f"{len(missing)} ecg_ids missing from raw metadata")
+    y = code_targets(raw_meta.loc[meta.index], tuple(code_map.values()))
+    out = meta.copy()
+    for k, name in enumerate(code_map):
+        out[f"code_{name}"] = y[:, k].astype(bool)
+    return out
+
+
+def target_column(meta: pd.DataFrame, name: str) -> str:
+    """Column holding the localisation target ``name``: ``sub_<name>`` (subclass) or ``code_<name>`` (D-016)."""
+    for col in (f"sub_{name}", f"code_{name}"):
+        if col in meta.columns:
+            return col
+    raise ValueError(f"{name!r} is not a diagnostic subclass nor a code target (see docs/decisions.md D-016)")
 
 
 def _draw(rng: np.random.Generator, candidates: np.ndarray, n: int, used: set[int]) -> list[int]:
@@ -39,11 +72,12 @@ def build_probes(
     Parameters
     ----------
     meta : pd.DataFrame
-        Cache metadata with y_<superclass> and sub_<subclass> columns (index ecg_id).
+        Cache metadata with y_<superclass> and sub_<subclass> columns (index ecg_id), plus code_<name> columns for
+        single-code localisation targets (``with_code_targets``, D-016).
     splits : dict[str, np.ndarray]
         Output of ``make_splits``.
     subclasses : tuple[str, ...]
-        Localisation subclasses; each must be a diagnostic subclass.
+        Localisation targets; each must be a diagnostic subclass or a code_<name> column.
     seed : int
         Seed of ``np.random.default_rng``.
 
@@ -52,9 +86,9 @@ def build_probes(
     dict
         Keys probe_val, probe_test, probe_val_sub, probe_test_sub ([[ecg_id, class], ...]), rank_val, seed, sha256.
     """
-    unknown = [s for s in subclasses if f"sub_{s}" not in meta.columns]
+    unknown = [s for s in subclasses if f"sub_{s}" not in meta.columns and f"code_{s}" not in meta.columns]
     if unknown:
-        raise ValueError(f"{unknown} is not a diagnostic subclass (see docs/decisions.md, M1 subclasses row)")
+        raise ValueError(f"{unknown} is not a diagnostic subclass nor a code target (see docs/decisions.md D-016)")
     # one independent stream per key: val draws do not depend on test labels or on the subclass list
     keys = ("probe_val", "probe_test", "probe_val_sub", "probe_test_sub", "rank_val")
     rngs = dict(
@@ -77,7 +111,8 @@ def build_probes(
         used = set()
         pairs = []
         for cls in subclasses:
-            pairs += [[i, cls] for i in _draw(rng, m.index[m[f"sub_{cls}"]].to_numpy(), N_PROBE_SUB[key], used)]
+            col = target_column(m, cls)
+            pairs += [[i, cls] for i in _draw(rng, m.index[m[col]].to_numpy(), N_PROBE_SUB[key], used)]
         out[key] = pairs
     out["rank_val"] = sorted(int(i) for i in rngs["rank_val"].choice(splits["val_a"], size=N_RANK, replace=False))
     out["seed"] = seed
