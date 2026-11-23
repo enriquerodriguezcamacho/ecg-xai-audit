@@ -46,7 +46,7 @@ EVAL_WORKERS = 2
 BOOTSTRAP_N = 1000
 
 
-CODE_SHA_FILE = "CODE_SHA"  # written by scripts/kaggle/package_code.sh next to the `git archive` tarball contents
+CODE_SHA_FILE = "CODE_SHA"  # written by scripts/kaggle/package.py (build_code) into the `git archive` tree
 
 
 def git_state() -> tuple[str, bool]:
@@ -57,6 +57,8 @@ def git_state() -> tuple[str, bool]:
     """
     env = os.environ.get("ECGXAI_GIT_SHA")
     if env is not None:
+        if (REPO_ROOT / ".git").exists():
+            raise RuntimeError("ECGXAI_GIT_SHA is only for code without .git (Kaggle tarball); unset it here")
         f = REPO_ROOT / CODE_SHA_FILE
         if not f.is_file() or f.read_text().strip() != env:
             raise RuntimeError(f"ECGXAI_GIT_SHA={env} does not match {f} (code tarball)")

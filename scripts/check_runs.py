@@ -99,7 +99,12 @@ def main() -> None:
         for item in args.expect.split(","):
             gid, seeds = item.split(":")
             for s in _seeds(seeds):
-                dirs = sorted(RUNS_.glob(f"{GRID_NAMES[gid]}_s{s}_*"))
+                pat = f"{GRID_NAMES[gid]}_s{s}_{args.expect_sha}" if args.expect_sha else f"{GRID_NAMES[gid]}_s{s}_*"
+                dirs = sorted(d for d in RUNS_.glob(pat) if d.is_dir())
+                if len(dirs) > 1:
+                    print(f"FAIL {gid} seed {s}: {len(dirs)} runs ({[d.name for d in dirs]}); pass --expect-sha")
+                    ok = False
+                    continue
                 if not dirs:
                     print(f"FAIL {gid} seed {s}: no run {GRID_NAMES[gid]}_s{s}_*")
                     ok = False

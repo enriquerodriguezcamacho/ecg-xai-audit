@@ -45,6 +45,10 @@ def test_git_sha_override_requires_matching_code_sha(tmp_path, monkeypatch) -> N
     (tmp_path / "CODE_SHA").write_text("fff0000\n")
     with pytest.raises(RuntimeError):
         loop.git_state()
+    (tmp_path / "CODE_SHA").write_text("abc1234\n")
+    (tmp_path / ".git").mkdir()  # a real checkout: the override must not hide HEAD or a dirty tree
+    with pytest.raises(RuntimeError, match="without .git"):
+        loop.git_state()
 
 
 # ---- queue ----
