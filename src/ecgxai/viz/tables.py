@@ -109,6 +109,8 @@ def t2(verdicts: dict, prereg: dict, methods: list[str]) -> pd.DataFrame:
                 {k: row[k] for k in ("P2.1", "P2.2", "P3.3", "P4.1", "P7.2")} | {"P7.1_valid": v.get("P7.1_valid")},
                 prereg,
             )
+            if v.get("P2.1_note"):
+                row["note"] = "; ".join(x for x in (row["note"], v["P2.1_note"]) if x)
             if any("undecided rule" in str(row[k]) for k in ("P2.1", "P3.1", "P3.3")):
                 row["label"], row["note"] = "blocked", "a P2.1 / P3.1 rule is not decided yet (docs/decisions.md)"
         rows.append(row)

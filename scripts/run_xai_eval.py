@@ -324,7 +324,10 @@ def aggregate(tables: dict[str, pd.DataFrame], prereg: dict) -> tuple[pd.DataFra
             step_pass = np.nanmedian(df.loc[df.step == k_pass, "spearman_abs"])
             step_all = np.nanmedian(df.loc[df.step == df.step.max(), "spearman_abs"])
             try:
-                verdicts.setdefault(m, {})["P2.1"] = C.p21(step_pass, step_all, prereg)
+                verdict, note = C.p21_with_note(step_pass, step_all, prereg)
+                verdicts.setdefault(m, {})["P2.1"] = verdict
+                if note:
+                    verdicts[m]["P2.1_note"] = note
             except RuntimeError as e:
                 verdicts.setdefault(m, {})["P2.1"] = f"undecided rule: {e}"
     for check, fn, cid in (("label", C.p22, "P2.2"), ("random_logit", C.p23, "P2.3")):

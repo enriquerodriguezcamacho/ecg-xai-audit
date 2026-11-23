@@ -18,8 +18,10 @@ def test_p2_rules() -> None:
     assert C.p23(0.49, PR) == "pass" and C.p23(0.81, PR) == "fail" and C.p23(0.7, PR) == "inconclusive"
     assert C.p22(np.nan, PR) == "inconclusive"
     assert C.p21(0.1, 0.05, PR) == "pass" and C.p21(0.3, 0.6, PR) == "fail" and C.p21(0.3, 0.4, PR) == "inconclusive"
-    with pytest.raises(RuntimeError, match="P21_CONFLICT"):
-        C.p21(0.1, 0.6, PR)  # open rule: fails closed
+    # D-023: pass and fail conditions both met -> inconclusive, with the T2 note
+    assert C.p21(0.1, 0.6, PR) == "inconclusive"
+    assert C.p21_with_note(0.1, 0.6, PR) == ("inconclusive", C.P21_CONFLICT_NOTE)
+    assert C.p21_with_note(0.1, 0.05, PR) == ("pass", "") and C.p21_with_note(0.3, 0.6, PR) == ("fail", "")
     assert C.p21(0.1, 0.6, PR, conflict="inconclusive") == "inconclusive"
 
 
@@ -28,8 +30,11 @@ def test_p3_rules() -> None:
     assert C.relative_improvement(0.6, 0.5, "insertion") == pytest.approx(0.2)
     assert C.faithful_in_mode(0.15, 0.01, PR) and not C.faithful_in_mode(0.14, 0.01, PR)
     assert not C.faithful_in_mode(0.5, 0.0, PR)  # CI must exclude 0
-    with pytest.raises(RuntimeError, match="P31_MODES"):
-        C.faithful_under({"deletion": True, "insertion": False})
+    # D-023: deletion AND insertion
+    assert C.P31_MODES == "both" and C.p31_auc_stat() == "mean"
+    assert not C.faithful_under({"deletion": True, "insertion": False})
+    assert not C.faithful_under({"deletion": False, "insertion": True})
+    assert C.faithful_under({"deletion": True, "insertion": True})
     assert not C.faithful_under({"deletion": True, "insertion": False}, modes="both")
     assert C.faithful_under({"deletion": True, "insertion": False}, modes="either")
     f = {
@@ -83,3 +88,14 @@ def test_stats_helpers() -> None:
     assert lo < p < hi and lo > 0.9 and hi < 1.1
     d, lo, hi = paired_diff_ci(v + 0.5, v, pts, n=200, seed=0, ci_level=0.95, stat="mean")
     assert d == pytest.approx(0.5) and lo == pytest.approx(0.5) and hi == pytest.approx(0.5)
+
+
+def test_open_rules_still_fail_closed_if_unset(monkeypatch) -> None:
+    for name in ("P31_MODES", "P31_AUC_STAT", "P21_CONFLICT"):
+        monkeypatch.setattr(C, name, None)
+    with pytest.raises(RuntimeError, match="P31_MODES"):
+        C.faithful_under({"deletion": True, "insertion": True})
+    with pytest.raises(RuntimeError, match="P31_AUC_STAT"):
+        C.p31_auc_stat()
+    with pytest.raises(RuntimeError, match="P21_CONFLICT"):
+        C.p21(0.1, 0.6, PR)

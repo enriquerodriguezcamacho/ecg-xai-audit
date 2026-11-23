@@ -45,8 +45,10 @@ def test_t2_labels_controls_and_blocked() -> None:
         "ig_zero": {"P2.1": "pass", "P2.2": "pass", "P3.3": "faithful", "P3.6": "pass", "P6.1": {"IMI": True}},
         "saliency": {"P2.1": "fail", "P2.2": "fail", "P3.3": "partially"},
         "occlusion": {"P2.1": "undecided rule: x", "P3.3": "faithful"},
+        "smoothgrad": {"P2.1": "inconclusive", "P2.1_note": "conflict note", "P2.2": "pass", "P3.3": "faithful"},
     }
-    df = t2(v, pr, ["ig_zero", "saliency", "occlusion", "random"]).set_index("method")
+    df = t2(v, pr, ["ig_zero", "saliency", "occlusion", "smoothgrad", "random"]).set_index("method")
+    assert df.loc["smoothgrad", "label"] == "use_with_caution" and "conflict note" in df.loc["smoothgrad", "note"]
     # P4.1 / P7.2 belong to M12: not evaluated -> D-021 caps the label at use_with_caution
     assert df.loc["ig_zero", "label"] == "use_with_caution"  # P4.1 not evaluated: not trustworthy yet
     assert df.loc["ig_zero", "P6.1_plausible"] == "IMI"

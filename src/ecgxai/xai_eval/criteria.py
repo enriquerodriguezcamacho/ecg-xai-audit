@@ -1,8 +1,8 @@
 """Pass / fail / inconclusive verdicts of PREREGISTRATION P2, P3.1-P3.3, P3.6, P5, P6 and the P9 label (with the
 D-021 clarifications), with every threshold read from the hook-frozen configs/prereg.yaml (never from literals).
 
-Two rules the documents leave open are NOT decided here: they are module constants set to None, and the functions
-that need them raise until the human fixes them in docs/decisions.md (fail closed, decided before any result):
+Three rules the documents leave open were decided by the human before any result (D-023); they are module constants
+(a None value would make the functions that need them raise, i.e. fail closed):
 - ``P31_MODES``: whether "faithful under s" needs deletion and insertion, or deletion only, or either.
 - ``P21_CONFLICT``: the P2.1 verdict when the step-2 median passes (< pass_below) and the all-blocks median fails
   (> fail_above) at the same time.
@@ -19,9 +19,10 @@ from ecgxai.data import REPO_ROOT
 
 PREREG_PATH = REPO_ROOT / "configs" / "prereg.yaml"
 PASS, FAIL, INCONCLUSIVE = "pass", "fail", "inconclusive"
-P31_MODES: str | None = None  # "both" | "deletion" | "either" — human decision pending (see module docstring)
-P21_CONFLICT: str | None = None  # "inconclusive" | "pass" | "fail" — human decision pending
-P31_AUC_STAT: str | None = None  # "mean" | "median" — human decision pending
+P31_MODES: str | None = "both"  # D-023: deletion AND insertion
+P21_CONFLICT: str | None = "inconclusive"  # D-023: pass and fail both met -> inconclusive, note in T2
+P21_CONFLICT_NOTE = "P2.1 pass (head + stage4) and fail (all blocks) conditions both met -> inconclusive (D-023)"
+P31_AUC_STAT: str | None = "mean"  # D-023: mean of per-sample AUCs; paired bootstrap on that mean
 
 
 def p31_auc_stat(stat: str | None = None) -> str:
@@ -62,6 +63,18 @@ def p21(median_after_pass_blocks: float, median_after_all: float, prereg: dict, 
             raise RuntimeError("P2.1 pass and fail both met: P21_CONFLICT is not decided yet (docs/decisions.md)")
         return conflict
     return PASS if passes else FAIL if fails else INCONCLUSIVE
+
+
+def p21_with_note(median_after_pass_blocks: float, median_after_all: float, prereg: dict) -> tuple[str, str]:
+    """(P2.1 verdict, note); the note is non-empty only for the pass/fail conflict (shown in T2, D-023)."""
+    c = _c(prereg, "P2.1")
+    conflict = (
+        np.isfinite(median_after_pass_blocks)
+        and np.isfinite(median_after_all)
+        and median_after_pass_blocks < c["pass_below"]
+        and median_after_all > c["fail_above"]
+    )
+    return p21(median_after_pass_blocks, median_after_all, prereg), P21_CONFLICT_NOTE if conflict else ""
 
 
 def p22(median: float, prereg: dict) -> str:

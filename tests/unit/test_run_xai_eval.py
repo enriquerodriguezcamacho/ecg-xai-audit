@@ -89,11 +89,7 @@ def test_core_checks_and_aggregation(monkeypatch) -> None:
     summary, verdicts = R.aggregate(tables, pr)
     assert {"median", "iqr", "skewness", "kurtosis", "median_ci_low", "worst_class"} <= set(summary.columns)
     assert verdicts["ig_zero"]["P3.6"] in ("pass", "fail", "inconclusive")
-    assert "undecided rule" in str(verdicts["saliency"]["P3.1"])  # P31_AUC_STAT not decided: fails closed
-    monkeypatch.setattr(C, "P31_AUC_STAT", "mean")
-    monkeypatch.setattr(C, "P31_MODES", "both")
-    monkeypatch.setattr(C, "P21_CONFLICT", "inconclusive")
-    summary, verdicts = R.aggregate(tables, pr)
+    assert not any("undecided rule" in str(x) for x in verdicts.values())  # D-023 rules are set
     assert verdicts["saliency"]["P3.3"] in ("faithful", "partially", "not faithful", "inconclusive")
     assert set(verdicts["saliency"]["P3.1"]) == {"zero", "interp"}
     assert verdicts["saliency"]["P2.1"] in ("pass", "fail", "inconclusive")
