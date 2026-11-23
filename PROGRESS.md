@@ -1,7 +1,7 @@
 # PROGRESS
 
 ## Current state
-- Active milestone: M4 (M2 partial: probe_ids.json waits for the LAFB decision)
+- Active milestone: M5 (M2 partial: probe_ids.json waits for the LAFB decision)
 - Last verified command + result: M1 verification (`make data && make checks && ... pytest ...`) -> exit 0, 20 passed;
   `make lint && make test` -> 28 passed (2026-11-23)
 - Gates: G1 [x] G2 [ ] G3 [ ] G4 [ ] G5 [ ]
@@ -160,6 +160,34 @@
   NaN RR matched to the bank median), 1 nit fixed (signed-gradient docstring). leakage-auditor: clean; 2 should-fix
   fixed (donor_bank train-only guard + test, assign_artifact fold-10 guard + test), nit fixed (normaliser hash in test).
 - Open issues: none new. Callers of assign_artifact (R9, M5+) must pass `folds=`; Saliency must use `abs=False` (M7).
+
+### M4 — Models and wrappers (2026-11-23) — status: done
+- Plan: tests first (tests/unit/test_models.py), then src/ecgxai/models/{layers,xresnet1d,resnet1d_wang,wrappers}.py
+  from the SPEC §4 description only (no GPL code opened).
+  - layers: ResidualSum (subclass of zennit.layer.Sum over stacked inputs, so zennit applies its Norm rule),
+    ConcatPool (adaptive avg + max), conv-BN-ReLU helper with one ReLU instance per use, inplace=False.
+  - resnet1d_wang (Wang et al. 2017): 3 blocks, filters 64-128-128, kernels 8/5/3, "same" padding, shortcut
+    1x1 conv + BN when channels change, identity otherwise; GAP + Linear. Six randomisation groups:
+    head = fc, stage4 = block3, stage3 = block2, stage2 = block1 conv3 + shortcut, stage1 = block1 conv2,
+    stem = block1 conv1 (D-014).
+  - xresnet1d50 (He et al. 2019 bag of tricks; Strodthoff et al. 2021 head): SPEC stem, bottleneck x4 [3,4,6,3],
+    stride on the k-conv, ResNet-D shortcut, zero-init last BN gamma, concat-pool head.
+  - wrappers: NormalizedModel (mu/sigma buffers), LeadSubsetModel (normalise, select leads by name),
+    IndependentInputWrapper (x = x0 + from_independent(u - u0), differentiable everywhere).
+  - Tests: shapes T in {250, 1000} x in_leads in {12, 1, 2, 3, 6, 8}; param counts printed; ReLU inplace False and each
+    ReLU instance called once per forward; ResidualSum count = residual blocks; six randomisation blocks; captum
+    Saliency + LayerGradCam (+ interpolate to T); zennit EpsilonPlusFlat + SequentialMergeBatchNorm relevance sum
+    within 5 % of the logit with biases and BN shifts zeroed; wrapper equalities.
+- What changed: src/ecgxai/models/{__init__,layers,resnet1d_wang,xresnet1d,wrappers}.py, tests/unit/test_models.py.
+- Key numbers: parameters (12 leads, 5 classes) resnet1d_wang 509 573, xresnet1d50 19 019 653; LRP (EpsilonPlusFlat +
+  SequentialMergeBatchNorm, biases and BN shifts zeroed, random init) relevance/logit 0.99998 (wang), 0.9978 (xresnet).
+- Verification: `uv run pytest tests/unit/test_models.py -q` -> 41 passed (logs/m4_verification.log).
+  `make lint && make test`: all checks passed.
+- Decisions: D-014 (wang identity shortcut, randomisation groups, padding, stride placement, ResidualSum, wrapper
+  formulation, xresnet head-BN folding for LRP).
+- Subagent verdicts: spec-reviewer: no blocking gaps; 3 should-fix fixed (IndependentInputWrapper tiles x0 for captum
+  IG batches + IG test; xresnet `fold_head_bn()` + exactness/mergeability test; parameter counts recorded here).
+- Open issues: LRP on R3 must use `model.model.fold_head_bn()` inside NormalizedModel (M7/M11).
 
 ### M? — <title> (date) — status: done | partial (reason)
 - What changed:
