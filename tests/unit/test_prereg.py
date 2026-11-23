@@ -91,6 +91,16 @@ def test_prereg_matches_doc() -> None:
     check_prereg(PREREG_YAML)
 
 
+@pytest.mark.skipif(not PREREG_YAML.is_file(), reason="configs/prereg.yaml not created yet")
+def test_prereg_p9_clarifications_d021() -> None:
+    p9 = yaml.safe_load(PREREG_YAML.read_text())["P9"]
+    assert p9["order"] == ["trustworthy", "use_with_caution", "not_trustworthy"]
+    assert "P7.2 evaluated and not flagged" in p9["trustworthy"]["all_of"]
+    assert "P3.3 partially or faithful" in p9["use_with_caution"]["all_of"]
+    assert p9["P7.2_not_evaluable"] == {"max_label": "use_with_caution", "note_in_T2": True}
+    assert p9["plausibility_upgrades_label"] is False
+
+
 @pytest.mark.skipif(not MASKS_YAML.is_file(), reason="configs/clinical_masks.yaml not created yet")
 def test_clinical_masks_match_doc() -> None:
     check_masks(MASKS_YAML)

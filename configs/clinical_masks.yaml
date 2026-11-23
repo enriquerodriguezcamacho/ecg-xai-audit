@@ -1,0 +1,9 @@
+version: 1
+groups: [limb, V1, V2, V3, V4, V5, V6]
+masks:
+  IMI:   {cells: [{groups: [limb], waves: [QRS_onset]}]}
+  AMI:   {cells: [{groups: [V1, V2, V3, V4], waves: [QRS_early]}]}
+  CLBBB: {cells: [{groups: [limb, V1, V2, V3, V5, V6], waves: [QRS, ST, T]}]}
+  CRBBB: {cells: [{groups: [limb, V1, V2, V6], waves: [QRS_terminal]}]}
+  LVH:   {cells: [{groups: [limb, V1, V2, V3, V5, V6], waves: [QRS]}, {groups: [V5, V6], waves: [ST, T]}]}
+  LAFB:  {cells: [{groups: [limb], waves: [QRS]}]}

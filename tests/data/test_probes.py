@@ -66,4 +66,5 @@ def test_probe_ids_hash(ctx) -> None:
     assert f"probe_ids.json sha256: {p['sha256']}" in progress
     subs = tuple(dict.fromkeys(c for _, c in p["probe_val_sub"]))
     _check(p, meta, splits, subclasses=subs)
+    assert p == build_probes(meta, splits, subclasses=subs)  # the frozen file is what the current code builds
     assert np.isin([i for i, _ in p["probe_val"]], splits["val_a"]).all()

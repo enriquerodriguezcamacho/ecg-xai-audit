@@ -1,0 +1,184 @@
+# Machine copy of docs/PREREGISTRATION.md (M9, 2026-11-23). Hook-frozen after creation; never edit.
+# `doc` = the criterion's table row, verbatim; numeric keys = its thresholds. Checked by
+# tests/unit/test_prereg.py::test_prereg_matches_doc. P9 includes the human clarifications of D-021.
+version: 1
+source: docs/PREREGISTRATION.md
+P0:
+  resampling_unit: patient
+  bootstrap_n: 1000
+  bootstrap_seed: 0
+  ci: percentile
+  ci_level: 0.95
+  alpha: 0.05
+  two_sided: true
+  paired_same_indices: true
+  multiple_testing: holm
+  distribution_stats: [median, iqr, skewness, kurtosis, worst_class]
+  levels_for_P2_P3: time
+  P3_chunk_samples: 10
+  between_pass_and_fail: inconclusive
+criteria:
+  P1.1:
+    doc: "| P1.1 | Pilot (10 epochs, R1 config = resnet1d_wang (D-008), seed 0, CPU) val_a macro AUROC | >= 0.90, else debug before the grid |"
+    pilot_epochs: 10
+    seed: 0
+    min_val_a_macro_auroc: 0.9
+  P1.2:
+    doc: "| P1.2 | Main model R1 (resnet1d_wang, D-008) seeds 0-2, val_a macro AUROC (mean) | >= 0.91 [J]; benchmark reference on test is 0.921-0.930 |"
+    seeds: [0, 1, 2]
+    min_mean_val_a_macro_auroc: 0.91
+    judgement: true
+    test_reference_range: [0.921, 0.93]
+  P1.3:
+    doc: "| P1.3 | 10 s single pass vs benchmark windowed protocol on val_a | difference <= 0.01, else fine-tune 3 epochs on 10 s |"
+    max_abs_diff: 0.01
+    finetune_epochs_if_fail: 3
+  P1.4:
+    doc: "| P1.4 | Label-randomisation model R4 (resnet1d_wang, fixed 15 epochs, no early stopping, last-epoch checkpoint) | train macro AUROC reported; val_a macro AUROC in [0.45, 0.55] |"
+    epochs: 15
+    val_a_macro_auroc_range: [0.45, 0.55]
+  P2.1:
+    doc: "| P2.1 | Cascading MPRT: median spearman_abs after randomising head + stage4 | < 0.2 | > 0.5 after randomising all blocks |"
+    statistic: "median spearman_abs"
+    pass_below: 0.2
+    pass_after_blocks: ["head", "stage4"]
+    fail_above: 0.5
+    fail_after_blocks: "all"
+  P2.2:
+    doc: "| P2.2 | Label randomisation: median spearman_abs between R1 s0 and R4 maps | < 0.2 | > 0.5 |"
+    statistic: "median spearman_abs"
+    models: ["R1 s0", "R4"]
+    pass_below: 0.2
+    fail_above: 0.5
+  P2.3:
+    doc: "| P2.3 | Random logit: median spearman_abs between target and random negative class | < 0.5 [J] | > 0.8 |"
+    statistic: "median spearman_abs"
+    pass_below: 0.5
+    judgement: true
+    fail_above: 0.8
+  P3.1:
+    doc: "| P3.1 | Relative improvement over random floor, per strategy s in {zero, mean, interp, infill}: (AUC_rand - AUC_m) / AUC_rand for deletion (insertion: (AUC_m - AUC_rand) / AUC_rand) | method \"faithful under s\" if >= 0.15 and paired bootstrap CI of AUC_rand - AUC_m excludes 0 |"
+    strategies: ["zero", "mean", "interp", "infill"]
+    min_rel_improvement: 0.15
+    ci_excludes_zero: true
+  P3.2:
+    doc: "| P3.2 | Informative strategy | s is \"informative\" if at least one non-control method is faithful under s; non-informative strategies are reported but excluded from P3.3 |"
+    rule: "informative if >= 1 non-control method is faithful under s"
+  P3.3:
+    doc: "| P3.3 | Overall faithfulness | \"faithful\" if faithful under all informative strategies; \"partially\" if under >= half; else \"not faithful\" |"
+    faithful: "all informative strategies"
+    partially_min_fraction: 0.5
+  P3.4:
+    doc: "| P3.4 | Ranking robustness across strategies | Kendall tau between method rankings for every strategy pair; reported, no threshold |"
+    statistic: "kendall_tau"
+    threshold: null
+  P3.5:
+    doc: "| P3.5 | Comprehensiveness / sufficiency at k = 5, 10, 20 % | reported vs random; method must beat random at k = 10 % (CI excludes 0) to be listed as \"comprehensive\" / \"sufficient\" |"
+    k_fractions: [0.05, 0.1, 0.2]
+    decisive_k: 0.1
+    ci_excludes_zero: true
+  P3.6:
+    doc: "| P3.6 | IG completeness | abs(delta) < 0.01 abs(f(x) - f(b)) for >= 95 % of samples, else n_steps 128 and re-check |"
+    max_rel_delta: 0.01
+    min_fraction_samples: 0.95
+    retry_n_steps: 128
+  P3.7:
+    doc: "| P3.7 | ROAR segment removal (Tier 2) | top-1 XAI wave removal lowers macro AUROC more than random-wave removal, CI excludes 0 |"
+    tier: 2
+    ci_excludes_zero: true
+  P4.1:
+    doc: "| P4.1 | Avg sensitivity under physically consistent noise (noise_frac 0.05) | \"robust\" if median < 0.5 [J]; reported with LLE |"
+    noise_frac: 0.05
+    robust_median_below: 0.5
+    judgement: true
+  P4.2:
+    doc: "| P4.2 | Amplitude tracking | \"amplitude-tracking\" flag if median Spearman(abs(A), abs(X)) > 0.6 [J] (Gumpfer et al. 2026 report 0.69 for IG) |"
+    flag_median_above: 0.6
+    judgement: true
+    literature_reference: 0.69
+  P5.1:
+    doc: "| P5.1 | H-agree: agreement between methods rises with coarser granularity | median pairwise Spearman at `group` > `group_segment` > `time`; paired bootstrap of each difference; supported if both CIs exclude 0 |"
+    order: ["group", "group_segment", "time"]
+    ci_excludes_zero: true
+  P5.2:
+    doc: "| P5.2 | Seed stability (R1 seeds 0-4) at `group_segment` | \"stable\" if median pairwise Spearman >= 0.7 [J] |"
+    seeds: [0, 1, 2, 3, 4]
+    level: "group_segment"
+    stable_min_median_spearman: 0.7
+    judgement: true
+  P5.3:
+    doc: "| P5.3 | Architecture stability (R1 s0 resnet1d_wang vs R3 s0 xresnet1d50, D-008) at `group_segment` | reported; compared with P5.2 |"
+    runs: ["R1 s0", "R3 s0"]
+    level: "group_segment"
+    threshold: null
+  P5.4:
+    doc: "| P5.4 | H-seed-vs-method: disagreement between methods exceeds disagreement between seeds of one method | supported if median method-pair Spearman < median seed-pair Spearman (CI excludes 0) |"
+    rule: "median method-pair Spearman < median seed-pair Spearman"
+    ci_excludes_zero: true
+  P6.1:
+    doc: "| P6.1 | Coverage ratio per subclass | method \"plausible for subclass\" if bootstrap 95 % CI lower bound of the median coverage ratio > 1 |"
+    statistic: "median coverage ratio"
+    ci: 0.95
+    ci_lower_above: 1
+  P6.2:
+    doc: "| P6.2 | Worst case | the minimum over subclasses of the median coverage ratio is reported for every method |"
+    statistic: "min over subclasses of median coverage ratio"
+    threshold: null
+  P6.3:
+    doc: "| P6.3 | Plausible is not faithful | a method may be called \"plausible and faithful\" only if it also satisfies P3.3 \"faithful\" or \"partially\" |"
+    "requires_P3.3": ["faithful", "partially"]
+  P7.1:
+    doc: "| P7.1 | Validity of the control | at rho = 0, median abs(dlogit) < 0.1 logit and population CD AUROC change < 0.005 (model does not rely on the artefact); at rho = 0.9, median abs(dlogit) > 0.5 logit. If either fails, P7.2-P7.3 are \"inconclusive\" |"
+    rhos: [0, 0.5, 0.9]
+    rho0_max_median_abs_dlogit: 0.1
+    rho0_max_cd_auroc_change: 0.005
+    rho09_min_median_abs_dlogit: 0.5
+  P7.2:
+    doc: "| P7.2 | Salience false positive | method marks salience if, at rho = 0, the CI lower bound of the median coverage ratio CR > 1 |"
+    rho: 0
+    cr_ci_lower_above: 1
+  P7.3:
+    doc: "| P7.3 | Reliance tracking | method tracks reliance if median CR increases monotonically with rho and Spearman(CR, abs(dlogit)) pooled over rho models >= 0.5 |"
+    monotone_in_rho: true
+    min_spearman_cr_abs_dlogit: 0.5
+  P8.1:
+    doc: "| P8.1 | Lead reduction, per k in {1, 2, 3, 6} | \"XAI beats random\" if paired bootstrap of macro AUROC (XAI - mean of random subsets; KAR: 3 random per k; ROAR: 2 random per k; 1 per k only if the pre-registered cut rule reaches that step, in which case spread is reported as not available) has CI excluding 0 (> 0); \"XAI matches clinical\" if CI of (XAI - clinical) includes 0 or abs(diff) < 0.005 |"
+    ks: [1, 2, 3, 6]
+    kar_random_per_k: 3
+    roar_random_per_k: 2
+    random_per_k_if_cut: 1
+    ci_excludes_zero: true
+    match_abs_diff_below: 0.005
+  P8.2:
+    doc: "| P8.2 | Lead reduction, k = 8 vs 12 (ROAR: own k = 8 run on [I, II, V1-V6], not the 12-lead R1 s0; D-008) | expected equivalence: abs(diff) < 0.005 [H] |"
+    k: 8
+    versus: 12
+    max_abs_diff: 0.005
+    hypothesis: true
+  P8.3:
+    doc: "| P8.3 | Fairness mitigation | \"successful\" if max TPR gap F-M (over classes) drops by >= 50 % and macro AUROC drops by <= 0.005 |"
+    min_rel_drop_max_tpr_gap: 0.5
+    max_macro_auroc_drop: 0.005
+  P8.4:
+    doc: "| P8.4 | Noise mitigation | \"successful\" if macro AUROC on the noisy subset improves with CI excluding 0 and clean-subset AUROC drops by <= 0.005 |"
+    ci_excludes_zero: true
+    max_clean_auroc_drop: 0.005
+  P8.5:
+    doc: "| P8.5 | Conformal | empirical recall on test >= 0.89 (target 0.9 minus 0.01 tolerance); set size reported overall and by sex |"
+    recall_target: 0.9
+    tolerance: 0.01
+    min_empirical_recall: 0.89
+  P8.6:
+    doc: "| P8.6 | Calibration | ECE after temperature scaling lower than before for >= 4 of 5 classes |"
+    min_classes_improved: 4
+    n_classes: 5
+P9:
+  order: [trustworthy, use_with_caution, not_trustworthy]  # first rule met wins (D-021)
+  trustworthy: {all_of: [P2.1 pass, P2.2 pass, P3.3 faithful, P4.1 robust, P7.2 evaluated and not flagged]}
+  use_with_caution: {all_of: [P2.1 pass or P2.2 pass, P3.3 partially or faithful]}  # "at least partially" (D-021)
+  not_trustworthy: otherwise
+  P7.2_not_evaluable:  # P7.2 inconclusive, or P7.1 invalidates the control (D-021)
+    max_label: use_with_caution
+    note_in_T2: true
+  plausibility_column: P6
+  plausibility_upgrades_label: false
