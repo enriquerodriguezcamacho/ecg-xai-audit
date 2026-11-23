@@ -49,7 +49,10 @@ BOOTSTRAP_N = 1000
 def git_state() -> tuple[str, bool]:
     """(short sha, dirty) of the repository."""
     sha = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, cwd=REPO_ROOT)
-    st = subprocess.run(["git", "status", "--porcelain"], capture_output=True, text=True, cwd=REPO_ROOT)
+    # tracked files only: untracked files (queue worktree symlinks, drafts) are not imported by training
+    st = subprocess.run(
+        ["git", "status", "--porcelain", "--untracked-files=no"], capture_output=True, text=True, cwd=REPO_ROOT
+    )
     return sha.stdout.strip(), bool(st.stdout.strip())
 
 

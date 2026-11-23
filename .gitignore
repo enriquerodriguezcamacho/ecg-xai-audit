@@ -17,3 +17,6 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .ruff_cache/
+
+# isolated checkout for the CPU queue (scripts/launch_grid.sh), pinned to a commit
+/.worktrees/
