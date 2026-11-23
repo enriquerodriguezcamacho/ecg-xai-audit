@@ -45,6 +45,11 @@ def test_p3_rules() -> None:
     assert C.p36(np.r_[np.zeros(95), np.ones(5)], PR) == "pass" and C.p36(np.r_[np.zeros(94), np.ones(6)], PR) == "fail"
 
 
+def test_ig_rel_delta_zero_gap_fails() -> None:
+    r = C.ig_rel_delta(np.array([0.0, 0.001, 0.5]), np.array([0.0, 1.0, 0.0]))
+    assert r[0] == 0 and r[1] == pytest.approx(0.001) and r[2] > 1e9
+
+
 def test_p5_p6() -> None:
     assert C.p51((0.1, 0.02, 0.2), (0.05, 0.01, 0.1)) == "supported"
     assert C.p51((0.1, -0.01, 0.2), (0.05, 0.01, 0.1)) == "not supported"

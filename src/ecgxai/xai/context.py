@@ -18,6 +18,22 @@ BEAT_OFFSET, BEAT_LEN = 25, 65  # template window [R - 250 ms, R + 400 ms) = SPE
 N_TEMPLATE_RECORDS = 2000  # NORM-only train records sampled (seed 0) for the median beat
 
 
+def build_context(ids, rows, model, stats: dict, rpeaks, seed: int):
+    """XAIContext of one batch: ids (B,), signal rows (B,), the run's model (train mean from its normaliser),
+    ``train_stats()`` and the segments' R-peak list (indexed by row)."""
+    from ecgxai.xai.base import XAIContext
+
+    return XAIContext(
+        ids=np.asarray(ids),
+        train_mean_mv=model.mu[:, 0].numpy(),
+        noise_lead1_std_mv=stats["noise_lead1_std_mv"],
+        normbeat_template=stats["normbeat_template"],
+        normbeat_offset=int(stats["normbeat_offset"]),
+        rpeaks=[rpeaks[j] for j in rows],
+        seed=seed,
+    )
+
+
 def train_stats() -> dict:
     """{noise_lead1_std_mv, normbeat_template (8, 65), normbeat_offset, train_ids_sha256, template_ids_sha256}."""
     if CACHE.is_file():

@@ -6,6 +6,8 @@ that need them raise until the human fixes them in docs/decisions.md (fail close
 - ``P31_MODES``: whether "faithful under s" needs deletion and insertion, or deletion only, or either.
 - ``P21_CONFLICT``: the P2.1 verdict when the step-2 median passes (< pass_below) and the all-blocks median fails
   (> fail_above) at the same time.
+- ``P31_AUC_STAT``: how per-sample AUCs are aggregated into AUC_m and AUC_rand ("mean" | "median"), and the matching
+  statistic of the paired bootstrap of AUC_rand - AUC_m.
 """
 
 from pathlib import Path
@@ -19,6 +21,14 @@ PREREG_PATH = REPO_ROOT / "configs" / "prereg.yaml"
 PASS, FAIL, INCONCLUSIVE = "pass", "fail", "inconclusive"
 P31_MODES: str | None = None  # "both" | "deletion" | "either" — human decision pending (see module docstring)
 P21_CONFLICT: str | None = None  # "inconclusive" | "pass" | "fail" — human decision pending
+P31_AUC_STAT: str | None = None  # "mean" | "median" — human decision pending
+
+
+def p31_auc_stat(stat: str | None = None) -> str:
+    stat = stat if stat is not None else P31_AUC_STAT
+    if stat not in ("mean", "median"):
+        raise RuntimeError("P3.1 AUC aggregation (P31_AUC_STAT) is not decided yet (docs/decisions.md)")
+    return stat
 
 
 def load_prereg(path: Path = PREREG_PATH) -> dict:
@@ -109,6 +119,11 @@ def p33(faithful_by_strategy: dict[str, bool], informative: list[str], prereg: d
     if k / len(informative) >= _c(prereg, "P3.3")["partially_min_fraction"]:
         return "partially"
     return "not faithful"
+
+
+def ig_rel_delta(convergence_delta: np.ndarray, abs_gap: np.ndarray) -> np.ndarray:
+    """|delta| / |f(x) - f(b)| per sample; a zero gap counts as failing unless delta is 0 (literal P3.6 rule)."""
+    return np.abs(np.asarray(convergence_delta, float)) / np.maximum(np.abs(np.asarray(abs_gap, float)), 1e-12)
 
 
 def p36(rel_delta: np.ndarray, prereg: dict) -> str:

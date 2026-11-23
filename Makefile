@@ -22,7 +22,8 @@ glassbox:          ; $(PY) scripts/run_glassbox.py
 xai:               ; $(PY) scripts/run_xai.py --run $(RUN) --methods $(METHODS) --split $(SPLIT)
 examples:          ; $(PY) scripts/run_xai.py --run $(RUN) --examples --split $(SPLIT)
 global:            ; $(PY) scripts/run_global.py
-xai-eval:          ; $(PY) scripts/run_xai_eval.py --split $(SPLIT) --suite $(SUITE)
+# xai-eval aux runs (GPU run_ids, D-020): SHUFFLED=<R4> SEEDS=<R1 s1>,<R1 s2>,... ARCH=<R3 s0> SUB=<R2 s0>
+xai-eval:          ; $(PY) scripts/run_xai_eval.py --run $(RUN) --split $(SPLIT) --suite $(SUITE) $(if $(SHUFFLED),--shuffled-run $(SHUFFLED)) $(if $(SEEDS),--seed-runs $(SEEDS)) $(if $(ARCH),--arch-run $(ARCH)) $(if $(SUB),--sub-run $(SUB))
 reliance:          ; $(PY) scripts/run_xai_eval.py --split $(SPLIT) --suite reliance
 intervention:      ; $(PY) scripts/run_intervention.py --name $(NAME)
 figures:           ; $(PY) scripts/make_figures.py --all

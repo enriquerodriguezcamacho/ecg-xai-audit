@@ -90,14 +90,65 @@ def check_xai() -> list[Check]:
             if split in probes:
                 ok = ok and set(ids.tolist()) <= {i for i, _ in probes[split]}
             detail = f"n {len(ids)}"
-            if method.startswith("ig_"):
-                d = np.abs(z["extra_convergence_delta"]) / np.maximum(z["extra_abs_gap"], 1e-12)
-                detail += f", rel delta median {np.median(d):.4f}, > 0.01: {(d > 0.01).sum()}"
+            if method.startswith("ig_"):  # P3.6 as a pass/fail check, thresholds from configs/prereg.yaml
+                from ecgxai.xai_eval.criteria import ig_rel_delta, load_prereg, p36
+
+                pr = load_prereg()
+                d = ig_rel_delta(z["extra_convergence_delta"], z["extra_abs_gap"])
+                verdict = p36(d, pr)
+                ok = ok and verdict == "pass"
+                tol = pr["criteria"]["P3.6"]["max_rel_delta"]
+                detail += f", P3.6 {verdict}: rel delta median {np.median(d):.4f}, >= {tol}: {(d >= tol).sum()}"
         out.append((f"{run}/{method}/{split}", bool(ok), detail))
     return out
 
 
-AREAS: dict[str, Callable[[], list[Check]]] = {"data": check_data, "xai": check_xai}
+def check_xai_eval() -> list[Check]:
+    """M9: for the main run on probe_val, every core check produced a table or is listed as not run, the summary has
+    control rows, the output is not a partial (--n) run, and P3.1-P3.3 verdicts are not blocked by open rules."""
+    import json
+
+    import pandas as pd
+
+    out: list[Check] = []
+    main = REPO_ROOT / "results" / "main_run.txt"
+    if not main.is_file():
+        return [("results/main_run.txt", False, "missing")]
+    run = main.read_text().strip()
+    d = REPO_ROOT / "results" / "xai_eval" / run / "probe_val"
+    vpath = d / "verdicts.json"
+    if not vpath.is_file():
+        return [
+            (f"xai_eval/{run}/probe_val/verdicts.json", False, "missing (make xai-eval SPLIT=probe_val SUITE=core)")
+        ]
+    v = json.loads(vpath.read_text())
+    out.append(("full run (not --n)", not v["partial"], f"n_pairs {v['n_pairs']}"))
+    core = (
+        "completeness",
+        "mprt",
+        "label",
+        "random_logit",
+        "deletion",
+        "insertion",
+        "agreement",
+        "seed",
+        "arch",
+        "localization",
+        "complexity",
+        "amplitude",
+    )
+    for c in core:
+        has = (d / f"{c}.parquet").is_file()
+        out.append((f"check {c}", has or c in v["not_run"], "table" if has else f"not run: {v['not_run'].get(c)}"))
+    s = pd.read_csv(d / "summary.csv")
+    ctrl = {"random", "input", "edge"} & set(s["method"])
+    out.append(("controls in summary", ctrl == {"random", "input", "edge"}, ",".join(sorted(ctrl))))
+    blocked = [m for m, x in v["verdicts"].items() if "undecided rule" in json.dumps(x)]
+    out.append(("no verdict blocked by an open rule", not blocked, ",".join(blocked)))
+    return out
+
+
+AREAS: dict[str, Callable[[], list[Check]]] = {"data": check_data, "xai": check_xai, "xai_eval": check_xai_eval}
 
 
 def main() -> None:

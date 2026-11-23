@@ -1,0 +1,474 @@
+"""Core XAI evaluation battery (SPEC §9, M9) on cached attributions; per-sample tables, aggregates and verdicts.
+
+uv run python scripts/run_xai_eval.py --run <R1 s0 run_id> --split probe_val --suite core \
+    [--methods course,controls] [--only mprt,deletion,...] [--n 10] \
+    [--shuffled-run <R4>] [--seed-runs <R1 s1>,<R1 s2>] [--arch-run <R3 s0>] [--sub-run <R2 s0>]
+
+Reads the AttributionStore (results/xai/<run>/<method>/<split>.npz); randomisation checks and faithfulness recompute
+by design. Writes results/xai_eval/<run>/<split>/: <check>.parquet (one row per sample and method; metric modules
+return per-sample arrays), summary.csv (median, IQR, skewness, kurtosis, n, worst class, patient-bootstrap CI of the
+median) and verdicts.json (P2, P3.1-P3.3, P3.6, P5, P6; thresholds from configs/prereg.yaml). A check whose inputs
+are missing (e.g. no --shuffled-run) is recorded as "not run" with the reason, never silently skipped.
+Fold-10 probe sets are refused unless the run is frozen (check_split_allowed, M14).
+"""
+
+import argparse
+import json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import torch
+
+from ecgxai.data import REPO_ROOT
+from ecgxai.data.cache import load_meta, load_segments, load_signals, rows_of
+from ecgxai.data.labels import SUPERCLASSES
+from ecgxai.models.io import load_run
+from ecgxai.xai.context import build_context, train_stats
+from ecgxai.xai.registry import EXPLAINERS, METHOD_SETS, check_split_allowed, resolve_methods
+from ecgxai.xai.store import AttributionStore
+from ecgxai.xai_eval import criteria as C
+from ecgxai.xai_eval.agreement import rank_agreement
+from ecgxai.xai_eval.amplitude import amplitude_tracking
+from ecgxai.xai_eval.complexity import entropy, gini
+from ecgxai.xai_eval.faithfulness import curve_auc, deletion_curve, random_floor
+from ecgxai.xai_eval.levels import LEVELS
+from ecgxai.xai_eval.localization import clinical_mask, coverage_ratio, load_mask_config, relevance_mass, relevance_rank
+from ecgxai.xai_eval.randomization import cascading_mprt, label_randomization, random_logit
+from ecgxai.xai_eval.stats import median_ci, paired_diff_ci, summarize, worst_class
+
+OUT = REPO_ROOT / "results" / "xai_eval"
+CORE_CHECKS = (
+    "completeness",
+    "mprt",
+    "label",
+    "random_logit",
+    "deletion",
+    "insertion",
+    "agreement",
+    "seed",
+    "arch",
+    "localization",
+    "complexity",
+    "amplitude",
+)
+CORE_STRATEGIES = ("zero", "mean", "interp")  # infill is M12 (MILESTONES M9 out of scope)
+CONTROLS = set(METHOD_SETS["controls"])
+SEED = 0
+
+
+class Battery:
+    """Shared state of one evaluation: model, records, stored maps, context builder."""
+
+    def __init__(self, run: str, split: str, methods: list[str], n: int | None) -> None:
+        check_split_allowed(run, split)
+        self.run, self.split, self.store = run, split, AttributionStore()
+        self.model, self.classes = load_run(run)
+        avail = [m for m in methods if self.store.path(run, m, split).is_file()]
+        self.missing_methods = sorted(set(methods) - set(avail))
+        if not avail:
+            raise SystemExit(f"no cached attributions for {run} {split} ({methods}); run make xai first")
+        self.methods = avail
+        first = self.store.get(run, avail[0], split)
+        sl = slice(None, n)
+        self.ids, self.targets = first["ids"][sl], first["targets"][sl]
+        for m in avail[1:]:
+            z = self.store.get(run, m, split)
+            if not (np.array_equal(z["ids"][sl], self.ids) and np.array_equal(z["targets"][sl], self.targets)):
+                raise RuntimeError(f"{m}: stored ids/targets differ from {avail[0]}")
+        self.meta, sig, self.segs = load_meta(), load_signals(), load_segments()
+        self.rows = rows_of(self.meta, self.ids)
+        self.x = torch.from_numpy(np.asarray(sig[self.rows], dtype=np.float32))
+        self.seg = torch.from_numpy(np.asarray(self.segs["seg"][self.rows]))
+        self.sub = torch.from_numpy(np.asarray(self.segs["sub"][self.rows]))
+        self.patients = self.meta.loc[self.ids, "patient_id"].to_numpy()
+        self.cls_names = np.array([self.classes[t] for t in self.targets])
+        self.stats = train_stats()
+        self.maps = {m: torch.from_numpy(self.store.get(run, m, split)["group_time"][sl]) for m in avail}
+        self.kind = {m: self.store.get(run, m, split)["meta"]["kind"] for m in avail}
+        self.extra = {
+            m: {k[6:]: v[sl] for k, v in self.store.get(run, m, split).items() if k.startswith("extra_")} for m in avail
+        }
+
+    def ctx(self):
+        return build_context(self.ids, self.rows, self.model, self.stats, self.segs["rpeaks"], SEED)
+
+    def temporal(self, m: str) -> bool:
+        return self.kind[m] == "temporal"
+
+    def frame(self, check: str, method: str, **cols) -> pd.DataFrame:
+        return pd.DataFrame(
+            {
+                "check": check,
+                "method": method,
+                "ecg_id": self.ids,
+                "patient_id": self.patients,
+                "class": self.cls_names,
+                **cols,
+            }
+        )
+
+
+def run_checks(b: Battery, only: set[str], args) -> tuple[dict[str, pd.DataFrame], dict[str, str]]:
+    """Per-sample tables per check, and the reason for every check that could not run."""
+    tables, not_run = {}, {}
+    t = torch.from_numpy(b.targets)
+    if "completeness" in only:
+        ig = [m for m in b.methods if m.startswith("ig_")]
+        rows = [
+            b.frame(
+                "completeness",
+                m,
+                rel_delta=C.ig_rel_delta(b.extra[m]["convergence_delta"], b.extra[m]["abs_gap"]),
+                n_steps=b.extra[m]["n_steps"],
+            )
+            for m in ig
+        ]
+        tables["completeness"] = pd.concat(rows) if rows else pd.DataFrame()
+    if "mprt" in only:
+        dfs = []
+        for m in b.methods:
+            df = cascading_mprt(b.model, EXPLAINERS[m], b.x, t, b.ctx(), seed=SEED, temporal=b.temporal(m))
+            df["method"], df["ecg_id"] = m, b.ids[df["sample"].to_numpy()]
+            df["patient_id"], df["class"] = b.patients[df["sample"]], b.cls_names[df["sample"]]
+            dfs.append(df)
+        tables["mprt"] = pd.concat(dfs)
+    if "label" in only:
+        if args.shuffled_run:
+            shuf, _ = load_run(args.shuffled_run)
+            tables["label"] = pd.concat(
+                b.frame(
+                    "label",
+                    m,
+                    **{
+                        k: v
+                        for k, v in label_randomization(
+                            EXPLAINERS[m], b.model, shuf, b.x, t, b.ctx(), temporal=b.temporal(m)
+                        ).items()
+                        if k != "sample"
+                    },
+                )
+                for m in b.methods
+            )
+        else:
+            not_run["label"] = "no --shuffled-run (R4)"
+    if "random_logit" in only:
+        cols = [f"y_{c}" for c in b.classes] if all(c in SUPERCLASSES for c in b.classes) else None
+        if cols is None:
+            not_run["random_logit"] = "model classes are not superclasses (run on the superclass model)"
+        else:
+            y = b.meta.loc[b.ids, cols].to_numpy(int)
+            tables["random_logit"] = pd.concat(
+                b.frame(
+                    "random_logit",
+                    m,
+                    spearman_abs=random_logit(
+                        b.model, EXPLAINERS[m], b.x, t, y, ctx=b.ctx(), seed=SEED, temporal=b.temporal(m)
+                    ),
+                )
+                for m in b.methods
+            )
+    mu = b.model.mu[:, 0].numpy()
+    for mode in ("deletion", "insertion"):
+        if mode not in only:
+            continue
+        dfs = []
+        for s in CORE_STRATEGIES:
+            floor = random_floor(b.model, b.x, t, s, train_mean_mv=mu, n_rankings=10, seed=SEED, mode=mode)
+            auc_rand = np.nanmean(np.stack([curve_auc(c) for c in floor]), axis=0)
+            for m in b.methods:
+                curves, valid = deletion_curve(b.model, b.x, b.maps[m], t, s, train_mean_mv=mu, mode=mode)
+                dfs.append(b.frame(mode, m, strategy=s, auc=curve_auc(curves), auc_rand=auc_rand, valid=valid))
+        tables[mode] = pd.concat(dfs)
+    if "agreement" in only:
+        dfs = []
+        non_ctrl = [m for m in b.methods if m not in CONTROLS]
+        for i, m1 in enumerate(b.methods):
+            for m2 in b.methods[i + 1 :]:
+                tmp = b.temporal(m1) or b.temporal(m2)
+                for level in LEVELS if not tmp else ("time",):
+                    r = rank_agreement(b.maps[m1], b.maps[m2], level, b.seg, temporal=tmp)
+                    dfs.append(
+                        b.frame(
+                            "agreement",
+                            f"{m1}|{m2}",
+                            level=level,
+                            both_non_control=m1 in non_ctrl and m2 in non_ctrl,
+                            temporal=tmp,
+                            **r,
+                        )
+                    )
+        tables["agreement"] = pd.concat(dfs) if dfs else pd.DataFrame()
+    for check, runs in (("seed", args.seed_runs), ("arch", [args.arch_run] if args.arch_run else None)):
+        if check not in only:
+            continue
+        if not runs:
+            not_run[check] = f"no --{'seed-runs' if check == 'seed' else 'arch-run'}"
+            continue
+        dfs = []
+        for other in runs:
+            for m in b.methods:
+                p = b.store.path(other, m, b.split)
+                if not p.is_file():
+                    not_run[f"{check}:{other}:{m}"] = "no cached attributions"
+                    continue
+                z = b.store.get(other, m, b.split)
+                if not np.array_equal(z["ids"][: len(b.ids)], b.ids):
+                    raise RuntimeError(f"{other} {m}: ids differ from {b.run}")
+                level = "time" if b.temporal(m) else "group_segment"
+                r = rank_agreement(
+                    b.maps[m], torch.from_numpy(z["group_time"][: len(b.ids)]), level, b.seg, temporal=b.temporal(m)
+                )
+                dfs.append(b.frame(check, m, other_run=other, level=level, **r))
+        tables[check] = pd.concat(dfs) if dfs else pd.DataFrame()
+    if "localization" in only:
+        tables_loc, reason = localization(b, args)
+        if reason:
+            not_run["localization"] = reason
+        else:
+            tables["localization"] = tables_loc
+    if "complexity" in only:
+        tables["complexity"] = pd.concat(
+            b.frame(
+                "complexity",
+                m,
+                gini=gini(b.maps[m], temporal=b.temporal(m)),
+                entropy=entropy(b.maps[m], temporal=b.temporal(m)),
+            )
+            for m in b.methods
+        )
+    if "amplitude" in only:
+        tables["amplitude"] = pd.concat(
+            b.frame("amplitude", m, spearman=amplitude_tracking(b.maps[m], b.x, temporal=b.temporal(m)))
+            for m in b.methods
+        )
+    return tables, not_run
+
+
+def localization(b: Battery, args) -> tuple[pd.DataFrame | None, str]:
+    """P6 on the subclass model's probe_val_sub maps; masks from the probe class names (LAFB = SCP code, D-016)."""
+    if not args.sub_run:
+        return None, "no --sub-run (R2)"
+    split = "probe_val_sub" if b.split == "probe_val" else b.split
+    probes = json.loads((REPO_ROOT / "results" / "probe_ids.json").read_text())[split]
+    cls_by_id = {int(i): c for i, c in probes}
+    cfg, store, dfs = load_mask_config(), b.store, []
+    for m in b.methods:
+        if not store.path(args.sub_run, m, split).is_file():
+            continue
+        z = store.get(args.sub_run, m, split)
+        ids = z["ids"][: args.n] if args.n else z["ids"]
+        rows = rows_of(b.meta, ids)
+        seg = torch.from_numpy(np.asarray(b.segs["seg"][rows]))
+        sub = torch.from_numpy(np.asarray(b.segs["sub"][rows]))
+        a = torch.from_numpy(z["group_time"][: len(ids)])
+        names = np.array([cls_by_id[int(i)] for i in ids])
+        kind = z["meta"]["kind"]
+        for c in np.unique(names):
+            sel = np.flatnonzero(names == c)
+            mask = clinical_mask(c, seg[sel], sub[sel], cfg)
+            dfs.append(
+                pd.DataFrame(
+                    {
+                        "check": "localization",
+                        "method": m,
+                        "ecg_id": ids[sel],
+                        "patient_id": b.meta.loc[ids[sel], "patient_id"].to_numpy(),
+                        "class": c,
+                        "coverage_ratio": coverage_ratio(a[sel], mask, kind),
+                        "relevance_mass": relevance_mass(a[sel], mask, kind),
+                        "relevance_rank": relevance_rank(a[sel], mask, kind),
+                    }
+                )
+            )
+    if not dfs:
+        return None, f"no cached {split} attributions for {args.sub_run}"
+    return pd.concat(dfs), ""
+
+
+def aggregate(tables: dict[str, pd.DataFrame], prereg: dict) -> tuple[pd.DataFrame, dict]:
+    """summary rows (check, method, metric, [strategy/level/class]) and the verdict dict."""
+    p0 = prereg["P0"]
+    bs = {"n": p0["bootstrap_n"], "seed": p0["bootstrap_seed"], "ci_level": p0["ci_level"]}
+    rows, verdicts = [], {}
+
+    def add(check, method, metric, df, higher_is_better, **keys):
+        v = df[metric].to_numpy(float)
+        med, lo, hi = median_ci(v, df["patient_id"].to_numpy(), **bs) if np.isfinite(v).any() else (np.nan,) * 3
+        wc, wv = worst_class(v, df["class"].to_numpy(), higher_is_better)
+        rows.append(
+            {
+                "check": check,
+                "method": method,
+                "metric": metric,
+                **keys,
+                **summarize(v),
+                "median_ci_low": lo,
+                "median_ci_high": hi,
+                "worst_class": wc,
+                "worst_class_median": wv,
+            }
+        )
+        return med
+
+    if "completeness" in tables and len(tables["completeness"]):
+        for m, df in tables["completeness"].groupby("method"):
+            add("completeness", m, "rel_delta", df, False)
+            verdicts.setdefault(m, {})["P3.6"] = C.p36(df["rel_delta"].to_numpy(), prereg)
+    if "mprt" in tables:
+        crit = prereg["criteria"]["P2.1"]
+        k_pass = len(crit["pass_after_blocks"])
+        for m, df in tables["mprt"].groupby("method"):
+            for step, d in df.groupby("step"):
+                add("mprt", m, "spearman_abs", d, False, step=int(step), block=d["block"].iloc[0])
+            step_pass = np.nanmedian(df.loc[df.step == k_pass, "spearman_abs"])
+            step_all = np.nanmedian(df.loc[df.step == df.step.max(), "spearman_abs"])
+            try:
+                verdicts.setdefault(m, {})["P2.1"] = C.p21(step_pass, step_all, prereg)
+            except RuntimeError as e:
+                verdicts.setdefault(m, {})["P2.1"] = f"undecided rule: {e}"
+    for check, fn, cid in (("label", C.p22, "P2.2"), ("random_logit", C.p23, "P2.3")):
+        if check in tables:
+            for m, df in tables[check].groupby("method"):
+                verdicts.setdefault(m, {})[cid] = fn(add(check, m, "spearman_abs", df, False), prereg)
+    faithful: dict[str, dict[str, dict[str, bool]]] = {}
+    for mode in ("deletion", "insertion"):
+        if mode not in tables:
+            continue
+        for (m, s), df in tables[mode].groupby(["method", "strategy"]):
+            add(mode, m, "auc", df, mode == "insertion", strategy=s)
+            try:
+                stat = C.p31_auc_stat()
+            except RuntimeError as e:
+                verdicts.setdefault(m, {})["P3.1"] = f"undecided rule: {e}"
+                continue
+            agg = {"mean": np.nanmean, "median": np.nanmedian}[stat]
+            auc_m, auc_r = agg(df["auc"]), agg(df["auc_rand"])
+            pair = (df["auc_rand"], df["auc"]) if mode == "deletion" else (df["auc"], df["auc_rand"])
+            d, lo, hi = paired_diff_ci(*pair, df["patient_id"].to_numpy(), stat=stat, **bs)
+            rel = C.relative_improvement(auc_m, auc_r, mode)
+            rows.append(
+                {
+                    "check": f"P3.1_{mode}",
+                    "method": m,
+                    "metric": "rel_improvement",
+                    "strategy": s,
+                    "median": rel,
+                    "median_ci_low": lo,
+                    "median_ci_high": hi,
+                    "n": int(df["valid"].sum()),
+                    "n_nan": int((~df["valid"]).sum()),
+                }
+            )
+            faithful.setdefault(m, {}).setdefault(s, {})[mode] = C.faithful_in_mode(rel, lo, prereg)
+    if faithful:
+        try:
+            under = {m: {s: C.faithful_under(by) for s, by in fs.items()} for m, fs in faithful.items()}
+            inform = C.informative_strategies(under, CONTROLS)
+            verdicts["_P3.2_informative"] = inform
+            for m, fs in under.items():
+                verdicts.setdefault(m, {})["P3.1"] = fs
+                verdicts[m]["P3.3"] = C.p33(fs, inform, prereg)
+        except (RuntimeError, KeyError) as e:
+            verdicts["_P3.1_P3.3"] = f"undecided rule: {e}"
+    if "agreement" in tables and len(tables["agreement"]):
+        ag = tables["agreement"]
+        for (pair, level), df in ag.groupby(["method", "level"]):
+            add("agreement", pair, "spearman", df, True, level=level)
+        nc = ag[ag.both_non_control & ~ag.temporal]
+        if len(nc):
+            per = nc.groupby(["ecg_id", "level"])["spearman"].mean().unstack("level")
+            pts = b_patients(nc, per.index)
+            d1 = paired_diff_ci(per["group"], per["group_segment"], pts, stat="median", **bs)
+            d2 = paired_diff_ci(per["group_segment"], per["time"], pts, stat="median", **bs)
+            verdicts["_P5.1"] = {
+                "verdict": C.p51(d1, d2),
+                "group_minus_group_segment": d1,
+                "group_segment_minus_time": d2,
+            }
+    for check in ("seed", "arch"):
+        if check in tables and len(tables[check]):
+            for m, df in tables[check].groupby("method"):
+                med = add(check, m, "spearman", df, True)
+                if check == "seed":
+                    verdicts.setdefault(m, {})["P5.2"] = C.p52(med, prereg)
+                else:
+                    verdicts.setdefault(m, {})["P5.3"] = med
+    if "localization" in tables:
+        for m, df in tables["localization"].groupby("method"):
+            meds = {}
+            for c, d in df.groupby("class"):
+                meds[c] = add("localization", m, "coverage_ratio", d, True, subclass=c)
+                ci = rows[-1]["median"], rows[-1]["median_ci_low"], rows[-1]["median_ci_high"]
+                verdicts.setdefault(m, {}).setdefault("P6.1", {})[c] = C.p61(ci, prereg)
+                add("localization", m, "relevance_mass", d, True, subclass=c)
+                add("localization", m, "relevance_rank", d, True, subclass=c)
+            verdicts[m]["P6.2_worst_median_coverage"] = float(np.nanmin(list(meds.values())))
+    for check, metric, hib in (
+        ("complexity", "gini", True),
+        ("complexity", "entropy", False),
+        ("amplitude", "spearman", False),
+    ):
+        if check in tables:
+            for m, df in tables[check].groupby("method"):
+                med = add(check, m, metric, df, hib)
+                if check == "amplitude":
+                    flag = med > prereg["criteria"]["P4.2"]["flag_median_above"]
+                    verdicts.setdefault(m, {})["P4.2_amplitude_tracking"] = bool(flag)
+    return pd.DataFrame(rows), verdicts
+
+
+def b_patients(df: pd.DataFrame, ecg_ids) -> np.ndarray:
+    pid = df.drop_duplicates("ecg_id").set_index("ecg_id")["patient_id"]
+    return pid.loc[list(ecg_ids)].to_numpy()
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--run", required=True)
+    ap.add_argument("--split", required=True)
+    ap.add_argument("--suite", required=True, choices=("core",))
+    ap.add_argument("--methods", default="course,controls")
+    ap.add_argument("--only", default=",".join(CORE_CHECKS))
+    ap.add_argument("--n", type=int, default=None, help="first n pairs only (sanity battery); output marked partial")
+    ap.add_argument("--shuffled-run")
+    ap.add_argument("--seed-runs", type=lambda s: [x for x in s.split(",") if x])
+    ap.add_argument("--arch-run")
+    ap.add_argument("--sub-run")
+    ap.add_argument("--out", type=Path, default=OUT)
+    args = ap.parse_args()
+    only = set(args.only.split(","))
+    unknown = only - set(CORE_CHECKS)
+    if unknown:
+        raise SystemExit(f"unknown checks {sorted(unknown)}; choose from {CORE_CHECKS}")
+    b = Battery(args.run, args.split, resolve_methods(args.methods), args.n)
+    tables, not_run = run_checks(b, only, args)
+    summary, verdicts = aggregate(tables, C.load_prereg())
+    out = args.out / args.run / (args.split + (f"_n{args.n}" if args.n else ""))
+    out.mkdir(parents=True, exist_ok=True)
+    for name, df in tables.items():
+        if len(df):
+            df.to_parquet(out / f"{name}.parquet", index=False)
+    summary.to_csv(out / "summary.csv", index=False)
+    info = {
+        "run": args.run,
+        "split": args.split,
+        "n_pairs": int(len(b.ids)),
+        "partial": args.n is not None,
+        "methods": b.methods,
+        "missing_methods": b.missing_methods,
+        "not_run": not_run,
+        "verdicts": verdicts,
+        "aux_runs": {
+            "shuffled": args.shuffled_run,
+            "seeds": args.seed_runs,
+            "arch": args.arch_run,
+            "sub": args.sub_run,
+        },
+    }
+    (out / "verdicts.json").write_text(json.dumps(info, indent=1, default=str) + "\n")
+    print(f"[xai_eval] {args.run} {args.split}: {len(tables)} checks, {len(not_run)} not run -> {out}")
+
+
+if __name__ == "__main__":
+    main()

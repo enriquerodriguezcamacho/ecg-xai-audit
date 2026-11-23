@@ -15,8 +15,7 @@ from ecgxai.data import REPO_ROOT
 from ecgxai.data.cache import load_meta, load_segments, load_signals, rows_of
 from ecgxai.data.probes import PROBE_PATH, probe_sha256, probe_targets
 from ecgxai.models.io import load_run
-from ecgxai.xai.base import XAIContext
-from ecgxai.xai.context import train_stats
+from ecgxai.xai.context import build_context, train_stats
 from ecgxai.xai.registry import EXPLAINERS, check_split_allowed, resolve_methods
 from ecgxai.xai.store import AttributionStore
 
@@ -54,15 +53,7 @@ def main() -> None:
             for k in range(0, len(ids), BATCH):
                 r = rows[k : k + BATCH]
                 x = torch.from_numpy(np.asarray(sig[r], dtype=np.float32))
-                ctx = XAIContext(
-                    ids=ids[k : k + BATCH],
-                    train_mean_mv=model.mu[:, 0].numpy(),
-                    noise_lead1_std_mv=stats["noise_lead1_std_mv"],
-                    normbeat_template=stats["normbeat_template"],
-                    normbeat_offset=int(stats["normbeat_offset"]),
-                    rpeaks=[seg["rpeaks"][j] for j in r],
-                    seed=SEED,
-                )
+                ctx = build_context(ids[k : k + BATCH], r, model, stats, seg["rpeaks"], SEED)
                 parts.append(EXPLAINERS[method](model, x, torch.from_numpy(targets[k : k + BATCH]), ctx))
             e = parts[0]
             e.native = torch.cat([p.native for p in parts])
