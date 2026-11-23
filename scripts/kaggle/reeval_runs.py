@@ -43,7 +43,7 @@ def reeval(run_id: str) -> dict:
     cfg = validate_dict(yaml.safe_load((d / "config.yaml").read_text()))
     meta = load_meta()
     splits = make_splits(meta)
-    ids_by_split = {k: splits[k] for k in ("train", "val_a", "val_b")}  # same order (seed + k) as train()
+    ids_by_split = {k: splits[k] for k in ("train", "val_a")}  # same order as train(): val_a gets seed + 1
     y_all, _ = targets(cfg, meta)
     tfs = _record_transforms(cfg, meta, ids_by_split, y_all, Normalizer.load(d / "normalizer.json"), int(run["seed"]))
     if not np.array_equal(z["ids"], splits["val_a"]):
