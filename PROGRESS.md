@@ -1,7 +1,7 @@
 # PROGRESS
 
 ## Current state
-- Active milestone: M6 (queue running); M7-M9 code committed, runs on probes not started (memory rule). M2: probe_ids.json
+- Active milestone: M6 (local queue stopped, grid moving to Kaggle, D-020); M7-M9 code committed, runs on probes not started (memory rule). M2: probe_ids.json
   written 2026-11-23 11:39 (D-016 LAFB code, D-017 = D-012 confirmed); M2 verification pending the heavy parts.
 - Last verified command + result: M1 verification (`make data && make checks && ... pytest ...`) -> exit 0, 20 passed;
   `make lint && make test` -> 28 passed (2026-11-23)
@@ -319,6 +319,9 @@
 - 06ff3a0 M7-M9 review fixes (D-019): 178 passed
 
 ## Running jobs
+**2026-11-23 ~13:25: local CPU queue STOPPED (D-020); no local training runs. The rest of the grid goes to Kaggle GPU
+(plan in D-020, sessions not started).** R3 s0 CPU killed after epoch 10 -> results/runs/_failed/…_stopped_epoch10;
+R4's empty 0df5228 dir -> _failed/…_oom_0736. Kept CPU runs (cross-device check only): R1 s0 8b0a2aa, R2 s0 8b0a2aa.
 | run_id | grid | config | seed | started | host | status |
 |---|---|---|---|---|---|---|
 | queue day3 (21 lines, worktree at 8b0a2aa) | R1 s0-2, R4, R2 s0, R3 s0, R9 rho 0/0.9 s0, R5 clinical + random + k8 | configs/train/grid/queues/day3.txt | — | 2026-11-23 05:43 | laptop WSL2, tmux `queue_day3`, worktree .worktrees/queue | running (log logs/queue_day3.log); 11:32: on R3 s0, epoch 5 |
