@@ -247,6 +247,15 @@
   store (AttributionStore); models/io.load_run; scripts/run_xai.py (probe_test* refused unless the run is in
   results/frozen_models.yaml); check_outputs --area xai; viz/figures.py + scripts/make_figures.py (F1 now, F2 after
   the probes exist).
+- Done so far (committed): xai/{base,gradients,ig_baselines,smoothgrad,occlusion,gradcam,controls,registry,store,
+  context}.py, models/io.load_run (reproduces the pilot's val_a logits exactly), scripts/run_xai.py (refuses without
+  probe_ids.json and refuses probe_test* unless frozen), check_outputs --area xai, viz/figures.py F1 +
+  scripts/make_figures.py; tests/unit/test_xai_local.py 24 passed (heavy cases marked slow).
+  F1 record: ecg_id 7 = first NORM-only train record without quality flags, core fallback or detector-added beats.
+- Finding: on the untrained toy model IG completeness can be ill-conditioned when |f(x) - f(b)| ~ 1e-4; the unit test
+  checks the relative criterion only when the gap >= 0.01. P3.6 itself is evaluated on the trained model.
+- Still to do (needs probe_ids.json): `make xai` on probe_val for R1 s0-2 and probe_val_sub for R2 s0, sanity battery
+  on saliency and ig_zero, F2, M7 verification and reviews.
 
 ### M? — <title> (date) — status: done | partial (reason)
 - What changed:

@@ -73,7 +73,31 @@ def check_data() -> list[Check]:
     return out
 
 
-AREAS: dict[str, Callable[[], list[Check]]] = {"data": check_data}
+def check_xai() -> list[Check]:
+    """Every cached explanation: finite (N, 7, T) group_time, ids = probe pairs, IG convergence recorded."""
+    from ecgxai.data.probes import PROBE_PATH
+    from ecgxai.xai.store import ROOT
+
+    out: list[Check] = []
+    files = sorted(ROOT.glob("*/*/*.npz"))
+    out.append(("attributions cached", bool(files), f"{len(files)} files in {ROOT.relative_to(REPO_ROOT)}"))
+    probes = json.loads(PROBE_PATH.read_text()) if PROBE_PATH.is_file() else {}
+    for f in files:
+        run, method, split = f.parts[-3], f.parts[-2], f.stem
+        with np.load(f) as z:
+            gt, ids = z["group_time"], z["ids"]
+            ok = gt.ndim == 3 and gt.shape[1] == 7 and np.isfinite(gt).all() and len(ids) == len(gt)
+            if split in probes:
+                ok = ok and set(ids.tolist()) <= {i for i, _ in probes[split]}
+            detail = f"n {len(ids)}"
+            if method.startswith("ig_"):
+                d = np.abs(z["extra_convergence_delta"]) / np.maximum(z["extra_abs_gap"], 1e-12)
+                detail += f", rel delta median {np.median(d):.4f}, > 0.01: {(d > 0.01).sum()}"
+        out.append((f"{run}/{method}/{split}", bool(ok), detail))
+    return out
+
+
+AREAS: dict[str, Callable[[], list[Check]]] = {"data": check_data, "xai": check_xai}
 
 
 def main() -> None:

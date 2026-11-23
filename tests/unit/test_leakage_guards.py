@@ -15,6 +15,9 @@ TEST_SPLIT_ALLOWED = {
     "src/ecgxai/data/probes.py",
     "scripts/check_outputs.py",
     "scripts/final_eval.py",
+    # name probe_test* only to refuse it unless the run is frozen (M14)
+    "src/ecgxai/xai/registry.py",
+    "scripts/run_xai.py",
 }
 # val_b: written by the training loop (logits + labels for conformal), read only by the conformal intervention
 VAL_B_ALLOWED = {
