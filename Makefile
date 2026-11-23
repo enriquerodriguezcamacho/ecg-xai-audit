@@ -18,7 +18,8 @@ cache:             ; $(PY) scripts/make_cache.py && $(PY) scripts/make_probes.py
 DEVICE ?= cpu
 train:             ; $(PY) scripts/train.py --config $(CFG) --seed $(SEED) --device $(DEVICE)
 grid:              ; bash scripts/launch_grid.sh $(GRID)
-glassbox:          ; $(PY) scripts/run_glassbox.py
+# glassbox: STAGE=lr first (check convergence), then STAGE=ebm N_JOBS=6
+glassbox:          ; $(PY) scripts/run_glassbox.py --stage $(STAGE) --n-jobs $(N_JOBS) --seed 0
 xai:               ; $(PY) scripts/run_xai.py --run $(RUN) --methods $(METHODS) --split $(SPLIT)
 examples:          ; $(PY) scripts/run_xai.py --run $(RUN) --examples --split $(SPLIT)
 # global: RUNS=<R1 s0>,<R1 s1>,<R1 s2> (GPU run_ids, D-020) IG_BASELINE=<baseline chosen on probe_val, docs/decisions.md>

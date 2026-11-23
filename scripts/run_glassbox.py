@@ -7,6 +7,7 @@ models/<name>.joblib, preds_val_a.npz.
 
 import argparse
 import json
+import time
 
 import joblib
 import numpy as np
@@ -15,6 +16,7 @@ import pandas as pd
 from ecgxai.data import REPO_ROOT
 from ecgxai.data.cache import load_meta
 from ecgxai.data.labels import SUPERCLASSES
+from ecgxai.data.normalization import ids_sha256
 from ecgxai.data.splits import make_splits
 from ecgxai.eval.bootstrap import bootstrap_ci
 from ecgxai.eval.metrics import macro_auroc, per_class_auroc
@@ -44,7 +46,12 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--n-jobs", type=int, required=True, help="CPU cores for EBM (leave cores for the training queue)")
     ap.add_argument("--seed", type=int, required=True)
-    ap.add_argument("--skip-ebm", action="store_true", help="only the fast baselines (for a partial table)")
+    ap.add_argument(
+        "--stage",
+        required=True,
+        choices=("lr", "ebm"),
+        help="lr: prevalence, LR age+sex, LR features (D-024); ebm: reload those and add the EBM",
+    )
     args = ap.parse_args()
     meta = load_meta()
     s = make_splits(meta)
@@ -55,18 +62,51 @@ def main() -> None:
     patients = meta.loc[va, "patient_id"].to_numpy()
     (OUT / "models").mkdir(parents=True, exist_ok=True)
 
-    models = [fit_prevalence(y_tr, tr), fit_lr_agesex(X_tr, y_tr, tr)]
-    print("[glassbox] fitting LR features (C on val_a)", flush=True)
-    models.append(fit_lr_features(X_tr, y_tr, tr, X_va, y_va))
-    if not args.skip_ebm:
-        print("[glassbox] fitting EBM", flush=True)
+    if args.stage == "lr":
+        if (OUT / "models" / "lr_features.joblib").exists():
+            raise SystemExit("results/glassbox/models/lr_features.joblib exists; outputs are written once")
+        models = [fit_prevalence(y_tr, tr), fit_lr_agesex(X_tr, y_tr, tr)]
+        print("[glassbox] fitting LR features (D-024 preprocessing, C on val_a)", flush=True)
+        t0 = time.time()
+        lr = fit_lr_features(X_tr, y_tr, tr, X_va, y_va)
+        models.append(lr)
+        conv = {SUPERCLASSES[k]: lr.chosen[k] for k in range(len(SUPERCLASSES))} | {
+            "prep": lr.chosen["prep"],
+            "seconds": time.time() - t0,
+        }
+        (OUT / "lr_convergence.json").write_text(json.dumps(conv, indent=1, default=str) + "\n")
+        for c in SUPERCLASSES:
+            path = ", ".join(
+                f"C={p['C']}: n_iter {p['n_iter']} {'ok' if p['converged'] else 'NOT CONVERGED'}"
+                for p in conv[c]["path"]
+            )
+            print(
+                f"[glassbox] LR {c}: chosen C={conv[c]['C']} (val_a AUROC {conv[c]['val_a_auroc']:.4f}); {path}",
+                flush=True,
+            )
+        print(
+            f"[glassbox] LR prep: {lr.chosen['prep']['n_features_used']} of {lr.chosen['prep']['n_features_in']} "
+            f"columns used; LR features took {conv['seconds']:.0f} s",
+            flush=True,
+        )
+    else:
+        models = [joblib.load(OUT / "models" / f"{n}.joblib") for n in ("prevalence", "lr_age_sex", "lr_features")]
+        if (OUT / "models" / "ebm_features.joblib").exists():
+            raise SystemExit("results/glassbox/models/ebm_features.joblib exists; outputs are written once")
+        for m in models:
+            if m.fitted_on != ids_sha256(tr):
+                raise SystemExit(f"{m.name} was fitted on other train ids")
+        print(f"[glassbox] fitting EBM (n_jobs {args.n_jobs})", flush=True)
+        t0 = time.time()
         models.append(fit_ebm(X_tr, y_tr, tr, seed=args.seed, n_jobs=args.n_jobs))
+        print(f"[glassbox] EBM took {time.time() - t0:.0f} s", flush=True)
     rows, preds = [], {}
     for m in models:
         p = m.predict(X_va)
         preds[m.name] = p
         rows.append(_row(m.name, y_va, p, patients))
-        joblib.dump(m, OUT / "models" / f"{m.name}.joblib")
+        if not (OUT / "models" / f"{m.name}.joblib").exists():
+            joblib.dump(m, OUT / "models" / f"{m.name}.joblib")
         print(f"[glassbox] {m.name}: val_a macro AUROC {rows[-1]['macro_auroc']:.4f}", flush=True)
     main_run = REPO_ROOT / "results" / "main_run.txt"
     if main_run.is_file():
