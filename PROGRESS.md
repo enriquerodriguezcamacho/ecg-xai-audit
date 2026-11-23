@@ -226,6 +226,9 @@
   - Pilot in tmux (run-experiment skill); then gate G2: s/epoch per model, grid cost vs 48 CPU-h, cuts by the M5 rule.
 
 ### M6 — Training grid and baselines (2026-11-23) — status: in progress
+- MEMORY RULE (3.7 GB RAM, 1 GB swap): while the queue trains (~1.2 GB + 2 x 0.4 GB workers) do not run data-heavy
+  pytest (tests/data, smoke tests, `make test`) or other cache readers in parallel; R1 s0 was OOM-killed once
+  (06:32). Light unit tests with OMP_NUM_THREADS=1 only. Epoch times under contention rose from ~190 s to 520-720 s.
 - Plan: commit scripts/make_grid_configs.py (R2-R9 configs from R1; R5 clinical, 2+1 seeded random subsets per k, k=8;
   XAI subsets and R10 added after M8), scripts/launch_grid.sh (sequential queue, skips finished runs, continues after a
   failure) and queues configs/train/grid/queues/{day3,day4,day6}.txt after the D-015 cuts; launch day3 in tmux
@@ -270,6 +273,8 @@
 | run_id | grid | config | seed | started | host | status |
 |---|---|---|---|---|---|---|
 | queue day3 (20 runs, sha 0df5228) | R1 s0-2, R4, R2 s0, R3 s0, R9 rho 0/0.9 s0, R5 clinical + random + k8 | configs/train/grid/queues/day3.txt | — | 2026-11-23 05:43 | laptop WSL2, tmux `queue_day3`, worktree .worktrees/queue | running (log logs/queue_day3.log; ~35 CPU-h) |
+| resnet1d_wang_superdiag_s0_0df5228 | R1 s0 | configs/train/resnet1d_wang_superdiag.yaml | 0 | 05:43 | laptop | OOM-killed 06:32 at epoch 4 (concurrent pytest + glass-box); partial dir moved to results/runs/_failed/…_oom_0632; re-queued after R4 (queue file in place, worktree at 8b0a2aa) |
+| glass-box (scripts/run_glassbox.py --n-jobs 1 --seed 0) | M6 baselines | — | 0 | 05:50 | laptop, tmux `glassbox`, niced, 1 thread | running |
 | pilot_resnet1d_wang_superdiag_s0_ff56772 | M5 pilot | configs/train/pilot.yaml | 0 | 2026-11-23 03:16 | laptop WSL2 (8 cores, 3.7 GB) | finished 03:50: val_a macro AUROC 0.9364 [0.9261, 0.9460], windowed 0.9346 |
 
 ## Artefacts
