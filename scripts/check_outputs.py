@@ -148,7 +148,47 @@ def check_xai_eval() -> list[Check]:
     return out
 
 
-AREAS: dict[str, Callable[[], list[Check]]] = {"data": check_data, "xai": check_xai, "xai_eval": check_xai_eval}
+def check_global() -> list[Check]:
+    """M8: lead_ranking.json (full rank_val, 8 independent leads), per-run outputs for the main run, status file."""
+    import json
+
+    from ecgxai.leads import INDEPENDENT
+
+    out: list[Check] = []
+    g = REPO_ROOT / "results" / "global"
+    r = g / "lead_ranking.json"
+    if r.is_file():
+        d = json.loads(r.read_text())
+        ok = sorted(d["ranking"]) == sorted(INDEPENDENT) and not d["partial"] and d["split"] == "rank_val"
+        out.append(("lead_ranking.json", ok, f"{d['ig_baseline']}: {d['ranking']} (n {d['n']})"))
+    else:
+        out.append(("lead_ranking.json", False, "missing (make global)"))
+    main = REPO_ROOT / "results" / "main_run.txt"
+    run = main.read_text().strip() if main.is_file() else None
+    for name in (
+        "cohort_profile.npz",
+        "pfi.csv",
+        "wave_ablation.csv",
+        "group_wave_ablation.csv",
+        "sensitivity_profile.csv",
+    ):
+        p = g / str(run) / name
+        out.append((f"global/{run}/{name}", p.is_file(), "" if p.is_file() else "missing"))
+    s = g / "status.json"
+    if s.is_file():
+        st = json.loads(s.read_text())
+        out.append(("status: full run", not st["partial"], f"not run: {sorted(st['not_run'])}"))
+    else:
+        out.append(("global/status.json", False, "missing"))
+    return out
+
+
+AREAS: dict[str, Callable[[], list[Check]]] = {
+    "data": check_data,
+    "xai": check_xai,
+    "xai_eval": check_xai_eval,
+    "global": check_global,
+}
 
 
 def main() -> None:
