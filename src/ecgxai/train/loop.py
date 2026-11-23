@@ -46,8 +46,21 @@ EVAL_WORKERS = 2
 BOOTSTRAP_N = 1000
 
 
+CODE_SHA_FILE = "CODE_SHA"  # written by scripts/kaggle/package_code.sh next to the `git archive` tarball contents
+
+
 def git_state() -> tuple[str, bool]:
-    """(short sha, dirty) of the repository."""
+    """(short sha, dirty) of the repository.
+
+    Without a ``.git`` (Kaggle code dataset), ``ECGXAI_GIT_SHA`` must be set and equal the sha stored in
+    ``REPO_ROOT/CODE_SHA`` by the packaging script; a `git archive` is clean by construction (D-020).
+    """
+    env = os.environ.get("ECGXAI_GIT_SHA")
+    if env is not None:
+        f = REPO_ROOT / CODE_SHA_FILE
+        if not f.is_file() or f.read_text().strip() != env:
+            raise RuntimeError(f"ECGXAI_GIT_SHA={env} does not match {f} (code tarball)")
+        return env, False
     sha = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, cwd=REPO_ROOT)
     # tracked files only: untracked files (queue worktree symlinks, drafts) are not imported by training
     st = subprocess.run(
@@ -105,17 +118,33 @@ def _record_transforms(cfg, meta, ids_by_split, y_all, normalizer, seed) -> dict
 
 
 @torch.no_grad()
-def predict(model: nn.Module, ds: ECGDataset, windowed: bool = False) -> np.ndarray:
-    """(N, C) logits on full records (or the max over 2.5 s windows with 50 % overlap when ``windowed``)."""
+def predict(model: nn.Module, ds: ECGDataset, windowed: bool = False, device: str = "cpu") -> np.ndarray:
+    """(N, C) logits on full records (or the max over 2.5 s windows with 50 % overlap when ``windowed``).
+
+    ``device`` is where the model lives; batches are moved there and logits come back as a CPU numpy array."""
     model.eval()
     out = []
     for x, _, _ in DataLoader(ds, batch_size=EVAL_BATCH, shuffle=False, num_workers=EVAL_WORKERS):
+        x = x.to(device)
         if windowed:
             starts = range(0, x.shape[-1] - WINDOW + 1, WINDOW_STRIDE)
-            out.append(torch.stack([model(x[..., s : s + WINDOW]) for s in starts]).amax(dim=0))
+            out.append(torch.stack([model(x[..., s : s + WINDOW]) for s in starts]).amax(dim=0).cpu())
         else:
-            out.append(model(x))
+            out.append(model(x).cpu())
     return torch.cat(out).numpy()
+
+
+def device_info(device: str) -> dict:
+    """Device fields of run.json; GPU runs are not bit-reproducible (D-020)."""
+    info = {"device": device, "bit_reproducible": device == "cpu"}
+    if device == "cuda":
+        info |= {
+            "cuda_device_name": torch.cuda.get_device_name(0),
+            "cuda_version": torch.version.cuda,
+            "cudnn_version": torch.backends.cudnn.version(),
+            "deterministic_warn_only": True,
+        }
+    return info
 
 
 def should_stop(epoch: int, last_improvement_epoch: int, start_epoch: int, patience: int) -> bool:
@@ -131,6 +160,7 @@ def train(
     allow_dirty: bool = False,
     limit_train: int | None = None,
     limit_eval: int | None = None,
+    device: str = "cpu",
 ) -> dict:
     """Train one run. Returns a summary dict (run_id, out_dir, ...).
 
@@ -145,9 +175,16 @@ def train(
         Allow an uncommitted working tree (tests only; real runs need a clean tree, the run_id embeds the sha).
     limit_train, limit_eval : int | None
         Subsample train / val ids (smoke tests only).
+    device : str
+        "cpu" or "cuda". On CUDA, deterministic algorithms run with ``warn_only=True`` because adaptive avg / max
+        pooling and max pooling have no deterministic CUDA backward (D-020).
     """
+    if device not in ("cpu", "cuda"):
+        raise ValueError(f"device must be 'cpu' or 'cuda', got {device!r}")
+    if device == "cuda" and not torch.cuda.is_available():
+        raise RuntimeError("device='cuda' but CUDA is not available")
     seed_everything(seed)
-    torch.use_deterministic_algorithms(cfg.train.deterministic)
+    torch.use_deterministic_algorithms(cfg.train.deterministic, warn_only=device == "cuda")
     torch.set_num_threads(max(1, (os.cpu_count() or 2) - cfg.train.num_workers))
     sha, dirty = git_state()
     if dirty and not (allow_dirty or dry_run):
@@ -192,6 +229,7 @@ def train(
     kw = {} if cfg.model.arch == "resnet1d_wang" else {"kernel_size": cfg.model.kernel_size, "widen": cfg.model.widen}
     inner = build_model(cfg.model.arch, n_classes=len(classes), in_leads=len(leads) if leads else 12, **kw)
     model = LeadSubsetModel(inner, leads, normalizer) if leads else NormalizedModel(inner, normalizer)
+    model = model.to(device)
     n_params = sum(p.numel() for p in model.parameters())
 
     g = torch.Generator().manual_seed(seed)
@@ -211,6 +249,7 @@ def train(
     loss_fn = nn.BCEWithLogitsLoss(reduction="none")
 
     def step(x, yb, wb) -> float:
+        x, yb, wb = x.to(device), yb.to(device), wb.to(device)
         model.train()
         opt.zero_grad()
         loss = (loss_fn(model(x), yb).mean(dim=1) * wb).mean()
@@ -235,7 +274,7 @@ def train(
     for epoch in range(1, cfg.optim.epochs + 1):
         t0 = time.time()
         losses = [step(x, yb, wb) for x, yb, wb in loader]
-        auc = macro_auroc(y["val_a"], predict(model, ds_val["val_a"]))
+        auc = macro_auroc(y["val_a"], predict(model, ds_val["val_a"], device=device))
         history.append(
             {
                 "epoch": epoch,
@@ -263,8 +302,8 @@ def train(
         model.load_state_dict(best_state)
     final_epoch = best_epoch if cfg.train.checkpoint == "best" else len(history)
 
-    logits = {k: predict(model, ds_val[k]) for k in ("val_a", "val_b")}
-    win = predict(model, ds_val["val_a"], windowed=True)
+    logits = {k: predict(model, ds_val[k], device=device) for k in ("val_a", "val_b")}
+    win = predict(model, ds_val["val_a"], windowed=True, device=device)
     p_a = 1 / (1 + np.exp(-logits["val_a"]))
     patients = meta.loc[ids["val_a"], "patient_id"].to_numpy()
     point, lo, hi = bootstrap_ci(macro_auroc, y["val_a"], p_a, patients, n=BOOTSTRAP_N, seed=0)
@@ -288,11 +327,12 @@ def train(
     metrics["single_pass_minus_windowed"] = metrics["macro_auroc"] - metrics["windowed_macro_auroc"]
     if cfg.data.shuffle_labels:  # P1.4: the label-randomisation model must fit its (shuffled) train labels
         ds_tr_eval = ECGDataset(ids["train"], y["train"], None, augment=None, record_transform=tfs["train"])
-        metrics["train_macro_auroc_shuffled_labels"] = macro_auroc(y["train"], predict(model, ds_tr_eval))
+        p_tr = predict(model, ds_tr_eval, device=device)
+        metrics["train_macro_auroc_shuffled_labels"] = macro_auroc(y["train"], p_tr)
 
     with open(out / "config.yaml", "w") as f:
         yaml.safe_dump(to_dict(cfg), f, sort_keys=False)
-    save_file({k: v.contiguous() for k, v in model.state_dict().items()}, str(out / "model.safetensors"))
+    save_file({k: v.detach().cpu().contiguous() for k, v in model.state_dict().items()}, str(out / "model.safetensors"))
     shutil.copy(PROCESSED / "normalizer.json", out / "normalizer.json")
     pd.DataFrame(history).to_csv(out / "history.csv", index=False)
     (out / "metrics_val.json").write_text(json.dumps(metrics, indent=1) + "\n")
@@ -319,6 +359,7 @@ def train(
         "seconds_per_epoch_mean": float(np.mean([h["seconds"] for h in history])),
         "seconds_total": time.time() - started,
         "normalizer_fitted_on": normalizer.fitted_on,
+        **device_info(device),
     }
     (out / "run.json").write_text(json.dumps(run, indent=1) + "\n")
     print(f"[train] done {run_id}: val_a macro AUROC {point:.4f} [{lo:.4f}, {hi:.4f}] (epoch {final_epoch})")

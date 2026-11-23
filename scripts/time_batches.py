@@ -38,12 +38,17 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--base", required=True, help="base config (R1)")
     ap.add_argument("--batches", type=int, required=True)
+    ap.add_argument("--device", required=True, choices=("cpu", "cuda"))
+    ap.add_argument("--variants", default="all", help="comma-separated VARIANTS keys or 'all'")
     args = ap.parse_args()
+    dev = args.device
+    names = list(VARIANTS) if args.variants == "all" else args.variants.split(",")
     base = yaml.safe_load(open(args.base))
     torch.set_num_threads(max(1, (os.cpu_count() or 2) - base["train"]["num_workers"]))
     norm = Normalizer.load(PROCESSED / "normalizer.json")
     res = {}
-    for name, over in VARIANTS.items():
+    for name in names:
+        over = VARIANTS[name]
         cfg = validate_dict(_merge(base, over))
         torch.manual_seed(0)
         n_cls = 5 if cfg.task == "superdiag" else 23
@@ -54,10 +59,10 @@ def main() -> None:
         )
         leads = cfg.leads
         inner = build_model(cfg.model.arch, n_classes=n_cls, in_leads=len(leads) if leads else 12, **kw)
-        model = LeadSubsetModel(inner, leads, norm) if leads else NormalizedModel(inner, norm)
+        model = (LeadSubsetModel(inner, leads, norm) if leads else NormalizedModel(inner, norm)).to(dev)
         opt = torch.optim.AdamW(model.parameters(), lr=1e-3)
-        x = torch.randn(cfg.optim.batch_size, 12, cfg.data.crop_len)
-        y = (torch.rand(cfg.optim.batch_size, n_cls) < 0.2).float()
+        x = torch.randn(cfg.optim.batch_size, 12, cfg.data.crop_len, device=dev)
+        y = (torch.rand(cfg.optim.batch_size, n_cls, device=dev) < 0.2).float()
         times = []
         model.train()
         for i in range(args.batches + 2):
@@ -65,12 +70,19 @@ def main() -> None:
             opt.zero_grad()
             torch.nn.functional.binary_cross_entropy_with_logits(model(x), y).backward()
             opt.step()
+            if dev == "cuda":
+                torch.cuda.synchronize()
             if i >= 2:
                 times.append(time.perf_counter() - t0)
         res[name] = float(np.median(times))
         print(f"{name}: {res[name]:.3f} s/batch", flush=True)
-    ref = res["resnet1d_wang_superdiag"]
-    print(json.dumps({k: {"s_per_batch": v, "ratio_vs_R1": v / ref} for k, v in res.items()}, indent=1))
+    ref = res.get("resnet1d_wang_superdiag")
+    print(
+        json.dumps(
+            {k: {"s_per_batch": v, "ratio_vs_R1": v / ref if ref else None} for k, v in res.items()} | {"device": dev},
+            indent=1,
+        )
+    )
 
 
 if __name__ == "__main__":

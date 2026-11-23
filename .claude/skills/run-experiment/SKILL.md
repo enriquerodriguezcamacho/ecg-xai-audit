@@ -14,9 +14,9 @@ Arguments: $ARGUMENTS
    - `make test` passes.
    - CPU is free: `tmux ls` shows no other training session, `nproc` and `free -h` printed (record host and cores).
    - The run is in the M5 cost estimate and was not cut by the M5 cut rule (docs/decisions.md).
-2. Dry run: `uv run python scripts/train.py --config <config> --seed <s> --dry-run` (one batch; prints run_id and output dir).
+2. Dry run: `uv run python scripts/train.py --config <config> --seed <s> --device cpu --dry-run` (one batch; prints run_id and output dir).
 3. Launch detached so it survives disconnects:
-   `tmux new -d -s <run_id> "uv run python scripts/train.py --config <config> --seed <s> 2>&1 | tee logs/<run_id>.log"`
+   `tmux new -d -s <run_id> "uv run python scripts/train.py --config <config> --seed <s> --device cpu 2>&1 | tee logs/<run_id>.log"`
    For a grid: `make grid GRID=<id>` (sequential CPU queue, one run at a time; order as in docs/MILESTONES.md).
 4. Record in PROGRESS.md under "Running jobs": run_id, grid, config, seed, start time, host. Do not wait for the job.
 5. When finished (next session): `uv run python scripts/check_runs.py --run <run_id>` (checks model.safetensors,

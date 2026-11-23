@@ -3,6 +3,7 @@
 # Usage: bash scripts/launch_grid.sh <queue name | path>   (queue name -> configs/train/grid/queues/<name>.txt)
 # A line whose run already finished (results/runs/<name>_s<seed>_*/metrics_val.json) is skipped, so the queue can be
 # restarted after an interruption; a failed run is logged and the queue continues.
+# DEVICE (cpu | cuda) is passed to train.py (default cpu, D-020).
 # PY overrides the interpreter (the queue worktree uses the main venv with PYTHONPATH=<worktree>/src).
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -21,7 +22,7 @@ while read -r cfg seed; do
   sha="$(git rev-parse --short HEAD)"
   log="logs/${name}_s${seed}_${sha}.log"
   echo "[queue] $(date -Iseconds) start $name s$seed -> $log"
-  if $PY scripts/train.py --config "$cfg" --seed "$seed" >"$log" 2>&1; then
+  if $PY scripts/train.py --config "$cfg" --seed "$seed" --device "${DEVICE:-cpu}" >"$log" 2>&1; then
     echo "[queue] $(date -Iseconds) done  $name s$seed"
   else
     echo "[queue] $(date -Iseconds) FAILED $name s$seed (see $log)"

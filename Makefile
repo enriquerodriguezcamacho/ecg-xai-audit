@@ -14,7 +14,9 @@ fmt:               ; uv run ruff format . && uv run ruff check --fix .
 data:              ; bash scripts/download_data.sh
 checks:            ; $(PY) scripts/data_checks.py
 cache:             ; $(PY) scripts/make_cache.py && $(PY) scripts/make_probes.py
-train:             ; $(PY) scripts/train.py --config $(CFG) --seed $(SEED)
+# DEVICE: cpu (laptop) or cuda (Kaggle, D-020)
+DEVICE ?= cpu
+train:             ; $(PY) scripts/train.py --config $(CFG) --seed $(SEED) --device $(DEVICE)
 grid:              ; bash scripts/launch_grid.sh $(GRID)
 glassbox:          ; $(PY) scripts/run_glassbox.py
 xai:               ; $(PY) scripts/run_xai.py --run $(RUN) --methods $(METHODS) --split $(SPLIT)
