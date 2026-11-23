@@ -43,7 +43,9 @@ any claim of clinical fitness for use.
 ### 2.1 Sources
 - PTB-XL v1.0.3 (CC BY 4.0): `ptbxl_database.csv`, `scp_statements.csv`, `records100/`, `SHA256SUMS.txt`.
 - PTB-XL+ v1.0.1 (CC BY 4.0): `features/` (`unig_features.csv`, `12sl_features.csv`, `ecgdeli_features.csv`,
-  `feature_description.csv`) and the ECGDeli fiducial annotations (exact folder and file names VERIFY in M1).
+  `feature_description.csv`) and the ECGDeli fiducial annotations
+  `fiducial_points/ecgdeli/<NNNNN>/<ecg_id:05d>_points_{global,lead_<LEAD>}.atr` (wfdb, 500 Hz, event in `aux_note`;
+  verified in M1, D-010).
 - Location: `data/raw/ptbxl/1.0.3/`, `data/raw/ptbxl_plus/1.0.1/` (read-only; protected by hook).
 - Download: `scripts/download_data.sh` (CSV + records100 only, or the `s3://physionet-open/ptb-xl/1.0.3/` mirror),
   then SHA256 check against `SHA256SUMS.txt`.

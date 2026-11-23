@@ -1,10 +1,10 @@
 # PROGRESS
 
 ## Current state
-- Active milestone: M1
-- Last verified command + result: `make lint && make test && uv run python -c "import ecgxai; print(ecgxai.__version__)"`
-  -> All checks passed; 8 passed, 1 deselected; 0.1.0 (WSL2, 2026-11-23)
-- Gates: G1 [ ] G2 [ ] G3 [ ] G4 [ ] G5 [ ]
+- Active milestone: M2
+- Last verified command + result: M1 verification (`make data && make checks && ... pytest ...`) -> exit 0, 20 passed;
+  `make lint && make test` -> 28 passed (2026-11-23)
+- Gates: G1 [x] G2 [ ] G3 [ ] G4 [ ] G5 [ ]
 - Tier status: Tier 0 [ ] Tier 1 [ ] Tier 2 [ ] Tier 3 [ ]
 - INTV_ARCH: resnet1d_wang (fixed by D-007/D-008; main model R1)
 
@@ -50,6 +50,40 @@
 - Subagent verdicts (spec-reviewer / leakage-auditor / xai-critic): spec-reviewer: no blocking gaps; 7 should-fix items, all resolved (2 mechanical fixes; 6 design points decided by the human as a-f in D-008).
 - Open issues: CI must be confirmed green after pushing this commit (`gh run list`). "Hook payload fields" row in decisions.md still unverified against a real harness payload. Hooks run with system python3 3.10 (stdlib only).
 - Next step + kickoff prompt: M1 (kickoff prompt in docs/MILESTONES.md).
+
+### M1 — Data download and day-1 data checks (2026-11-23) — status: done
+- What changed:
+  - `scripts/download_data.sh`: physionet-open S3 mirror, pinned SHA256SUMS.txt hashes, filtered subset, parallel curl,
+    resumable, re-fetch of failed files, read-only on success (D-010).
+  - `src/ecgxai/leads.py` (LEADS, LIMB, INDEPENDENT, DERIVED, derive_limb, limb_residual_uv);
+    `src/ecgxai/data/__init__.py` (RAW paths, `lead_permutation` by case-insensitive name, `read_raw_record`).
+  - `scripts/data_checks.py` -> results/checks/data_checks.json (+ unig_missingness.csv).
+  - tests/unit/test_leads_basic.py (float64), tests/data/test_lead_order.py (skip only if data/raw absent).
+  - tests/conftest.py: `data` marker check fixed (it skipped every test under tests/data/ by directory name).
+  - docs/decisions.md day-1 rows + D-010; SPEC §2.1 PTB-XL+ file names.
+- Key numbers (raw data, folds 1-8 unless stated): SHA256 OK 43 602 (PTB-XL) + 283 338 (PTB-XL+) files;
+  sig_name identical 100/100; sex 0 = 52.08 % -> male; limb identities hold (pooled RMS III 4.36 µV, p99 1.0 µV,
+  16 records RMS > 20 µV, max 275 µV); 100-record test p99 |III-(II-I)| <= 20 µV passes; ECGDeli 500 Hz, events in
+  aux_note, 21 795/21 799 records; 23 subclasses, ASMI in AMI.
+- Verification: `make data && make checks && cat results/checks/data_checks.json && uv run pytest tests/unit/test_leads_basic.py tests/data/test_lead_order.py -q`
+  -> exit 0, 20 passed (full output logs/m1_verification.log); `make lint && make test`: all checks passed, 28 passed.
+- Subagent verdicts: spec-reviewer: no blocking gaps, 2 nits fixed (dirty flag in meta; per-record RMS through
+  `limb_residual_uv`). leakage-auditor: clean; 2 should-fix fixed (unig missingness and quality-text stats restricted
+  to folds 1-8), 2 nits (docstring fixed; M2 must use `make_splits`, not `strat_fold` filters).
+- Decisions -> docs/decisions.md: D-010. ECGDeli `global` file equals the median of the 12 per-lead files within
+  0.5 samples at 500 Hz (5 records checked) -> M2 uses it as the per-beat consensus (to confirm on more records in M2).
+- Deviations from SPEC or PREREGISTRATION: none.
+- Open issues (human decision needed):
+  - **LAFB target (blocks writing results/probe_ids.json in M2)**: SPEC §2.3 LOCALISATION_SUBCLASSES and
+    docs/CLINICAL_MASKS.md use `LAFB`, but PTB-XL has no such subclass; the subclass is `LAFB/LPFB`
+    (codes LAFB 1 298 + LPFB 141 records in folds 1-8; fold 9: 163 + 18). The mask cell (limb x QRS) is the same for
+    both. Options: (a) keep the subclass `LAFB/LPFB` as the target and rename it in SPEC/CLINICAL_MASKS (simplest,
+    ~10 % LPFB positives whose axis criterion is the opposite of the LAFB row's reference text); (b) use the SCP code
+    `LAFB` alone as target for that slot (clinically matches the mask text; departs from "subclass" targets);
+    (c) drop the slot (5 localisation subclasses). Recommendation: (b). Until decided, M2 builds everything except
+    probe_ids.json.
+  - 16 train records violate the limb identities (RMS > 20 µV); informational (delta propagation, D-002); candidate
+    quality flag, not added (would change SPEC quality_flags).
 
 ### M? — <title> (date) — status: done | partial (reason)
 - What changed:

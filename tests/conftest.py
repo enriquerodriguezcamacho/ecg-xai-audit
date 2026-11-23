@@ -12,5 +12,7 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
         return
     skip = pytest.mark.skip(reason="data/processed/ is absent (run `make data && make cache`)")
     for item in items:
-        if "data" in item.keywords:
+        # get_closest_marker, not `"data" in item.keywords`: keywords include directory names, so the latter
+        # silently skipped every test under tests/data/.
+        if item.get_closest_marker("data") is not None:
             item.add_marker(skip)
