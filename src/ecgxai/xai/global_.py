@@ -10,7 +10,7 @@ from torch import Tensor, nn
 
 from ecgxai.data.segments import WAVES
 from ecgxai.eval.metrics import per_class_auroc
-from ecgxai.leads import GROUPS, INDEPENDENT
+from ecgxai.leads import GROUPS, INDEPENDENT, to_independent
 from ecgxai.perturb import permute_u, replace_groups, replace_u
 
 BATCH = 64
@@ -119,3 +119,44 @@ def glassbox_agreement(cnn_profile: np.ndarray, glassbox_importance: np.ndarray,
         "kendall": float(kendalltau(a, b).statistic),
         f"top{top}_overlap": len(ta & tb) / top,
     }
+
+
+def independent_ig_contribution(model: nn.Module, x: Tensor, targets: Tensor, baseline: Tensor) -> Tensor:
+    """(N, 8, T) IG contribution in independent-lead space (SPEC §11.1: u x independent gradient, path-integrated).
+
+    IG runs on ``IndependentInputWrapper`` (x = x0 + from_independent(u - u0)) from u_b = to_independent(baseline) to
+    u = to_independent(x), so completeness holds in u space and limb credit is not split over the six limb leads."""
+    from captum.attr import IntegratedGradients
+
+    from ecgxai.models.wrappers import IndependentInputWrapper
+    from ecgxai.xai.ig_baselines import INTERNAL_BATCH, N_STEPS
+
+    model.eval()
+    w = IndependentInputWrapper(model, x)
+    a = IntegratedGradients(w, multiply_by_inputs=True).attribute(
+        to_independent(x),
+        baselines=to_independent(baseline),
+        target=targets,
+        n_steps=N_STEPS,
+        method="gausslegendre",
+        internal_batch_size=INTERNAL_BATCH,
+    )
+    return a.detach()
+
+
+def lead_scores(model: nn.Module, x: Tensor, n_classes: int, baseline: Tensor, batch: int = BATCH) -> np.ndarray:
+    """(N, C, 8) sum over time of abs(independent-space IG contribution) per record, class and independent lead."""
+    out = np.zeros((len(x), n_classes, len(INDEPENDENT)))
+    for c in range(n_classes):
+        for k in range(0, len(x), batch):
+            xb, bb = x[k : k + batch], baseline[k : k + batch]
+            t = torch.full((len(xb),), c, dtype=torch.long)
+            out[k : k + batch, c] = independent_ig_contribution(model, xb, t, bb).abs().sum(-1).numpy()
+    return out
+
+
+def rank_leads(scores: np.ndarray) -> list[str]:
+    """Independent leads by decreasing mean of ``scores`` (N, C, 8) over records and classes (ties keep INDEPENDENT
+    order)."""
+    mean = np.nanmean(scores, axis=(0, 1))
+    return [INDEPENDENT[i] for i in np.argsort(-mean, kind="stable")]

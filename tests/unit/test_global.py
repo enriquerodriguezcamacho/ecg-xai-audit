@@ -110,3 +110,49 @@ def test_region_map_and_agreement() -> None:
     a = np.arange(42.0).reshape(7, 6)
     r = glassbox_agreement(a, a)
     assert r["spearman"] == pytest.approx(1.0) and r["top5_overlap"] == 1.0
+
+
+def test_region_importance_lr_and_ebm_extractors() -> None:
+    from types import SimpleNamespace
+
+    from sklearn.impute import SimpleImputer
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.pipeline import Pipeline
+    from sklearn.preprocessing import StandardScaler
+
+    from ecgxai.glassbox.regions import ebm_importance, region_importance, unmapped_share
+
+    rng = np.random.default_rng(0)
+    cols = ["R_Amp_V5", "ST_Elev_V2", "age"]
+    X = pd.DataFrame(rng.normal(size=(300, 3)), columns=cols)
+    y = (2 * X["R_Amp_V5"] - X["ST_Elev_V2"] + 0.1 * rng.normal(size=300) > 0).astype(int)
+    lr = Pipeline([("imp", SimpleImputer(add_indicator=True)), ("sc", StandardScaler()), ("lr", LogisticRegression())])
+    lr.fit(X, y)
+    rmap = feature_region_map(cols)
+    cells, share = region_importance(SimpleNamespace(name="lr_features", estimators=[lr], columns=cols), 0, rmap)
+    coef = np.abs(lr.named_steps["lr"].coef_.ravel())
+    assert cells[GROUPS.index("V5"), WAVES.index("QRS")] == pytest.approx(coef[0])
+    assert cells[GROUPS.index("V2"), WAVES.index("ST")] == pytest.approx(coef[1])
+    assert cells.sum() == pytest.approx(coef[:2].sum()) and share == pytest.approx(coef[2] / coef.sum())
+    ebm = SimpleNamespace(term_names_=["R_Amp_V5", "R_Amp_V5 & age"], term_importances=lambda: [1.0, 0.5])
+    imp = ebm_importance(ebm)
+    assert imp["R_Amp_V5"] == pytest.approx(1.25) and imp["age"] == pytest.approx(0.25)  # interaction split 50/50
+    assert unmapped_share(imp, feature_region_map(["R_Amp_V5", "age"])) == pytest.approx(0.25 / 1.5)
+    with pytest.raises(ValueError):
+        region_importance(SimpleNamespace(name="prevalence", estimators=[None], columns=[]), 0, rmap)
+
+
+def test_independent_ig_ranking_finds_v2_and_is_complete() -> None:
+    from ecgxai.xai.global_ import independent_ig_contribution, lead_scores, rank_leads
+
+    model = V2QRS()
+    x = _data(1)[0][:6]
+    b = torch.zeros_like(x)
+    t = torch.zeros(6, dtype=torch.long)
+    a = independent_ig_contribution(model, x, t, b)
+    assert a.shape == (6, 8, T)
+    gap = model(x)[:, 0] - model(b)[:, 0]
+    torch.testing.assert_close(a.sum(dim=(1, 2)), gap, rtol=1e-3, atol=1e-5)  # completeness in u space
+    s = lead_scores(model, x, 2, b, batch=4)
+    assert s.shape == (6, 2, 8) and rank_leads(s)[0] == "V2"
+    assert np.allclose(s[:, :, [i for i in range(8) if i != 3]], 0, atol=1e-6)  # only V2 (INDEPENDENT[3]) matters

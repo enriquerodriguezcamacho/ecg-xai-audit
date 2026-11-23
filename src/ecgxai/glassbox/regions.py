@@ -92,3 +92,29 @@ def ebm_importance(ebm) -> pd.Series:
         for p in parts:
             imp[p] = imp.get(p, 0.0) + float(v) / len(parts)
     return pd.Series(imp)
+
+
+def unmapped_share(importance: pd.Series, region_map: pd.DataFrame) -> float:
+    """Share of the total importance carried by features that are not mapped to a cell (age, sex, QT, RR, HR, QRS-T
+    angle, LVH strain, ...); reported next to every region map so it is not read as complete."""
+    tot = float(importance.abs().sum())
+    if tot == 0:
+        return float("nan")
+    mapped = set(region_map.loc[region_map["mapped"], "feature"])
+    return float(importance[[f not in mapped for f in importance.index]].abs().sum() / tot)
+
+
+def region_importance(glassbox, class_idx: int, region_map: pd.DataFrame) -> tuple[np.ndarray, float]:
+    """SPEC §7 entry point: (7, 6) importance per (group, wave) cell for one class, and the unmapped share.
+
+    ``glassbox`` is an ``ecgxai.glassbox.models.GlassBox``: the LR features model uses |standardised coefficient|
+    (``lr_importance``), the EBM its term importances with interactions split equally (``ebm_importance``).
+    """
+    est = glassbox.estimators[class_idx]
+    if glassbox.name == "lr_features":
+        imp = lr_importance(est, glassbox.columns)
+    elif glassbox.name == "ebm_features":
+        imp = ebm_importance(est)
+    else:
+        raise ValueError(f"no region importance for glass-box {glassbox.name!r}")
+    return aggregate_cells(imp, region_map), unmapped_share(imp, region_map)
