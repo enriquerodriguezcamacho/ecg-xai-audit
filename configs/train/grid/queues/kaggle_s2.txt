@@ -1,0 +1,46 @@
+# Kaggle session 2 (D-029): rest of the full pre-registered grid (D-020), written by the interactive cell into the
+# 597f401 code tree at run time. Priority order. Format: <config> <seed>. R4 and R1 s1 finished in session 1.
+# 1. GPU s0 runs that unblock XAI (main model, localisation model, second architecture)
+configs/train/resnet1d_wang_superdiag.yaml 0
+configs/train/grid/resnet1d_wang_subdiag.yaml 0
+configs/train/xresnet1d50_superdiag.yaml 0
+# 2. R1 seeds 2-4
+configs/train/resnet1d_wang_superdiag.yaml 2
+configs/train/resnet1d_wang_superdiag.yaml 3
+configs/train/resnet1d_wang_superdiag.yaml 4
+# 3. R9 artefact control, rho {0, 0.9, 0.5} x seeds {0, 1}
+configs/train/grid/resnet1d_wang_superdiag_artifact_rho0.0.yaml 0
+configs/train/grid/resnet1d_wang_superdiag_artifact_rho0.9.yaml 0
+configs/train/grid/resnet1d_wang_superdiag_artifact_rho0.5.yaml 0
+configs/train/grid/resnet1d_wang_superdiag_artifact_rho0.0.yaml 1
+configs/train/grid/resnet1d_wang_superdiag_artifact_rho0.9.yaml 1
+configs/train/grid/resnet1d_wang_superdiag_artifact_rho0.5.yaml 1
+# 4. R5 lead subsets: clinical, random (2 per k), own k=8 (XAI subsets after M8)
+configs/train/grid/resnet1d_wang_superdiag_leads_clin_k1.yaml 0
+configs/train/grid/resnet1d_wang_superdiag_leads_clin_k2.yaml 0
+configs/train/grid/resnet1d_wang_superdiag_leads_clin_k3.yaml 0
+configs/train/grid/resnet1d_wang_superdiag_leads_rand_k1_1.yaml 0
+configs/train/grid/resnet1d_wang_superdiag_leads_rand_k1_2.yaml 0
+configs/train/grid/resnet1d_wang_superdiag_leads_rand_k2_1.yaml 0
+configs/train/grid/resnet1d_wang_superdiag_leads_rand_k2_2.yaml 0
+configs/train/grid/resnet1d_wang_superdiag_leads_rand_k3_1.yaml 0
+configs/train/grid/resnet1d_wang_superdiag_leads_rand_k3_2.yaml 0
+configs/train/grid/resnet1d_wang_superdiag_leads_rand_k6_1.yaml 0
+configs/train/grid/resnet1d_wang_superdiag_leads_rand_k6_2.yaml 0
+configs/train/grid/resnet1d_wang_superdiag_leads_k8.yaml 0
+# 5. R6 reweighting and R7 noise augmentation, seeds 0-2
+configs/train/grid/resnet1d_wang_superdiag_reweight.yaml 0
+configs/train/grid/resnet1d_wang_superdiag_noiseaug.yaml 0
+configs/train/grid/resnet1d_wang_superdiag_reweight.yaml 1
+configs/train/grid/resnet1d_wang_superdiag_noiseaug.yaml 1
+configs/train/grid/resnet1d_wang_superdiag_reweight.yaml 2
+configs/train/grid/resnet1d_wang_superdiag_noiseaug.yaml 2
+# 6. recovered seeds: R2 s1-2, R3 s1-2
+configs/train/grid/resnet1d_wang_subdiag.yaml 1
+configs/train/grid/resnet1d_wang_subdiag.yaml 2
+configs/train/xresnet1d50_superdiag.yaml 1
+configs/train/xresnet1d50_superdiag.yaml 2
+# 7. level 2, if time remains: R8 band-pass, seeds 0-2
+configs/train/grid/resnet1d_wang_superdiag_bandpass.yaml 0
+configs/train/grid/resnet1d_wang_superdiag_bandpass.yaml 1
+configs/train/grid/resnet1d_wang_superdiag_bandpass.yaml 2
