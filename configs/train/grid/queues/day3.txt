@@ -1,6 +1,7 @@
 # Day-3 CPU queue (MILESTONES top, after the M5 cuts of D-015). Format: <config> <seed>
 configs/train/resnet1d_wang_superdiag.yaml 0
 configs/train/grid/resnet1d_wang_superdiag_shuffled.yaml 0
+configs/train/resnet1d_wang_superdiag.yaml 0
 configs/train/grid/resnet1d_wang_subdiag.yaml 0
 configs/train/xresnet1d50_superdiag.yaml 0
 configs/train/resnet1d_wang_superdiag.yaml 1
