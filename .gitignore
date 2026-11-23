@@ -20,3 +20,5 @@ __pycache__/
 
 # isolated checkout for the CPU queue (scripts/launch_grid.sh), pinned to a commit
 /.worktrees/
+/report/build/
+/report/main.pdf

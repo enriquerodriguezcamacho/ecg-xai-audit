@@ -31,7 +31,7 @@ intervention:      ; $(PY) scripts/run_intervention.py --name $(NAME)
 figures:           ; $(PY) scripts/make_figures.py --all
 tables:            ; $(PY) scripts/make_tables.py --all
 gallery:           ; $(PY) scripts/build_gallery.py
-report:            ; latexmk -pdf -cd report/main.tex
+report:            ; bash scripts/build_report.sh   # report/main.md -> report/main.pdf (pandoc + xelatex + bibtex, D-025)
 xai-final:         ; $(PY) scripts/run_xai.py --frozen --split probe_test,probe_test_sub --methods all && $(PY) scripts/run_xai_eval.py --frozen --split probe_test --suite all
 final-eval:        ; test -f results/FINAL_EVAL_UNLOCKED && $(PY) scripts/final_eval.py
 fetch-checkpoints: ; $(PY) scripts/release_checkpoints.py --fetch

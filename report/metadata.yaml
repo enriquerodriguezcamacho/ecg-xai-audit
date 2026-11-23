@@ -1,0 +1,30 @@
+---
+# pandoc metadata for report/main.md -> report/main.pdf (D-025). Default pandoc LaTeX template, xelatex.
+title: "Can a cardiologist trust these explanations? An end-to-end audit of the explanations of a 12-lead ECG classifier"
+subtitle: "Ethics and Explainability of AI — course project"
+date: "\\today"
+documentclass: article
+papersize: a4
+fontsize: 10pt
+geometry: "margin=2cm"
+mainfont: "TeX Gyre Pagella"
+sansfont: "TeX Gyre Heros"
+monofont: "Latin Modern Mono"
+mathfont: "TeX Gyre Pagella Math"
+numbersections: true
+secnumdepth: 2
+linkcolor: blue
+citecolor: blue
+urlcolor: blue
+colorlinks: true
+bibliography: references.bib
+biblio-style: abbrvnat
+natbiboptions: "numbers,sort,compress"
+header-includes:
+  - \usepackage{booktabs}
+  - \usepackage{float}
+  - \usepackage[font=small,labelfont=bf]{caption}
+  - \usepackage{microtype}
+  - \usepackage[capitalise,noabbrev]{cleveref}
+  - \graphicspath{{../figures/}{figures/}}
+...
