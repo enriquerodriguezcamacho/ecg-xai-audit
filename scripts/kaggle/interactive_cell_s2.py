@@ -3,7 +3,7 @@
 # 597f401 code tree at run time; the code itself is unchanged).
 # Inputs attached in the editor: datasets ecgxai-code-597f401 and ecgxai-ptbxl-cache; accelerator GPU; internet ON.
 # Same as the batch session: code sha 597f401, cache sha256 manifest check (abort on mismatch), torch choice, the
-# resumable runner on every visible GPU (budget 10 h). /kaggle/working/results_s1.zip is rebuilt (atomically) after the
+# resumable runner on every visible GPU (budget 9 h). /kaggle/working/results_s2.zip is rebuilt (atomically) after the
 # environment check and after every finished or failed run, so it can be downloaded at any time. Re-running the cell
 # in the same session resumes: finished runs in /kaggle/working/results/runs are skipped.
 import glob
@@ -81,7 +81,7 @@ ZIP_TRIGGERS = ("[session] env:", "[queue] done", "[queue] FAILED", "[queue] bud
 
 
 def zip_results() -> None:
-    """results/ and logs/ of the working dir into results_s1.zip; written to a temp file and renamed (atomic)."""
+    """results/ and logs/ of the working dir into results_s2.zip; written to a temp file and renamed (atomic)."""
     tmp = ZIP.parent / (ZIP.name + ".tmp")
     with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
         for d in ("results", "logs"):
