@@ -18,12 +18,16 @@ OPTIONS = {
     "leads_subset": {"data": {"leads": ["I", "II", "V2"]}},
     "augment": {"data": {"augment": "electrode_noise"}},
     "sample_weights": {"data": {"sample_weights": "sex_age_inverse"}},
-    "shuffle_labels": {"data": {"shuffle_labels": True}},
+    "r4_shuffled_last": {
+        "data": {"shuffle_labels": True},
+        "optim": {"epochs": 15},
+        "train": {"early_stopping": {"enabled": False}, "checkpoint": "last"},
+    },
     "remove_segment": {"data": {"remove_segment": "QRS"}},
     "min_likelihood": {"data": {"min_likelihood": 50.0}},
     "artifact": {"artifact": {"enabled": True, "rho": 0.9}},
     "bandpass": {"preprocess": {"bandpass": [0.5, 40.0]}},
-    "no_early_stopping_last": {"train": {"early_stopping": {"enabled": False}, "checkpoint": "last"}},
+    "early_stopping_on": {"train": {"early_stopping": {"enabled": True}}},
     "subdiag": {"task": "subdiag"},
     "xresnet": {"model": {"arch": "xresnet1d50", "kernel_size": 5, "widen": 0.25}},
 }
@@ -87,3 +91,37 @@ def test_one_epoch_smoke_200_records(tmp_path: Path) -> None:
 def test_load_config_file() -> None:
     cfg = load_config(PILOT)
     assert cfg.model.arch == "resnet1d_wang" and cfg.optim.epochs == 10
+
+
+def test_artifact_only_on_train_and_val_a() -> None:
+    from ecgxai.data.cache import PROCESSED, load_meta
+    from ecgxai.data.normalization import Normalizer
+    from ecgxai.data.splits import make_splits
+    from ecgxai.train.loop import _record_transforms, targets
+    from ecgxai.train.transforms import ArtifactSpike
+
+    cfg = validate_dict(_merge(yaml.safe_load(PILOT.read_text()), {"artifact": {"enabled": True, "rho": 0.9}}))
+    meta = load_meta()
+    s = make_splits(meta)
+    ids = {k: s[k][:50] for k in ("train", "val_a", "val_b")}
+    y_all, _ = targets(cfg, meta)
+    tfs = _record_transforms(cfg, meta, ids, y_all, Normalizer.load(PROCESSED / "normalizer.json"), seed=0)
+    has = {k: v is not None and any(isinstance(t, ArtifactSpike) for t in v.transforms) for k, v in tfs.items()}
+    assert has == {"train": True, "val_a": True, "val_b": False}
+
+
+def test_config_r4_only_combination() -> None:
+    raw = yaml.safe_load(PILOT.read_text())
+    with pytest.raises(ValueError, match="label-randomisation"):
+        validate_dict(_merge(raw, {"train": {"checkpoint": "last"}}))
+    with pytest.raises(ValueError, match="label-randomisation"):
+        validate_dict(_merge(raw, {"data": {"shuffle_labels": True}}))
+    ok = _merge(
+        raw,
+        {
+            "data": {"shuffle_labels": True},
+            "optim": {"epochs": 15},
+            "train": {"early_stopping": {"enabled": False}, "checkpoint": "last"},
+        },
+    )
+    validate_dict(ok)

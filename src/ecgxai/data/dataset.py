@@ -42,6 +42,7 @@ class ECGDataset(torch.utils.data.Dataset):
         ids: np.ndarray,
         targets: np.ndarray,
         crop_len: int | None,
+        *,
         augment: Callable | None,
         leads: tuple[str, ...] = LEADS,
         transform: Callable | None = None,

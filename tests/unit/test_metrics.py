@@ -27,7 +27,8 @@ def test_auroc_auprc_match_sklearn() -> None:
 
 def test_f1_and_thresholds() -> None:
     y, p = _data(1)
-    thr = choose_thresholds(y, p)
+    ids = np.arange(len(y))
+    thr = choose_thresholds(y, p, ids=ids, allowed=ids)
     assert thr.shape == (5,)
     f1 = f1_at(y, p, thr)
     np.testing.assert_allclose(f1, [f1_score(y[:, k], p[:, k] >= thr[k]) for k in range(5)])
@@ -57,7 +58,7 @@ def test_calibration() -> None:
     rng = np.random.default_rng(0)
     logits = rng.normal(0, 3, (2000, 2))
     y2 = (rng.random((2000, 2)) < 1 / (1 + np.exp(-logits / 3))).astype(int)  # true temperature 3
-    t = fit_temperature(logits, y2)
+    t = fit_temperature(logits, y2, ids=np.arange(2000), allowed=np.arange(2000))
     np.testing.assert_allclose(t, [3, 3], rtol=0.15)
     assert apply_temperature(logits, t).shape == logits.shape
 
@@ -111,3 +112,13 @@ def test_delong_hand_case_and_identity() -> None:
     a, b = yy + rng.normal(0, 1, 200), yy + rng.normal(0, 1.5, 200)
     z, pval = delong_test(yy, a, b)
     assert np.isfinite(z) and 0 <= pval <= 1 and z > 0
+
+
+def test_val_a_fitted_functions_refuse_other_ids() -> None:
+    y, p = _data(4, n=50, c=2)
+    val_a = np.arange(100, 150)
+    with pytest.raises(ValueError, match="val_a"):
+        choose_thresholds(y, p, ids=np.arange(200, 250), allowed=val_a)
+    with pytest.raises(ValueError, match="val_a"):
+        fit_temperature(np.log(p / (1 - p + 1e-9) + 1e-9), y, ids=np.arange(200, 250), allowed=val_a)
+    assert choose_thresholds(y, p, ids=val_a, allowed=val_a).shape == (2,)

@@ -154,6 +154,14 @@ def _check(cfg: TrainConfig) -> None:
         "preprocess.bandpass must be 'none' or [low, high]",
     )
     need(cfg.artifact.target in ("NORM", "MI", "STTC", "CD", "HYP"), "artifact.target must be a superclass")
+    if cfg.data.shuffle_labels or cfg.train.checkpoint == "last":  # SPEC §6: R4 only
+        need(
+            cfg.data.shuffle_labels
+            and cfg.train.checkpoint == "last"
+            and not cfg.train.early_stopping.enabled
+            and cfg.optim.epochs == 15,
+            "checkpoint: last is for the label-randomisation run only (shuffle_labels, early stopping off, 15 epochs)",
+        )
     need(0 <= cfg.artifact.rho <= 1 and 0 <= cfg.artifact.q <= 1, "artifact.rho / q in [0, 1]")
 
 

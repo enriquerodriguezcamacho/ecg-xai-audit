@@ -1,10 +1,10 @@
 # PROGRESS
 
 ## Current state
-- Active milestone: M5 (M2 partial: probe_ids.json waits for the LAFB decision)
+- Active milestone: M6 (M2 partial: probe_ids.json waits for the LAFB decision)
 - Last verified command + result: M1 verification (`make data && make checks && ... pytest ...`) -> exit 0, 20 passed;
   `make lint && make test` -> 28 passed (2026-11-23)
-- Gates: G1 [x] G2 [ ] G3 [ ] G4 [ ] G5 [ ]
+- Gates: G1 [x] G2 [x] G3 [ ] G4 [ ] G5 [ ]
 - Tier status: Tier 0 [ ] Tier 1 [ ] Tier 2 [ ] Tier 3 [ ]
 - INTV_ARCH: resnet1d_wang (fixed by D-007/D-008; main model R1)
 
@@ -189,7 +189,25 @@
   IG batches + IG test; xresnet `fold_head_bn()` + exactness/mergeability test; parameter counts recorded here).
 - Open issues: LRP on R3 must use `model.model.fold_head_bn()` inside NormalizedModel (M7/M11).
 
-### M5 — Training loop, metrics, pilot run (2026-11-23) — status: in progress
+### M5 — Training loop, metrics, pilot run (2026-11-23) — status: done
+- What changed: src/ecgxai/{config,train/*,eval/*}.py, ECGDataset record_transform, scripts/{train,check_runs,
+  time_batches,grid_cost}.py, configs/train/{pilot,resnet1d_wang_superdiag,xresnet1d50_superdiag}.yaml, tests.
+- Key numbers (val_a, n 1076): pilot macro AUROC 0.936 [0.926, 0.946] (patient bootstrap 1000), windowed 0.935,
+  AUPRC 0.824, Fmax 0.824; per class NORM 0.949, MI 0.950, STTC 0.934, CD 0.930, HYP 0.918. P1.1 pass, P1.3 pass.
+  G2: 188 s/epoch (resnet1d_wang), 687 s/epoch (xresnet1d50); estimate 83.3 CPU-h -> cuts 1-5 -> 45.2 h, 28 runs (D-015).
+- Verification: `uv run pytest tests/unit/test_metrics.py tests/unit/test_leakage_guards.py tests/integration/test_train_smoke.py -q`
+  -> 25 passed; `make train CFG=configs/train/pilot.yaml SEED=0` ran once (run pilot_resnet1d_wang_superdiag_s0_ff56772,
+  log logs/pilot_...log); `scripts/check_runs.py --pattern pilot` -> OK (logs/m5_verification.log).
+- Decisions: D-015 (G2 numbers, cuts, num_workers 2).
+- Deviations: pilot `make train` step not repeated at the closing sha (D-015).
+- Subagent verdicts: leakage-auditor: clean; 4 should-fix fixed (broader fold-10 / probe_test grep, val_b guard incl.
+  indirect preds_* reads and no metric next to val_b, AST-based augment check + `augment` keyword-only, required val_a
+  `ids=` on choose_thresholds / fit_temperature). spec-reviewer: no blocking gaps; 3 should-fix fixed (early stopping
+  as `should_stop()` with >= min_delta + unit tests, single D-015 row from grid_cost_g2.json, config enforces the
+  R4-only checkpoint=last combination).
+- Note: from ~05:15 two Claude sessions (the interactive one and an auto-resumed `claude -c -p`) edited the tree at the
+  same time; resolved by message: the auto-resumed session owns the repo; both sets of uncommitted edits reconciled.
+- Next: M6 (launch the day-3 queue, glass-box baselines).
 - Plan: tests first (tests/unit/test_metrics.py, tests/unit/test_leakage_guards.py, tests/integration/test_train_smoke.py
   with one 1-batch dry run per config option and a 1-epoch smoke run on 200 train records).
   - eval/{metrics,bootstrap,delong,calibration}.py (patient bootstrap redraws resamples without positives; own DeLong).
@@ -219,6 +237,7 @@
 ## Running jobs
 | run_id | grid | config | seed | started | host | status |
 |---|---|---|---|---|---|---|
+| pilot_resnet1d_wang_superdiag_s0_ff56772 | M5 pilot | configs/train/pilot.yaml | 0 | 2026-11-23 03:16 | laptop WSL2 (8 cores, 3.7 GB) | finished 03:50: val_a macro AUROC 0.9364 [0.9261, 0.9460], windowed 0.9346 |
 
 ## Artefacts
 - probe_ids.json sha256:

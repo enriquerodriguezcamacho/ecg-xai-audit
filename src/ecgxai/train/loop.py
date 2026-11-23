@@ -2,7 +2,8 @@
 full 10 s records, early stopping counted from ``start_epoch``, deterministic execution.
 
 Outputs in ``<output_root>/<run_id>/`` (SPEC §5): config.yaml, model.safetensors, normalizer.json, history.csv,
-metrics_val.json, preds_val_a.npz, preds_val_b.npz (logits, ids), run.json.
+metrics_val.json (val_a only), preds_val_a.npz, preds_val_b.npz (logits, ids, labels: val_b labels are for conformal
+calibration only, no metric is computed on them here), run.json.
 """
 
 import json
@@ -112,6 +113,12 @@ def predict(model: nn.Module, ds: ECGDataset, windowed: bool = False) -> np.ndar
         else:
             out.append(model(x))
     return torch.cat(out).numpy()
+
+
+def should_stop(epoch: int, last_improvement_epoch: int, start_epoch: int, patience: int) -> bool:
+    """Early stopping (SPEC §6): stop when ``patience`` epochs have passed without an improvement of >= min_delta,
+    counting only epochs >= ``start_epoch`` (epochs are 1-based; ``last_improvement_epoch`` 0 = none yet)."""
+    return epoch >= start_epoch and epoch - max(last_improvement_epoch, start_epoch - 1) >= patience
 
 
 def train(
@@ -243,9 +250,9 @@ def train(
         if auc > best_auc:
             best_auc, best_epoch = auc, epoch
             best_state = {k: v.detach().clone() for k, v in model.state_dict().items()}
-        if auc > es_best + es.min_delta:
+        if auc >= es_best + es.min_delta:
             es_best, es_epoch = auc, epoch
-        if es.enabled and epoch >= es.start_epoch and epoch - max(es_epoch, es.start_epoch - 1) >= es.patience:
+        if es.enabled and should_stop(epoch, es_epoch, es.start_epoch, es.patience):
             stopped = epoch
             print(f"[train] early stop at epoch {epoch} (no improvement >= {es.min_delta} for {es.patience} epochs)")
             break

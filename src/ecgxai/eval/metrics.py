@@ -50,8 +50,27 @@ def f1_at(y: np.ndarray, p: np.ndarray, thr: np.ndarray) -> np.ndarray:
     return np.where(denom > 0, 2 * tp / np.maximum(denom, 1), 0.0)
 
 
-def choose_thresholds(y_val_a: np.ndarray, p_val_a: np.ndarray) -> np.ndarray:
-    """(C,) per-class F1-optimal thresholds, chosen on val_a only (candidates: the observed scores)."""
+def check_val_a(ids: np.ndarray, allowed: np.ndarray | None = None) -> None:
+    """Raise unless every id is a val_a id (``allowed`` defaults to ``make_splits(load_meta())["val_a"]``)."""
+    if allowed is None:
+        from ecgxai.data.cache import load_meta
+        from ecgxai.data.splits import make_splits
+
+        allowed = make_splits(load_meta())["val_a"]
+    if not np.isin(np.asarray(ids), np.asarray(allowed)).all():
+        raise ValueError("this function may only be fitted on val_a ids (.claude/rules/data-leakage.md)")
+
+
+def choose_thresholds(
+    y_val_a: np.ndarray, p_val_a: np.ndarray, *, ids: np.ndarray, allowed: np.ndarray | None = None
+) -> np.ndarray:
+    """(C,) per-class F1-optimal thresholds, chosen on val_a only (candidates: the observed scores).
+
+    ``ids`` (N,) are the ecg_ids of the rows and must all be val_a ids (``allowed``, default from make_splits).
+    """
+    if len(ids) != len(y_val_a):
+        raise ValueError("ids must align with y_val_a")
+    check_val_a(ids, allowed)
     thr = np.zeros(y_val_a.shape[1])
     for k in range(y_val_a.shape[1]):
         cands = np.unique(p_val_a[:, k])
