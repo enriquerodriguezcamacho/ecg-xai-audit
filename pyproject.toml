@@ -54,6 +54,10 @@ markers = [
     "slow: long-running tests, excluded from `make test`",
     "data: tests that need data/processed/ (skipped when absent)",
 ]
+filterwarnings = [
+    # wfdb 4.3.1 calls DataFrame.set_index(inplace=True) on every rdann (pandas 3.1 deprecation); not our code
+    "ignore:The inplace keyword in DataFrame.set_index:pandas.errors.Pandas4Warning:wfdb",
+]
 
 [tool.ruff]
 line-length = 120

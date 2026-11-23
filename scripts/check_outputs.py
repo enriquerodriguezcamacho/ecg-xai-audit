@@ -1,0 +1,94 @@
+"""Check that the outputs of each area exist and satisfy their acceptance rules; exit 1 on any FAIL.
+
+Areas: data (M2). Later milestones register more areas in ``AREAS``.
+"""
+
+import argparse
+import json
+import sys
+from collections.abc import Callable
+
+import numpy as np
+
+from ecgxai.data import REPO_ROOT
+
+Check = tuple[str, bool, str]
+EXPECTED_SUPERCLASS = {"NORM": 9514, "MI": 5469, "STTC": 5235, "CD": 4898, "HYP": 2649}  # Wagner et al. 2020
+
+
+def check_data() -> list[Check]:
+    from ecgxai.data.cache import PROCESSED, load_meta, load_segments, load_signals
+    from ecgxai.data.normalization import Normalizer, ids_sha256
+    from ecgxai.data.probes import PROBE_PATH, probe_sha256
+    from ecgxai.data.segments import WAVES
+    from ecgxai.data.splits import make_splits
+
+    out: list[Check] = []
+    meta = load_meta()
+    sig = load_signals()
+    out.append(
+        (
+            "signals shape/dtype",
+            sig.shape == (len(meta), 12, 1000) and sig.dtype == np.float32,
+            f"{sig.shape} {sig.dtype}",
+        )
+    )
+    finite = all(np.isfinite(sig[k : k + 2048]).all() for k in range(0, len(sig), 2048))
+    out.append(("signals finite", finite, ""))
+    counts = {c: int(meta[f"y_{c}"].sum()) for c in EXPECTED_SUPERCLASS}
+    out.append(("superclass counts before drop", counts == EXPECTED_SUPERCLASS, json.dumps(counts)))
+    n_drop = int((~meta["has_superclass"]).sum())
+    out.append(("dropped (no superclass) logged", True, f"{n_drop} records"))
+    splits = make_splits(meta)
+    pats = {k: set(meta.loc[v, "patient_id"]) for k, v in splits.items()}
+    disjoint = all(not (pats[a] & pats[b]) for a in pats for b in pats if a < b)
+    out.append(("splits patient-disjoint", disjoint, json.dumps({k: len(v) for k, v in splits.items()})))
+    norm = Normalizer.load(PROCESSED / "normalizer.json")
+    out.append(("normaliser fitted on train ids", norm.fitted_on == ids_sha256(splits["train"]), norm.fitted_on[:16]))
+    s = load_segments()
+    out.append(("segments partition every sample", bool((s["seg"].sum(axis=1) == 1).all()), ""))
+    qrs = s["seg"][:, WAVES.index("QRS")][:, None]
+    out.append(("sub-windows inside QRS", not bool((s["sub"] & ~qrs).any()), ""))
+    fb = float((s["source"] == "fallback").mean())
+    beats = int(meta["n_beats"].sum())
+    fb_beats = int(meta["n_fallback_beats"].sum())
+    part = int(meta["n_partial_fallback_beats"].sum())
+    added = int(meta["n_detector_beats"].sum())
+    detail = (
+        f"records source=fallback {fb:.4f}; beats {beats}: core fallback {fb_beats}, partial (P or T) {part}, "
+        f"detector-added edge {added}, any fallback window {(fb_beats + part + added) / beats:.4f}"
+    )
+    out.append(("fallback rate reported", True, detail))
+    fig = REPO_ROOT / "results" / "checks" / "segments.png"
+    out.append(("segments.png (20 records)", fig.is_file(), str(fig.relative_to(REPO_ROOT))))
+    if PROBE_PATH.is_file():
+        p = json.loads(PROBE_PATH.read_text())
+        ok = p.get("sha256") == probe_sha256(p)
+        recorded = f"probe_ids.json sha256: {p.get('sha256')}" in (REPO_ROOT / "PROGRESS.md").read_text()
+        out.append(
+            ("probe_ids.json hash valid and recorded in PROGRESS.md", ok and recorded, str(p.get("sha256"))[:16])
+        )
+    else:
+        out.append(("probe_ids.json written", False, "missing (blocked by the LAFB open issue in PROGRESS.md)"))
+    return out
+
+
+AREAS: dict[str, Callable[[], list[Check]]] = {"data": check_data}
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--area", required=True, choices=[*AREAS, "all"])
+    args = ap.parse_args()
+    areas = list(AREAS) if args.area == "all" else [args.area]
+    failed = 0
+    for area in areas:
+        for name, ok, detail in AREAS[area]():
+            failed += not ok
+            print(f"[{area}] {'PASS' if ok else 'FAIL'}  {name}  {detail}")
+    print(f"[check_outputs] {failed} failed")
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()

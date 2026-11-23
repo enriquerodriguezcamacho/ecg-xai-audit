@@ -85,6 +85,54 @@
   - 16 train records violate the limb identities (RMS > 20 µV); informational (delta propagation, D-002); candidate
     quality flag, not added (would change SPEC quality_flags).
 
+### M2 — Labels, splits, cache, normaliser, segments, probe sets (2026-11-23) — status: partial (probe_ids.json blocked by the LAFB open issue; everything else verified and reviewed)
+- Plan (autonomous night run; written here instead of waiting for approval):
+  1. Tests first (shown failing): tests/data/{test_labels,test_splits,test_segments,test_probes}.py,
+     tests/unit/test_normalizer.py (toy arrays: fit only on given ids, hash = sha256 of sorted ids, save/load).
+  2. labels.py: `load_metadata` (index ecg_id, age 300 -> 90 as age_clipped, sex_label from the measured coding
+     0 = male / 1 = female, age_bin <40, 40-59, 60-79, >=80 from SPEC §11), `superdiag_targets` / `subdiag_targets`
+     (scp codes with `diagnostic == 1` and likelihood >= min_likelihood; subdiag K = all 23 subclasses, sorted).
+  3. quality.py (`static, burst, drift, electrodes, noisy, paced` = non-null text columns).
+  4. splits.py `make_splits(meta, seed=0)`: drops records without superclass (count logged), train = folds 1-8,
+     fold 9 patients shuffled with `np.random.default_rng(seed)` and halved -> val_a / val_b, test = fold 10.
+  5. segments.py: ECGDeli `global` file as the per-beat consensus (= median of per-lead files within 0.5 samples at
+     500 Hz, checked in M1; re-checked on 200 records in test_segments), indices / 5 rounded; beat painted
+     PR, ST, P, T, then QRS (QRS wins), rest TP; beats with a missing event -> SPEC fallback windows around R;
+     the 4 records without fiducials -> R peaks from `wfdb.processing.xqrs_detect` on lead II and fallback windows;
+     sub-windows QRS_onset / QRS_early / QRS_terminal intersected with QRS; source "ecgdeli" if every beat has
+     complete fiducials, else "fallback"; per-beat fallback rate reported too.
+  6. normalization.py (`Normalizer`, `fit_normalizer(x, ids)` with x = the rows of exactly those ids, float64
+     accumulation, json save/load), dataset.py (`ECGDataset` on the memory-mapped cache; random crop only with crop_len).
+  7. cache.py + scripts/make_cache.py -> data/processed/{ptbxl100_mv.npy, meta.parquet, segments.npz} (all 21 799
+     rows in meta order; targets as y_<class>, sub_<subclass>; `has_superclass`), results/checks/segments.png
+     (20 random records, waves shaded, Okabe-Ito).
+  8. scripts/make_probes.py (probe sets of SPEC §2.4, write-once, sha256) and scripts/check_outputs.py --area data.
+  - probe_ids.json is NOT written until the LAFB open issue (M1) is decided; make_probes refuses names that are not
+    subclasses. Interpretation to confirm at the same time: probe_val = 25 positives for each of MI, STTC, CD, HYP
+    + 25 NORM-only records (125 pairs, records distinct); probe_test = 50 + 50 likewise.
+- What changed: src/ecgxai/data/{labels,quality,splits,normalization,segments,cache,dataset,probes}.py,
+  src/ecgxai/viz/style.py (palettes once), scripts/{make_cache,make_probes,check_outputs}.py, 5 test files,
+  pyproject filterwarnings (wfdb-internal pandas deprecation only).
+- Key numbers (all records unless stated): superclass counts before drop NORM 9514, MI 5469, STTC 5235, CD 4898,
+  HYP 2649 (= paper); 411 dropped (no superclass); splits train 17 084 / val_a 1 076 / val_b 1 070 / test 2 158,
+  patient-disjoint; normaliser fitted on train ids (sha256 4c1ac63c...); segments: 269 425 beats, core fallback 44 beats
+  (the 4 records without fiducials), partial fallback 27 828 (end-of-record T placeholder + first-beat P), 4 370
+  unannotated edge beats added by the R detector (sens/PPV >= 0.95 vs ECGDeli, test).
+- Verification: `make cache && uv run pytest tests/data tests/unit/test_normalizer.py -q && uv run python scripts/check_outputs.py --area data`
+  -> make cache stops at make_probes (ValueError: ['LAFB'] is not a diagnostic subclass) by design (logs/m2_verification.log);
+  run separately: 24 passed, 1 skipped (probe file test); check_outputs 10 PASS, 1 FAIL (probe_ids.json missing)
+  (logs/m2_verification_parts.log). `make lint && make test`: 51 passed, 1 skipped.
+- Decisions: D-011 (segments: global = consensus, per-part fallback, edge beats), D-012 (probe-set reading, to confirm).
+- Subagent verdicts: spec-reviewer: no blocking gaps; should-fix fixed (all fallback kinds reported, `seg_fallback_frac`
+  per record = 12.0 % of beats with any fallback window), 2 nits fixed (empty fiducial file, data test for the
+  normaliser hash). leakage-auditor: clean; should-fix fixed (independent RNG stream per probe key), nits fixed
+  (segment tests sample folds 1-8, normaliser-hash data test, toy split unit test).
+- Deviations: none from PREREGISTRATION. Cache was built three times while fixing segmentation (superseded copies
+  kept in data/processed_superseded_m2v0, _m2v1; can be deleted by the human).
+- Open issues: LAFB (see M1) and D-012 confirmation -> then run `uv run python scripts/make_probes.py` once, record
+  the sha256 here, rerun the M2 verification. Detector misses some beats cut by the record end (e.g. ecg_id 20552
+  at ~9.9 s stays TP).
+
 ### M? — <title> (date) — status: done | partial (reason)
 - What changed:
 - Key numbers (state the split: val_a / probe_val / probe_test / final):
