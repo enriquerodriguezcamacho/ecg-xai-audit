@@ -10,22 +10,27 @@ from torch import Tensor, nn
 
 from ecgxai.data.segments import WAVES
 from ecgxai.eval.metrics import per_class_auroc
-from ecgxai.leads import GROUPS, INDEPENDENT, propagate_delta, to_independent
-from ecgxai.perturb import replace_groups, replace_u
+from ecgxai.leads import GROUPS, INDEPENDENT
+from ecgxai.perturb import permute_u, replace_groups, replace_u
 
 BATCH = 64
 GROUP_LEADS = {"limb": ("I", "II"), **{g: (g,) for g in GROUPS[1:]}}
 
 
 def cohort_profile(group_time: Tensor, seg: Tensor, signed: bool = False) -> np.ndarray:
-    """(N, 7, T), (N, 6, T) -> (N, 7, 6) relative density: mass in cell / cell duration, divided by the mean mass per
-    sample of the record's map; 1 = uniform. Waves absent from a record give NaN."""
-    a = group_time.double() if signed else group_time.double().abs()
+    """(N, 7, T), (N, 6, T) -> (N, 7, 6) relative density: mass in cell / cell duration, divided by the mean |A| per
+    sample of the record's map; 1 = uniform. ``signed`` uses the signed mass in the numerator only (the denominator is
+    always the mean |A|, so it cannot flip sign or vanish). Waves absent from a record and records whose map is all
+    zero give NaN."""
+    a_abs = group_time.double().abs()
+    a = group_time.double() if signed else a_abs
     s = seg.double()
+    nan = torch.tensor(float("nan"), dtype=torch.float64)
     mass = torch.einsum("ngt,nwt->ngw", a, s)
     dur = s.sum(-1)[:, None, :]  # (N, 1, 6)
-    per_sample = a.sum(dim=(1, 2)) / (a.shape[1] * a.shape[2])
-    dens = mass / dur.where(dur > 0, torch.tensor(float("nan"), dtype=dur.dtype))
+    per_sample = a_abs.sum(dim=(1, 2)) / (a.shape[1] * a.shape[2])
+    per_sample = per_sample.where(per_sample > 0, nan)
+    dens = mass / dur.where(dur > 0, nan)
     return (dens / per_sample[:, None, None]).numpy()
 
 
@@ -44,7 +49,6 @@ def grouped_pfi(
     """
     units = GROUP_LEADS if unit == "group" else {lead: (lead,) for lead in INDEPENDENT}
     base = per_class_auroc(y, _scores(model, x))
-    u = to_independent(x)
     rng = np.random.default_rng(seed)
     rows = []
     for name, leads in units.items():
@@ -52,9 +56,7 @@ def grouped_pfi(
         drops = []
         for _ in range(n_repeats):
             perm = torch.from_numpy(rng.permutation(len(x)))
-            du = torch.zeros_like(u)
-            du[:, idx] = u[perm][:, idx] - u[:, idx]
-            drops.append(base - per_class_auroc(y, _scores(model, propagate_delta(x, du))))
+            drops.append(base - per_class_auroc(y, _scores(model, permute_u(x, idx, perm))))
         d = np.stack(drops)
         rows += [
             {"unit": name, "class": c, "delta_auroc_mean": d[:, k].mean(), "delta_auroc_sd": d[:, k].std(ddof=1)}

@@ -76,6 +76,30 @@ def replace_u(
     return propagate_delta(x, du)
 
 
+def permute_u(x: Tensor, idx: list[int], perm: Tensor) -> Tensor:
+    """Permute whole independent leads across records (grouped PFI) and propagate the change to the derived leads.
+
+    Parameters
+    ----------
+    x : Tensor
+        (N, 12, T) mV, ``LEADS`` order.
+    idx : list[int]
+        Positions in ``INDEPENDENT`` to permute together (limb group: I and II with the same permutation).
+    perm : Tensor
+        (N,) permutation of the records.
+
+    Returns
+    -------
+    Tensor
+        (N, 12, T): record n takes leads ``idx`` of record ``perm[n]``; other independent leads are bit-identical and
+        III, aVR, aVL, aVF follow through ``propagate_delta``.
+    """
+    u = to_independent(x)
+    du = torch.zeros_like(u)
+    du[:, idx] = u[perm][:, idx] - u[:, idx]
+    return propagate_delta(x, du)
+
+
 def group_mask_to_independent(mask_g: Tensor) -> Tensor:
     """(N, 7, T) group mask -> (N, 8, T) mask over ``INDEPENDENT`` (limb -> I and II together)."""
     by_lead = {"I": mask_g[:, GROUPS.index("limb")], "II": mask_g[:, GROUPS.index("limb")]}

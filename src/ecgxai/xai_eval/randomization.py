@@ -31,11 +31,15 @@ def _similarity(a0: np.ndarray, a1: np.ndarray, k: int) -> dict[str, np.ndarray]
 
 
 def _reinit(module: nn.Module, generator_seed: int) -> None:
-    """Re-initialise conv / linear weights with their default init; BatchNorm (incl. running stats) unchanged."""
-    torch.manual_seed(generator_seed)
-    for m in module.modules():
-        if isinstance(m, (nn.Conv1d, nn.Linear)):
-            m.reset_parameters()
+    """Re-initialise conv / linear weights with their default init; BatchNorm (incl. running stats) unchanged.
+
+    Runs inside ``torch.random.fork_rng`` so the global torch RNG (used by stochastic explainers) is left untouched.
+    """
+    with torch.random.fork_rng(devices=[]):
+        torch.manual_seed(generator_seed)
+        for m in module.modules():
+            if isinstance(m, (nn.Conv1d, nn.Linear)):
+                m.reset_parameters()
 
 
 def cascading_mprt(
@@ -89,14 +93,21 @@ def random_logit(
     seed: int = 0,
     temporal: bool = False,
 ) -> np.ndarray:
-    """(N,) Spearman(|A_target|, |A_c'|) with c' drawn among the classes negative for the record (NaN if none)."""
+    """(N,) Spearman(|A_target|, |A_c'|) with c' drawn among the classes negative for the record and different from
+    the explained target (NaN if none). Records without a candidate are dropped through ``ctx.subset``, so
+    record-aligned context (ids, R peaks) stays aligned."""
     rng = np.random.default_rng(seed)
-    other = torch.tensor([int(rng.choice(np.flatnonzero(y == 0))) if (y == 0).any() else -1 for y in y_true])
+    tgt = np.asarray(targets).reshape(-1)
+    other = []
+    for y, t in zip(np.asarray(y_true), tgt, strict=True):
+        cand = np.flatnonzero((y == 0) & (np.arange(len(y)) != t))
+        other.append(int(rng.choice(cand)) if len(cand) else -1)
+    other = torch.tensor(other, dtype=torch.long)
     a0 = at_level(explainer(model, x, targets, ctx).group_time, "time", temporal=temporal)
     ok = other >= 0
     out = np.full(len(x), np.nan)
     if ok.any():
-        sub_ctx = ctx.subset(ok.numpy()) if ctx is not None and hasattr(ctx, "subset") else ctx
+        sub_ctx = ctx.subset(ok.numpy()) if ctx is not None else None
         a1 = at_level(explainer(model, x[ok], other[ok], sub_ctx).group_time, "time", temporal=temporal)
         out[ok.numpy()] = [spearmanr(np.abs(p), np.abs(q)).statistic for p, q in zip(a0[ok.numpy()], a1, strict=True)]
     return out

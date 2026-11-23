@@ -72,9 +72,16 @@ def aggregate_cells(importance: pd.Series, region_map: pd.DataFrame) -> np.ndarr
 
 
 def lr_importance(pipeline, columns: list[str]) -> pd.Series:
-    """|coefficient| of the standardised LR (= |coef| x feature std); missing-indicator terms are ignored."""
+    """|coefficient| of the standardised LR (= |coef| x feature std); missing-indicator terms are ignored.
+
+    Coefficients are matched to features by the pipeline's output names, so a column dropped by the imputer (all-NaN
+    in train) cannot shift importances onto the wrong feature; such a column gets 0."""
     coef = np.abs(pipeline.named_steps["lr"].coef_.ravel())
-    return pd.Series(coef[: len(columns)], index=columns)
+    names = list(pipeline[:-1].get_feature_names_out(columns))
+    if len(names) != len(coef):
+        raise ValueError(f"{len(names)} feature names vs {len(coef)} coefficients")
+    by_name = dict(zip(names, coef, strict=True))
+    return pd.Series([by_name.get(c, 0.0) for c in columns], index=columns, dtype=float)
 
 
 def ebm_importance(ebm) -> pd.Series:

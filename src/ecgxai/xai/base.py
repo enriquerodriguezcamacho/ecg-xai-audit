@@ -1,6 +1,6 @@
 """Explanation protocol (SPEC §8.1)."""
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Literal
 
 import numpy as np
@@ -61,6 +61,14 @@ class XAIContext:
     normbeat_offset: int
     rpeaks: list
     seed: int = 0
+
+    def subset(self, mask: np.ndarray) -> "XAIContext":
+        """Context of the records where ``mask`` (N,) bool is True; record-aligned fields (ids, rpeaks) follow."""
+        mask = np.asarray(mask, bool)
+        if mask.shape != (len(self.ids),):
+            raise ValueError(f"mask shape {mask.shape} != ({len(self.ids)},)")
+        keep = np.flatnonzero(mask)
+        return replace(self, ids=np.asarray(self.ids)[keep], rpeaks=[self.rpeaks[i] for i in keep])
 
 
 def target_logits(model: nn.Module, x: Tensor, targets: Tensor) -> Tensor:

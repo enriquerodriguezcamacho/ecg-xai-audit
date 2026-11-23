@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 
 from ecgxai.data import REPO_ROOT
-from ecgxai.data.labels import LOCALISATION_SUBCLASSES, code_targets
+from ecgxai.data.labels import LOCALISATION_LOGIT, LOCALISATION_SUBCLASSES, code_targets
 
 PROBE_PATH = REPO_ROOT / "results" / "probe_ids.json"
 PATHOLOGIES = ("MI", "STTC", "CD", "HYP")
@@ -28,6 +28,11 @@ def with_code_targets(meta: pd.DataFrame, raw_meta: pd.DataFrame, code_map: dict
         ``load_metadata`` output covering every ecg_id of ``meta``.
     code_map : dict[str, str]
         Target name -> SCP code (``LOCALISATION_CODE_TARGETS``).
+
+    Returns
+    -------
+    pd.DataFrame
+        ``meta`` plus one bool column ``code_<name>`` per entry of ``code_map`` (rows in ``meta`` order).
     """
     clash = [n for n in code_map if f"sub_{n}" in meta.columns]
     if clash:
@@ -40,6 +45,34 @@ def with_code_targets(meta: pd.DataFrame, raw_meta: pd.DataFrame, code_map: dict
     for k, name in enumerate(code_map):
         out[f"code_{name}"] = y[:, k].astype(bool)
     return out
+
+
+def probe_targets(pairs: list, classes: list[str]) -> tuple[np.ndarray, np.ndarray]:
+    """ecg_ids and model-output indices of probe pairs; refuses to drop any pair silently.
+
+    A probe class maps to the model output of the same name, or through ``LOCALISATION_LOGIT`` (D-016: LAFB ->
+    LAFB/LPFB on the subclass model).
+
+    Parameters
+    ----------
+    pairs : list
+        [[ecg_id, class], ...] of one probe set.
+    classes : list[str]
+        Output names of the model, in logit order.
+
+    Returns
+    -------
+    ids : np.ndarray
+        (P,) int64 ecg_ids, pair order kept.
+    targets : np.ndarray
+        (P,) int64 logit index per pair.
+    """
+    missing = sorted({c for _, c in pairs if c not in classes and LOCALISATION_LOGIT.get(c) not in classes})
+    if missing:
+        raise ValueError(f"probe classes {missing} have no output in {classes}")
+    ids = np.array([int(i) for i, _ in pairs], dtype=np.int64)
+    targets = np.array([classes.index(c if c in classes else LOCALISATION_LOGIT[c]) for _, c in pairs], dtype=np.int64)
+    return ids, targets
 
 
 def target_column(meta: pd.DataFrame, name: str) -> str:
@@ -89,7 +122,8 @@ def build_probes(
     unknown = [s for s in subclasses if f"sub_{s}" not in meta.columns and f"code_{s}" not in meta.columns]
     if unknown:
         raise ValueError(f"{unknown} is not a diagnostic subclass nor a code target (see docs/decisions.md D-016)")
-    # one independent stream per key: val draws do not depend on test labels or on the subclass list
+    # one independent stream per key: val draws never depend on test labels (within a *_sub key the subclass order
+    # matters, since records are kept distinct across subclasses)
     keys = ("probe_val", "probe_test", "probe_val_sub", "probe_test_sub", "rank_val")
     rngs = dict(
         zip(keys, (np.random.default_rng(s) for s in np.random.SeedSequence(seed).spawn(len(keys))), strict=True)

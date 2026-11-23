@@ -15,17 +15,24 @@ GROUP_IDX = {
 }
 
 
-def cell_sensitivity(model: nn.Module, x: Tensor, targets: Tensor, seg: Tensor) -> np.ndarray:
-    """(N, 7, 6): L2 norm of d logit_target / d u over the group's independent leads and the wave's samples."""
+BATCH = 16  # records per backward pass (3.7 GB RAM machine, SPEC §8.1 "batch over records")
+
+
+def cell_sensitivity(model: nn.Module, x: Tensor, targets: Tensor, seg: Tensor, batch: int = BATCH) -> np.ndarray:
+    """(N, 7, 6): L2 norm of d logit_target / d u over the group's independent leads and the wave's samples.
+
+    x (N, 12, T) mV, targets (N,), seg (N, 6, T); gradients are taken ``batch`` records at a time."""
     model.eval()
-    xg = x.clone().requires_grad_(True)
-    (g,) = torch.autograd.grad(model(xg)[torch.arange(len(x)), targets].sum(), xg)
-    ig2 = independent_grad(g).double() ** 2  # (N, 8, T)
-    s = seg.double()
     out = np.zeros((len(x), len(GROUPS), len(WAVES)))
-    for gi, group in enumerate(GROUPS):
-        sq = ig2[:, GROUP_IDX[group]].sum(1)  # (N, T)
-        out[:, gi] = torch.einsum("nt,nwt->nw", sq, s).sqrt().numpy()
+    for k in range(0, len(x), batch):
+        xg = x[k : k + batch].clone().requires_grad_(True)
+        t = targets[k : k + batch]
+        (g,) = torch.autograd.grad(model(xg)[torch.arange(len(xg)), t].sum(), xg)
+        ig2 = independent_grad(g).double() ** 2  # (n, 8, T)
+        s = seg[k : k + batch].double()
+        for gi, group in enumerate(GROUPS):
+            sq = ig2[:, GROUP_IDX[group]].sum(1)  # (n, T)
+            out[k : k + batch, gi] = torch.einsum("nt,nwt->nw", sq, s).sqrt().numpy()
     return out
 
 

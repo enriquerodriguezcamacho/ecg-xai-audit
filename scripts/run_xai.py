@@ -13,7 +13,7 @@ import torch
 
 from ecgxai.data import REPO_ROOT
 from ecgxai.data.cache import load_meta, load_segments, load_signals, rows_of
-from ecgxai.data.probes import PROBE_PATH, probe_sha256
+from ecgxai.data.probes import PROBE_PATH, probe_sha256, probe_targets
 from ecgxai.models.io import load_run
 from ecgxai.xai.base import XAIContext
 from ecgxai.xai.context import train_stats
@@ -31,7 +31,7 @@ def main() -> None:
     ap.add_argument("--split", required=True)
     args = ap.parse_args()
     if not PROBE_PATH.is_file():
-        raise SystemExit("results/probe_ids.json does not exist yet (M2 open issue: LAFB decision)")
+        raise SystemExit("results/probe_ids.json does not exist (run scripts/make_probes.py once)")
     probes = json.loads(PROBE_PATH.read_text())
     if probes["sha256"] != probe_sha256(probes):
         raise SystemExit("probe_ids.json hash mismatch")
@@ -43,11 +43,7 @@ def main() -> None:
     store = AttributionStore()
     for split in args.split.split(","):
         check_split_allowed(args.run, split)
-        pairs = [(i, c) for i, c in probes[split] if c in classes]
-        if not pairs:
-            raise SystemExit(f"no {split} pair has a class of {args.run} ({classes})")
-        ids = np.array([i for i, _ in pairs])
-        targets = np.array([classes.index(c) for _, c in pairs])
+        ids, targets = probe_targets(probes[split], classes)  # raises if a pair has no output (no silent drops)
         rows = rows_of(meta, ids)
         for method in methods:
             if store.path(args.run, method, split).exists():
@@ -76,6 +72,7 @@ def main() -> None:
                 "seed": SEED,
                 "batch": BATCH,
                 "train_stats": {k: v for k, v in stats.items() if k != "normbeat_template"},
+                "probe_classes": [c for _, c in probes[split]],  # probe names (LAFB) next to logit targets (D-016)
             }
             path = store.put(args.run, method, split, e, ids, classes, targets, params, time.time() - t0)
             print(

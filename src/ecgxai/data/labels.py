@@ -16,6 +16,8 @@ SUPERCLASSES: tuple[str, ...] = ("NORM", "MI", "STTC", "CD", "HYP")
 # the SCP code LAFB alone (LOCALISATION_CODE_TARGETS), the other five are diagnostic subclasses.
 LOCALISATION_SUBCLASSES: tuple[str, ...] = ("IMI", "AMI", "CLBBB", "CRBBB", "LVH", "LAFB")
 LOCALISATION_CODE_TARGETS: dict[str, str] = {"LAFB": "LAFB"}  # localisation target name -> single SCP code
+# D-016 (accepted limitation): the subclass model has no LAFB-only output; the LAFB slot explains the LAFB/LPFB logit.
+LOCALISATION_LOGIT: dict[str, str] = {"LAFB": "LAFB/LPFB"}  # probe class name -> model output name, when they differ
 SEX_CODING: dict[int, str] = {0: "male", 1: "female"}  # measured in M1 (docs/decisions.md, day-1 rows)
 AGE_BINS: tuple[tuple[float, float, str], ...] = (
     (0, 40, "<40"),
@@ -101,6 +103,8 @@ def subdiag_targets(meta: pd.DataFrame, scp: pd.DataFrame, min_likelihood: float
 
 def code_targets(meta: pd.DataFrame, codes: tuple[str, ...], min_likelihood: float = 0.0) -> np.ndarray:
     """Multi-hot targets for single SCP codes (D-016), with the same likelihood rule as the class targets.
+
+    Codes are taken as given (no ``diagnostic == 1`` filter); the only caller passes the diagnostic code LAFB.
 
     Parameters
     ----------

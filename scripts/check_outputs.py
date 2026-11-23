@@ -69,7 +69,7 @@ def check_data() -> list[Check]:
             ("probe_ids.json hash valid and recorded in PROGRESS.md", ok and recorded, str(p.get("sha256"))[:16])
         )
     else:
-        out.append(("probe_ids.json written", False, "missing (blocked by the LAFB open issue in PROGRESS.md)"))
+        out.append(("probe_ids.json written", False, "missing (run scripts/make_probes.py once)"))
     return out
 
 

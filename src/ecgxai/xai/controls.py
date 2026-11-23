@@ -4,8 +4,10 @@ import numpy as np
 import torch
 from torch import Tensor, nn
 
-from ecgxai.leads import INDEPENDENT, aggregate_groups, to_independent
+from ecgxai.leads import GROUPS, INDEPENDENT, aggregate_groups, to_independent
 from ecgxai.xai.base import Explanation, XAIContext
+
+_PRECORDIAL_IDX = [INDEPENDENT.index(g) for g in GROUPS[1:]]
 
 
 def random_map(model: nn.Module, x: Tensor, targets: Tensor, ctx: XAIContext) -> Explanation:
@@ -28,7 +30,7 @@ def edge_map(model: nn.Module, x: Tensor, targets: Tensor, ctx: XAIContext | Non
     d[..., 1:] = (x[..., 1:] - x[..., :-1]).abs()
     u = to_independent(d)
     limb = u[:, [INDEPENDENT.index("I"), INDEPENDENT.index("II")]].norm(dim=1, keepdim=True)
-    gt = torch.cat([limb, u[:, 2:]], dim=1)
+    gt = torch.cat([limb, u[:, _PRECORDIAL_IDX]], dim=1)
     return Explanation("edge", "sensitivity", d, gt.float())
 
 
