@@ -1,7 +1,7 @@
 # PROGRESS
 
 ## Current state
-- Active milestone: M2
+- Active milestone: M4 (M2 partial: probe_ids.json waits for the LAFB decision)
 - Last verified command + result: M1 verification (`make data && make checks && ... pytest ...`) -> exit 0, 20 passed;
   `make lint && make test` -> 28 passed (2026-11-23)
 - Gates: G1 [x] G2 [ ] G3 [ ] G4 [ ] G5 [ ]
@@ -132,6 +132,34 @@
 - Open issues: LAFB (see M1) and D-012 confirmation -> then run `uv run python scripts/make_probes.py` once, record
   the sha256 here, rerun the M2 verification. Detector misses some beats cut by the record end (e.g. ecg_id 20552
   at ~9.9 s stays TP).
+
+### M3 — Lead groups, physically consistent perturbations, electrode noise, artefact injector (2026-11-23) — status: done
+- Plan: tests first (tests/unit/{test_leads,test_perturb,test_electrode_noise,test_artifact}.py, shown failing), then
+  - leads.py complete: GROUPS, TERRITORIES, to/from_independent, propagate_delta (torch.where on a nonzero delta, so
+    untouched samples are bit-identical incl. -0.0), independent_grad (closed-form transpose of from_independent),
+    aggregate_groups (contribution: signed sum; sensitivity: norm of independent_grad, limb = ||(I, II)||), group_segment.
+  - perturb.py: replace_u (zero | mean | interp | infill) building du on the 8 independent leads and propagating it;
+    interp = linear between bordering unmasked samples, constant at record edges, train mean if fully masked;
+    replace_groups (limb -> I and II); DonorBank / donor_bank: NORM-only train records, closest median RR, shifted
+    (np.roll) so first R peaks coincide, ties broken with the seed, self excluded.
+  - electrode_noise.py: electrodes_to_leads (SPEC formulas), ElectrodeNoise (3-sinusoid wander 0.05-0.5 Hz, EMG
+    band-limited 20-45 Hz by FFT mask, bursts 0.2-0.5 s on one electrode), gaussian_electrode_noise.
+    Burst amplitude is not in the SPEC: 0.1 mV std (2 x emg_mv), logged as D-013.
+  - artifact.py: inject_spike (one electrode sample 40 ms before each R, via electrodes_to_leads), assign_artifact.
+- What changed: src/ecgxai/leads.py (complete), src/ecgxai/perturb.py, src/ecgxai/data/{electrode_noise,artifact}.py,
+  tests/unit/{test_leads,test_perturb,test_electrode_noise,test_artifact}.py, tests/data/test_donor_bank.py.
+- Key numbers: independent_grad = autograd within 1e-10 (float64); every strategy (zero, mean, interp, infill) keeps
+  limb_residual_uv within float32 tolerance and unmasked samples bit-identical; spike signs as specified;
+  assign_artifact rates within 2 % on 10 000 draws; donor bank (train NORM-only, real cache) > 1 000 donors.
+- Verification: `uv run pytest tests/unit/test_leads.py tests/unit/test_perturb.py tests/unit/test_electrode_noise.py tests/unit/test_artifact.py -q`
+  -> 44 passed (logs/m3_verification.log). `make lint && make test`: all checks passed, 98 passed, 1 skipped.
+- Decisions: D-013 (burst amplitude, wander/EMG details, interp edges, donor matching and roll, donor_bank signature).
+- Deviations: assign_artifact gains an optional keyword `folds` (raises on fold 10); donor_bank gains optional
+  `signals`, `seed` and refuses non-train ids.
+- Subagent verdicts: spec-reviewer: no blocking gaps; 2 should-fix fixed (donor_bank signature logged/optional,
+  NaN RR matched to the bank median), 1 nit fixed (signed-gradient docstring). leakage-auditor: clean; 2 should-fix
+  fixed (donor_bank train-only guard + test, assign_artifact fold-10 guard + test), nit fixed (normaliser hash in test).
+- Open issues: none new. Callers of assign_artifact (R9, M5+) must pass `folds=`; Saliency must use `abs=False` (M7).
 
 ### M? — <title> (date) — status: done | partial (reason)
 - What changed:
