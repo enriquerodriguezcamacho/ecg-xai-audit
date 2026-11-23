@@ -246,6 +246,7 @@
 ## Running jobs
 | run_id | grid | config | seed | started | host | status |
 |---|---|---|---|---|---|---|
+| queue day3 (20 runs, sha 0df5228) | R1 s0-2, R4, R2 s0, R3 s0, R9 rho 0/0.9 s0, R5 clinical + random + k8 | configs/train/grid/queues/day3.txt | — | 2026-11-23 05:43 | laptop WSL2, tmux `queue_day3`, worktree .worktrees/queue | running (log logs/queue_day3.log; ~35 CPU-h) |
 | pilot_resnet1d_wang_superdiag_s0_ff56772 | M5 pilot | configs/train/pilot.yaml | 0 | 2026-11-23 03:16 | laptop WSL2 (8 cores, 3.7 GB) | finished 03:50: val_a macro AUROC 0.9364 [0.9261, 0.9460], windowed 0.9346 |
 
 ## Artefacts
