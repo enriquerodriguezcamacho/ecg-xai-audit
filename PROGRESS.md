@@ -287,7 +287,21 @@
   amplitude.py (amplitude_tracking), randomization.py (cascading_mprt with default re-init of conv/linear, BN untouched;
   label_randomization; random_logit over classes negative for the record), faithfulness.py (deletion / insertion on
   7 groups x chunks of 10 via replace_groups, |f(x)-f(b)| < 0.1 excluded and flagged, random_floor, curve_auc).
-- Spec review of partial M7-M9 code (05:53) FAILED (usage limit); no reviewer has seen M7, M8 or M9.
+- Spec review of partial M7-M9 code (05:53) FAILED (usage limit). Re-run 2026-11-23 ~12:00 (static, no python):
+  - M7: 1 blocking (run_xai dropped every LAFB pair for R2 -> fixed, D-019); should-fix fixed: hard-coded lead
+    indices; open: P3.6 completeness not enforced as pass/fail in check_outputs (needs configs/prereg.yaml), method
+    parameters missing from store meta (SPEC §8.4), F1 lacks the audit-pipeline panel, SmoothGrad reseeded per batch
+    (results depend on BATCH), stale _train_stats cache not hash-checked, Makefile xai-final flags (M14).
+  - M8: no blocking; fixed: PFI via perturb.permute_u + limb test, lr_importance by name, signed profile denominator,
+    batched cell_sensitivity, signatures logged (D-019); open: `region_importance` entry point (SPEC §7) missing,
+    glass-box importance extractors untested, unmapped-importance share not reported, run_global must check ids.
+  - M9: no correctness blocker in existing code; fixed: random_logit target exclusion + context subset, MPRT RNG
+    fork, Grad-CAM temporal marginal in gini/entropy/amplitude, lead indices; missing (milestone partial):
+    configs/prereg.yaml + clinical_masks.yaml + test_prereg_matches_doc, localization.py, run_xai_eval.py with the
+    P3/P5/P6 logic, T1/T2, F4-F7, check_outputs xai_eval.
+  - M2 diff (spec-reviewer + leakage-auditor): no blocking, leakage CLEAN (probe patients disjoint from train and
+    from the other fold; labels re-derived from scp_codes). Open should-fix: test_probe_ids_hash should assert the
+    file equals build_probes(...) (tests/data, add when the machine is free).
 - To do: localization.py (needs clinical_masks.yaml), scripts/run_xai_eval.py (store reader, aggregation with patient
   bootstrap, --methods/--only/--n), viz/tables.py + make_tables.py (T1, T2), check_outputs --area xai_eval, F4-F7.
 
@@ -299,6 +313,10 @@
 - Subagent verdicts (spec-reviewer / leakage-auditor / xai-critic):
 - Open issues:
 - Next step + kickoff prompt: M?+1
+
+## Commits under the temporary D-018 rule (lint + light unit tests only; run full `make test` when the queue is idle)
+- 4091afb M2 (D-016/D-017/D-018, probes): 168 passed
+- 06ff3a0 M7-M9 review fixes (D-019): 178 passed
 
 ## Running jobs
 | run_id | grid | config | seed | started | host | status |
