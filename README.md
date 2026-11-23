@@ -17,8 +17,8 @@ acting on them improves the model.
   (EU MDR; AI Act high-risk systems via Annex I).
 
 ## What is inside
-- Models: resnet1d_wang (main model) and xresnet1d50 (second architecture), both re-implemented in plain PyTorch and
-  trained on CPU; logistic regression and EBM on PTB-XL+
+- Models: resnet1d_wang (main model) and xresnet1d50 (second architecture), both re-implemented in plain PyTorch;
+  pilot and first runs on a laptop CPU, the rest of the grid on Kaggle GPUs (docs/decisions.md D-020); logistic regression and EBM on PTB-XL+
   features; trivial baselines.
 - Explanations: Saliency, Input x Gradient, Integrated Gradients (baseline study), SmoothGrad, occlusion, Grad-CAM-1D,
   lead-group x wave Shapley sampling, counterfactuals, prototypes; TIMING and LRP; global profiles and grouped
@@ -44,15 +44,17 @@ Figures: report/figures/. Demo gallery: <GitHub Pages link>.
 ```bash
 uv sync --frozen                 # Python 3.12
 make data && make cache          # PTB-XL 1.0.3 + PTB-XL+ 1.0.1 (CC BY 4.0), about 1 GB at 100 Hz
-make fetch-checkpoints           # or train: make train CFG=configs/train/resnet1d_wang_superdiag.yaml SEED=0
+make fetch-checkpoints           # or train: make train CFG=configs/train/resnet1d_wang_superdiag.yaml SEED=0 DEVICE=cpu|cuda
 make xai && make xai-eval        # explanations and evaluation on validation probes
 make figures && make tables && make gallery
 ```
-Full reproduction from a clean clone on CPU: docs/SPEC.md §13.
+Full reproduction from a clean clone: docs/SPEC.md §13. GPU training on Kaggle (private datasets, resumable runner,
+validated import): scripts/kaggle/ and docs/decisions.md D-020, D-022.
 
 ## Data and citations
-PTB-XL v1.0.3 (Wagner et al., Scientific Data 2020; PhysioNet) and PTB-XL+ v1.0.1 (Strodthoff et al., Scientific
-Data 2023), both CC BY 4.0. Benchmark reference: Strodthoff et al., IEEE JBHI 2021. Third-party code: docs/THIRD_PARTY.md.
+PTB-XL v1.0.3 (Wagner et al. 2022, PhysioNet, https://doi.org/10.13026/kfzx-aw45; Wagner et al., Scientific Data
+2020) and PTB-XL+ v1.0.1 (Strodthoff et al. 2023, PhysioNet, https://doi.org/10.13026/g6h6-7g88; Strodthoff et al.,
+Scientific Data 2023), both CC BY 4.0; PhysioNet: Pollard et al., Nature Health 2026. Benchmark reference: Strodthoff et al., IEEE JBHI 2021. Third-party code: docs/THIRD_PARTY.md.
 
 ## Repository layout
 `src/ecgxai/` library · `scripts/` command-line entry points · `configs/` YAML · `tests/` · `report/` · `demo/` · `docs/`.
