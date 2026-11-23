@@ -19,7 +19,7 @@ Research questions (each maps to milestones and to docs/PREREGISTRATION.md):
 - RQ5 Are explanations useful? Interventions with before/after metrics (lead reduction, fairness, noise, uncertainty).
 
 Out of scope (whole project): 500 Hz data; datasets other than PTB-XL / PTB-XL+; transformers, S4, foundation models;
-training on the laptop CPU; user studies with clinicians; explainers that need a trained explainer network
+GPU training (all training runs on the laptop CPU, D-007); user studies with clinicians; explainers that need a trained explainer network
 (TimeX, TimeX++, FIT); explanation-regularised training (attribution priors); LIME/KernelSHAP over single time points;
 any claim of clinical fitness for use.
 
@@ -32,8 +32,8 @@ any claim of clinical fitness for use.
   Unpinned, resolved and locked by uv at M0: ruff, safetensors, pyyaml, pyarrow.
   torchvision: the release matching torch 2.15.0 (VERIFY in M0; zennit depends on it).
   Optional: quantus==0.6.0 only if its M0 smoke test passes (nothing in `src/` depends on it).
-- CPU torch wheels for laptop and CI via a `[tool.uv]` index source (VERIFY syntax in M0); GPU server uses the CUDA wheel
-  (torch 2.15 Linux wheels expect CUDA 13.2; if the server driver is older, record the index used in docs/decisions.md).
+- CPU torch wheels for laptop (WSL2 Ubuntu 22.04) and CI via a `[tool.uv]` index source (D-006). No GPU server is used
+  (D-007): training, XAI and evaluation all run on CPU.
 - Optional side env `envs/tint/` (Tier 3): Python 3.11, time-interpret==0.3.0. Used only by `envs/tint/run_masks.py`,
   which loads a `state_dict` and writes `.npz` attributions in the format of §8.4.
 - Never in the main env: tsai, fastai, TSInterpret, time-interpret.
@@ -216,9 +216,9 @@ class IndependentInputWrapper(nn.Module):  # forward(u (N,8,T)) -> logits; x = f
 
 `configs/train/*.yaml`, validated by `ecgxai.config.TrainConfig` (dataclasses; no hidden defaults in scripts):
 ```yaml
-name: xresnet1d50_superdiag
+name: resnet1d_wang_superdiag
 task: superdiag                 # superdiag | subdiag
-model: {arch: xresnet1d50, kernel_size: 5, widen: 1.0}
+model: {arch: resnet1d_wang}    # resnet1d_wang | xresnet1d50 (+ kernel_size: 5, widen: 1.0)
 data:
   crop_len: 250
   leads: all                    # all | list of INDEPENDENT leads, e.g. [I, II, V2]
@@ -227,8 +227,10 @@ data:
   sample_weights: none          # none | sex_age_inverse
   shuffle_labels: false         # true only for the label-randomisation model
   remove_segment: none          # none | P | PR | QRS | ST | T | TP  (removed by temporal interpolation, all splits)
-optim: {name: adamw, lr: 1.0e-3, weight_decay: 1.0e-2, schedule: onecycle, epochs: 50, batch_size: 128}
-train: {seed: 0, select_metric: val_a_macro_auroc, deterministic: true, num_workers: 4}
+optim: {name: adamw, lr: 1.0e-3, weight_decay: 1.0e-2, schedule: onecycle, pct_start: 0.3, epochs: 30, batch_size: 128}
+train: {seed: 0, select_metric: val_a_macro_auroc, deterministic: true, num_workers: 4,
+        early_stopping: {enabled: true, patience: 8, min_delta: 0.001, start_epoch: 12},   # epochs above = maximum
+        checkpoint: best}             # best (by val_a macro AUROC) | last (R4 only)
 artifact: {enabled: false, rho: 0.0, q: 0.3, target: CD, amp_mv: 1.5, electrode: LL, offset_ms: 40}
 preprocess: {bandpass: none}    # none | [0.5, 40.0]
 output_root: results/runs
@@ -237,25 +239,32 @@ run_id = `f"{name}_s{seed}_{git_short_sha}"`. Output dir `results/runs/<run_id>/
 normalizer.json, history.csv (epoch, loss, val_a_macro_auroc, lr, seconds), metrics_val.json, preds_val_a.npz,
 preds_val_b.npz (logits, ids). `results/main_run.txt` holds the run_id of R1 seed 0 (written in M6).
 
-Run grid (INTV_ARCH = xresnet1d50 if one full run takes <= 20 min at gate G2, else resnet1d_wang; recorded in docs/decisions.md):
+Run grid (D-007, D-008: CPU only; main model resnet1d_wang; IDs denote roles, so R1 is always the main model and R3
+the second architecture; INTV_ARCH = resnet1d_wang):
 | ID | Arch | Task | Variant | Seeds | Runs | Tier |
 |---|---|---|---|---|---|---|
-| R1 | xresnet1d50 | superdiag | main | 0-4 | 5 | 0 (s0-2), 1 (s3-4) |
-| R2 | xresnet1d50 | subdiag | localisation model | 0-2 | 3 | 0 (s0), 1 |
-| R3 | resnet1d_wang | superdiag | second architecture | 0-2 | 3 | 0 (s0), 1 |
-| R4 | xresnet1d50 | superdiag | shuffled labels, 15 epochs | 0 | 1 | 0 |
-| R5 | INTV_ARCH | superdiag | lead subsets (§11.1) | 1-3 | about 36 | 0 (k in 1,2,3; 1 seed), 1 |
-| R6 | INTV_ARCH | superdiag | sex x age reweighting | 0-2 | 3 | 1 |
-| R7 | INTV_ARCH | superdiag | electrode-noise augmentation | 0-2 | 3 | 1 |
-| R8 | INTV_ARCH | superdiag | band-pass 0.5-40 Hz | 0-2 | 3 | 2 |
-| R9 | INTV_ARCH | superdiag | artefact rho in {0, 0.5, 0.9} | 0-1 | 6 | 1 (rho 0, 0.9 s0), 2 |
-| R10 | INTV_ARCH | superdiag | ROAR segment removal (top-1 XAI segment, 1 random segment) | 0-1 | 4 | 2 |
-The intervention baseline is R1 s0-2 if INTV_ARCH = xresnet1d50, else R3 s0-2.
+| R1 | resnet1d_wang | superdiag | main | 0-4 | 5 | 0 (s0-2), 1 (s3-4) |
+| R2 | resnet1d_wang | subdiag | localisation model | 0-2 | 3 | 0 (s0), 1 |
+| R3 | xresnet1d50 | superdiag | second architecture | 0-2 | 3 | 0 (s0), 1 |
+| R4 | resnet1d_wang | superdiag | shuffled labels, fixed 15 epochs (OneCycle sized to 15, no early stopping, last-epoch checkpoint) | 0 | 1 | 0 |
+| R5 | resnet1d_wang | superdiag | lead subsets (§11.1): XAI k in {1,2,3,6}, clinical {I}, {I,II}, {I,II,V2}, 2 random per k in {1,2,3,6}, k=8 = [I, II, V1-V6] (own run, not R1 s0) | 0 | 16 (fewer if subsets coincide) | 0 (clinical, random, k=8, XAI k in 1,2,3), 1 (XAI k=6) |
+| R6 | resnet1d_wang | superdiag | sex x age reweighting | 0-2 | 3 | 1 |
+| R7 | resnet1d_wang | superdiag | electrode-noise augmentation | 0-2 | 3 | 1 |
+| R8 | resnet1d_wang | superdiag | band-pass 0.5-40 Hz (level 2, optional) | 0-2 | 3 | 2 |
+| R9 | resnet1d_wang | superdiag | artefact rho in {0, 0.5, 0.9} | 0-1 | 6 | 1 (rho 0, 0.9 s0), 2 |
+| R10 | resnet1d_wang | superdiag | ROAR segment removal (top-1 XAI segment, 1 random segment; level 2, optional) | 0-1 | 4 | 2 |
+Early stopping (max 30 epochs, OneCycle sized to 30 with pct_start 0.3 so the LR peaks near epoch 9; patience 8 epochs on
+val_a macro AUROC, min_delta 0.001, counted only from epoch 12; best checkpoint kept) applies to every run except R4,
+which must fit the shuffled labels (P1.4, P2.2): 15 epochs, OneCycle sized to 15, last-epoch checkpoint, no val_a selection; level 2 (R8, R10) is optional and first to be cut.
+The intervention baseline is R1 s0-2. Grid cost and the cut rule are fixed in M5 (docs/MILESTONES.md).
 `scripts/make_grid_configs.py --grid R5|R6|...` writes the YAML files; `scripts/launch_grid.sh <ID>` queues them.
 
 ## 6. Training (`src/ecgxai/train/`)
 `train(cfg: TrainConfig) -> Path`. BCEWithLogitsLoss (per-sample weights when `sample_weights` is set); AdamW + OneCycleLR;
-best epoch by val_a macro AUROC on full 10 s records; deterministic: `torch.use_deterministic_algorithms(True)`,
+best epoch by val_a macro AUROC on full 10 s records (`checkpoint: best`); early stopping when val_a macro AUROC has not
+improved by >= `min_delta` for `patience` epochs, counting only epochs >= `start_epoch` (`optim.epochs` = 30 is the
+maximum; OneCycle is sized to it). R4 only: `early_stopping.enabled: false`, `epochs: 15`, `checkpoint: last`;
+deterministic: `torch.use_deterministic_algorithms(True)`,
 `CUBLAS_WORKSPACE_CONFIG=:4096:8`, `cudnn.benchmark=False`; seeds via `ecgxai.utils.seed_everything`.
 `--dry-run` runs one forward/backward batch and prints run_id and output dir. Gate G2 also records val_a macro AUROC
 of the benchmark protocol (50 %-overlapping 2.5 s windows, element-wise max); if the single 10 s pass is worse by
@@ -417,7 +426,11 @@ Each writes `results/interventions/<name>/table_val.csv` during development (val
   (Challenge 2021 3-lead set); 3 random subsets per k (seeded); k=8 = all independent leads; 12-lead reference.
   Identical subsets are run once and labelled with all their names.
 - KAR (no retraining): removed independent leads replaced by `replace_u(..., "mean")` on the 12-lead model.
-- ROAR (retraining, R5): `data.leads` = the subset; same config otherwise.
+- ROAR (retraining, R5, 1 seed): `data.leads` = the subset; same config otherwise. ROAR uses 2 of the 3 seeded random
+  subsets per k in {1,2,3,6} (the first two; only the first if the M5 cut rule reaches that step); k=8 is its own run
+  with `data.leads` = [I, II, V1-V6] (not R1 s0), so P8.2 compares two trained models.
+- P8.2 (k = 8 vs 12) is tested on ROAR only. The KAR k = 8 row replaces no lead, so it equals the 12-lead model; it is
+  reported as "identical by construction (control), not evidence".
 - Columns: k, selection, leads, eval (kar|roar), seeds, macro_auroc, ci_low, ci_high, macro_auprc, pct_of_12lead,
   delta_vs_random, delta_ci_low, delta_ci_high, p_value, n_params, cpu_ms_per_record.
   Extra tables: per-class AUROC at k=3; AUROC at k in {1,2} by age bin (<60, 60-79, >=80).
@@ -446,7 +459,7 @@ Each writes `results/interventions/<name>/table_val.csv` during development (val
 - Uncertain cases: the 10 largest sets with their quality flags and per-candidate-label IG maps.
 - Columns: model, ece_before, ece_after, brier, target_recall, empirical_recall, mean_set_size, set_size_F, set_size_M.
 
-### 11.5 ROAR segment removal (`roar_segments.py`, Tier 2)
+### 11.5 ROAR segment removal (`roar_segments.py`, Tier 2, level 2: optional)
 - Top-1 wave by global XAI importance on rank_val (macro over classes) vs one random other wave; R10 retrains with
   `remove_segment`. Columns: removed_wave, selection, seeds, macro_auroc, ci_low, ci_high, delta_vs_full, delta_vs_random_ci.
 

@@ -84,5 +84,6 @@ Figures/tables: docs/FIGURES.md. Decisions: docs/decisions.md. Handoff between s
 - The bash hook blocks any command mentioning `final_eval.py` (including pytest paths) until the human unlocks M14:
   name test files `test_frozen_eval_logic.py`, never `test_final_eval.py`.
 - The bash hook blocks `rm -r...` on paths containing `data`; use a fresh temp directory instead of deleting.
-- torch 2.15 Linux wheels expect CUDA 13.2; on the ICAI server use the index recorded in docs/decisions.md.
+- Compute is CPU only (WSL2 laptop, D-007/D-008): main model resnet1d_wang (R1, 5 seeds), second architecture
+  xresnet1d50 (R3, 3 seeds); early stopping on every run except R4; level 2 (R8, R10) is optional.
 - Long jobs: launch in `tmux` via the run-experiment skill; never block a session waiting for training.

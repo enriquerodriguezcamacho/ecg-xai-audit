@@ -17,7 +17,8 @@ acting on them improves the model.
   (EU MDR; AI Act high-risk systems via Annex I).
 
 ## What is inside
-- Models: xresnet1d50 (re-implemented in plain PyTorch) and resnet1d_wang; logistic regression and EBM on PTB-XL+
+- Models: resnet1d_wang (main model) and xresnet1d50 (second architecture), both re-implemented in plain PyTorch and
+  trained on CPU; logistic regression and EBM on PTB-XL+
   features; trivial baselines.
 - Explanations: Saliency, Input x Gradient, Integrated Gradients (baseline study), SmoothGrad, occlusion, Grad-CAM-1D,
   lead-group x wave Shapley sampling, counterfactuals, prototypes; TIMING and LRP; global profiles and grouped
@@ -43,7 +44,7 @@ Figures: report/figures/. Demo gallery: <GitHub Pages link>.
 ```bash
 uv sync --frozen                 # Python 3.12
 make data && make cache          # PTB-XL 1.0.3 + PTB-XL+ 1.0.1 (CC BY 4.0), about 1 GB at 100 Hz
-make fetch-checkpoints           # or train: make train CFG=configs/train/xresnet1d50_superdiag.yaml SEED=0
+make fetch-checkpoints           # or train: make train CFG=configs/train/resnet1d_wang_superdiag.yaml SEED=0
 make xai && make xai-eval        # explanations and evaluation on validation probes
 make figures && make tables && make gallery
 ```

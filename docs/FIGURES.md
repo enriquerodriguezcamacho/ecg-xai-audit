@@ -25,8 +25,8 @@ after the freeze the same functions read the probe_test / results/final versions
 | T6 | Calibration and conformal | interventions/conformal | ECE, recall, set size | 4 | 0 |
 | G1 | Gallery: about 20 curated test cases | xai store (probe_test*), conformal, examples | correct, wrong, noisy, paced, uncertain cases with 12 leads, maps, neighbours, counterfactual | demo | 1 |
 
-Style for every ECG panel: 12 leads in LEADS order, mV on y, seconds on x, attribution as a diverging background
-(red supports, blue opposes) with symmetric limits per figure; limb-lead attribution drawn as one shaded band over the
+Style for every ECG panel: 12 leads in LEADS order, mV on y, seconds on x, signed attribution as a diverging PuOr
+background (purple supports, orange opposes) with symmetric limits per figure (palettes: .claude/rules/figures.md); limb-lead attribution drawn as one shaded band over the
 six limb traces (group level); wave segments shaded lightly on the time axis.
 
 ## Report outline (max 8 pages, 5-6 recommended; English)

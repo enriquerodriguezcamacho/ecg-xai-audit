@@ -39,7 +39,6 @@ build-backend = "hatchling.build"
 packages = ["src/ecgxai"]
 
 # CPU wheels for torch / torchvision on the laptop and in CI (decision D-005).
-# The GPU server overrides this index (see docs/decisions.md).
 [[tool.uv.index]]
 name = "pytorch-cpu"
 url = "https://download.pytorch.org/whl/cpu"

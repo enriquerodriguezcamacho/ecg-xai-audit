@@ -9,10 +9,12 @@ Tiers: Tier 0 secures every rubric item on validation data by the end of day 6 (
 complete. Tier 2 and 3 are optional. Cut rule when late: drop Tier 3, then Tier 2 (except the static gallery), then
 move straight to M14.
 
-GPU queue (sequential, one GPU; see the run-experiment skill):
-night of day 3: R1 s0-2, R2 s0, R3 s0, R4, R9 (rho 0 and 0.9, s0), R5 clinical and random subsets (k = 1, 2, 3; 1 seed);
-night of day 4: R5 XAI subsets (k = 1, 2, 3, 6; 1 seed), R1 s3-4, R2 s1-2, R3 s1-2;
-night of day 6: remaining R5 seeds, R6, R7, R9 (rest), R10, R8.
+CPU queue (sequential on the laptop, WSL2; D-007/D-008; see the run-experiment skill; early stopping on every run except R4):
+from day 3 (after G2): R1 s0, R4, R2 s0, R3 s0, R1 s1-2, R9 (rho 0 and 0.9, s0), R5 clinical and random subsets
+(k = 1, 2, 3, 6; 1 seed) and R5 k=8 ([I, II, V1-V6]);
+from day 4 (after M8): R5 XAI subsets (k = 1, 2, 3, 6; 1 seed), R1 s3-4, R2 s1-2, R3 s1-2;
+from day 6 (Tier 1): R6, R7, R9 (rest); then, only if the budget allows, level 2: R8, R10.
+If the M5 cost estimate exceeds the budget, the cut rule of M5 decides what leaves this queue.
 
 ---
 ## M0 — Repository bootstrap and environment (Day 1, Tier 0)
@@ -118,45 +120,59 @@ Kickoff prompt:
 
 ---
 ## M5 — Training loop, metrics, pilot run (Day 3 morning, Tier 0, gate G2)
-Goal: reproducible training with every config option, model metrics with CIs, and a pilot that fixes INTV_ARCH.
+Goal: reproducible training with every config option, model metrics with CIs, and a CPU pilot that fixes the grid cost.
 Files: src/ecgxai/config.py, src/ecgxai/train/{loop,optim,transforms}.py, src/ecgxai/eval/{metrics,bootstrap,delong,calibration}.py,
-scripts/train.py, scripts/check_runs.py, configs/train/{pilot,xresnet1d50_superdiag}.yaml, tests/unit/test_metrics.py,
+scripts/train.py, scripts/check_runs.py, configs/train/{pilot,resnet1d_wang_superdiag,xresnet1d50_superdiag}.yaml, tests/unit/test_metrics.py,
 tests/unit/test_leakage_guards.py (`test_no_augment_eval`, `test_no_fold10_metrics_outside_final_eval`, grep-based),
 tests/integration/test_train_smoke.py.
 Interfaces: SPEC §5, §6, §7 (metrics part).
 Acceptance: `uv run python -m ecgxai.config validate <cfg>` works (used by the run-experiment skill); every option of the config schema (leads subset, augment, sample_weights, shuffle_labels, remove_segment,
-artifact, bandpass) implemented and covered by a 1-batch `--dry-run` test; metrics tested against sklearn and a hand
-case for bootstrap and DeLong; 1-epoch smoke run on 200 records on CPU in < 3 min; pilot on GPU (10 epochs, seed 0)
-reaches val_a macro AUROC >= 0.90 (P1.1); seconds per epoch, full-run estimate and the windowed-vs-10 s comparison
-(P1.3) recorded; INTV_ARCH decided and written to docs/decisions.md.
+artifact, bandpass, early_stopping) implemented and covered by a 1-batch `--dry-run` test; metrics tested against
+sklearn and a hand case for bootstrap and DeLong; 1-epoch smoke run on 200 records on CPU in < 3 min; pilot on the
+laptop CPU (resnet1d_wang, R1 config, 10 epochs, seed 0) reaches val_a macro AUROC >= 0.90 (P1.1); windowed-vs-10 s
+comparison (P1.3) recorded. Grid cost (gate G2), recorded in docs/decisions.md:
+- measure seconds per epoch on the full train set for each model (resnet1d_wang from the pilot; xresnet1d50 from one
+  timed epoch), and for subdiag and lead-subset inputs if they differ by > 10 %;
+- estimate = sum over queued runs of (expected epochs x seconds per epoch), expected epochs = 30 (the maximum) for
+  early-stopped runs and 15 for R4 until R1 s0 finishes; report it per grid ID and in total (CPU hours);
+- cut rule, fixed now (before any grid result): budget B = 48 CPU hours for the whole grid. If the estimate exceeds B,
+  drop items in this order until it fits, and record each cut in docs/decisions.md:
+  1. level 2: R8 and R10; 2. R2 s1-2; 3. R3 s1-2; 4. R9 rho 0.5 and R9 seed 1; 5. R6 and R7 down to 1 seed (s0);
+  6. R5 random subsets down to 1 per k (the first seeded subset; P8.1 then reports the random spread as not
+  available); 7. R3 s0 with xresnet1d50 widen=0.5 (SPEC §4).
+  Never cut: R1 s0-4 (P1.2, P5.2), R2 s0 (P6), R3 s0 (P5.3), R4 (P1.4, P2.2), R9 rho 0 and 0.9 s0 (P7), R5 XAI and
+  clinical subsets (P8.1), R5 k=8 (P8.2). If the estimate still exceeds B after step 7, stop and ask the human.
+- re-application: when R1 s0 finishes, recompute the estimate with its measured epoch count (and later with the mean
+  of finished runs whenever it differs by > 25 %) and re-apply the same rule in the same order; log the result.
 Verification: `uv run pytest tests/unit/test_metrics.py tests/unit/test_leakage_guards.py tests/integration/test_train_smoke.py -q && make train CFG=configs/train/pilot.yaml SEED=0 && uv run python scripts/check_runs.py --pattern pilot`
-Out of scope: the grid, glass-box models, XAI. Use the `run-experiment` skill for the GPU launch.
+Out of scope: the grid, glass-box models, XAI. Use the `run-experiment` skill for the CPU launch (tmux).
 Kickoff prompt:
 > Milestone M5. Read PROGRESS.md, docs/SPEC.md §5-7 and .claude/rules/{data-leakage,eval-statistics}.md. Plan the
 > config dataclasses (every option in SPEC §5, each with a dry-run test), the training loop with determinism flags,
 > metrics (macro AUROC, AUPRC, Fmax, F1 at val_a thresholds, ECE, Brier, patient bootstrap, paired bootstrap, DeLong,
-> temperature), scripts/train.py with --dry-run, scripts/check_runs.py, and the pilot config. Tests first. After the
-> pilot finishes, record the gate G2 numbers and the INTV_ARCH decision. Out of scope: the full grid. Done = paste the
-> M5 verification output and the G2 numbers.
+> temperature), scripts/train.py with --dry-run and early stopping, scripts/check_runs.py, and the pilot config.
+> Tests first. After the pilot finishes, record the gate G2 numbers: seconds per epoch per model, the grid cost
+> estimate against the 48 CPU-hour budget and the cuts the M5 rule implies. Out of scope: the full grid. Done = paste
+> the M5 verification output and the G2 numbers.
 
 ---
 ## M6 — Training grid and baselines (Day 3, Tier 0)
-Goal: main checkpoints training overnight; glass-box and trivial baselines on val_a.
+Goal: main checkpoints training on the laptop CPU queue; glass-box and trivial baselines on val_a.
 Files: scripts/make_grid_configs.py, scripts/launch_grid.sh, configs/train/* (R1-R4, R9 rho 0 / 0.9, R5 clinical and
-random subsets), src/ecgxai/glassbox/{features,models}.py, scripts/run_glassbox.py, tests/unit/test_glassbox.py,
+random subsets; after the M5 cuts), src/ecgxai/glassbox/{features,models}.py, scripts/run_glassbox.py, tests/unit/test_glassbox.py,
 results/main_run.txt (written when R1 s0 finishes).
 Interfaces: SPEC §5 (grid), §7 (baselines).
-Acceptance: queue of the night of day 3 launched (see top of this file) and listed in PROGRESS.md; R1 s0-2, R2 s0,
+Acceptance: day-3 CPU queue launched (see top of this file) and listed in PROGRESS.md; R1 s0-2, R2 s0,
 R3 s0 and R4 finished with history, val predictions and metrics (checked the next morning); LR (age+sex), LR
 (features) and EBM fitted on train with hyperparameters chosen on val_a; results/glassbox/val_a_metrics.csv with
 macro AUROC and CI for prevalence, LR, EBM and the CNN; `test_glassbox_fit_train_only` passes.
 Verification: `uv run python scripts/check_runs.py --expect R1:0-2,R2:0,R3:0,R4:0 && make glassbox && cat results/glassbox/val_a_metrics.csv`
 Out of scope: fold-10 numbers; XAI.
 Kickoff prompt:
-> Milestone M6. Read PROGRESS.md (gate G2 and INTV_ARCH), docs/SPEC.md §5 and §7 and the run-experiment skill. Plan:
-> scripts/make_grid_configs.py for R1-R10, the sequential queue script, launching tonight's queue from the top of
-> docs/MILESTONES.md, then the glass-box pipeline (Uni-G features + age + sex; imputer and scaler fitted on train ids
-> only) while the GPU works. Run the leakage-auditor subagent on the glass-box code. Wait for approval. Done = paste the
+> Milestone M6. Read PROGRESS.md (gate G2, grid cost and cuts), docs/SPEC.md §5 and §7 and the run-experiment skill.
+> Plan: scripts/make_grid_configs.py for R1-R10 (skipping runs cut at M5), the sequential CPU queue script, launching
+> the day-3 queue from the top of docs/MILESTONES.md, then the glass-box pipeline (Uni-G features + age + sex; imputer
+> and scaler fitted on train ids only) while the queue runs (leave CPU cores for it). Run the leakage-auditor subagent on the glass-box code. Wait for approval. Done = paste the
 > M6 verification output (tomorrow morning for the run checks).
 
 ---
@@ -238,8 +254,8 @@ Interfaces: SPEC §11.1 (KAR), §11.2 (audit + ThresholdOptimizer), §11.4; PRER
 Acceptance: KAR table for k in {1, 2, 3, 6, 8} with XAI, clinical and random subsets and paired bootstrap; fairness
 MetricFrame by sex and age bin, ThresholdOptimizer per class fitted on val_a with before/after TPR gaps (AUROC unchanged
 by construction, stated in the table note); temperature scaling and CRC (calibrated on val_b, dev recall reported on
-val_a) with the 10 largest sets explained; `test_val_b_usage` passes; leakage-auditor verdict CLEAN; Tier 1 queue for
-the night of day 6 launched; figures F10 (KAR), F11 (fairness part), F12 and tables T3, T4, T6 (dev). Gate G4: PROGRESS.md shows every rubric row of the plan with a validation artefact.
+val_a) with the 10 largest sets explained; `test_val_b_usage` passes; leakage-auditor verdict CLEAN; Tier 1 part of
+the CPU queue launched; figures F10 (KAR), F11 (fairness part), F12 and tables T3, T4, T6 (dev). Gate G4: PROGRESS.md shows every rubric row of the plan with a validation artefact.
 Verification: `make intervention NAME=lead_reduction_kar && make intervention NAME=fairness && make intervention NAME=conformal && uv run python scripts/check_outputs.py --area interventions_t0`
 Out of scope: retraining-based arms (M13), fold 10.
 Kickoff prompt:

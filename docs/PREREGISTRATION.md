@@ -17,10 +17,10 @@ reason and is shown in the report. Thresholds marked [J] are engineering judgeme
 ## P1. Model gates
 | ID | Criterion | Threshold |
 |---|---|---|
-| P1.1 | Pilot (10 epochs, R1 config, seed 0) val_a macro AUROC | >= 0.90, else debug before the grid |
-| P1.2 | Main model R1 seeds 0-2, val_a macro AUROC (mean) | >= 0.91 [J]; benchmark reference on test is 0.921-0.930 |
+| P1.1 | Pilot (10 epochs, R1 config = resnet1d_wang (D-008), seed 0, CPU) val_a macro AUROC | >= 0.90, else debug before the grid |
+| P1.2 | Main model R1 (resnet1d_wang, D-008) seeds 0-2, val_a macro AUROC (mean) | >= 0.91 [J]; benchmark reference on test is 0.921-0.930 |
 | P1.3 | 10 s single pass vs benchmark windowed protocol on val_a | difference <= 0.01, else fine-tune 3 epochs on 10 s |
-| P1.4 | Label-randomisation model R4 | train macro AUROC reported; val_a macro AUROC in [0.45, 0.55] |
+| P1.4 | Label-randomisation model R4 (resnet1d_wang, fixed 15 epochs, no early stopping, last-epoch checkpoint) | train macro AUROC reported; val_a macro AUROC in [0.45, 0.55] |
 
 ## P2. Randomisation checks (per method, on probe_val / probe_test, level `time`)
 | ID | Criterion | Pass | Fail |
@@ -54,7 +54,7 @@ Values between pass and fail are "inconclusive". `input` and `edge` controls are
 |---|---|---|
 | P5.1 | H-agree: agreement between methods rises with coarser granularity | median pairwise Spearman at `group` > `group_segment` > `time`; paired bootstrap of each difference; supported if both CIs exclude 0 |
 | P5.2 | Seed stability (R1 seeds 0-4) at `group_segment` | "stable" if median pairwise Spearman >= 0.7 [J] |
-| P5.3 | Architecture stability (R1 s0 vs R3 s0) at `group_segment` | reported; compared with P5.2 |
+| P5.3 | Architecture stability (R1 s0 resnet1d_wang vs R3 s0 xresnet1d50, D-008) at `group_segment` | reported; compared with P5.2 |
 | P5.4 | H-seed-vs-method: disagreement between methods exceeds disagreement between seeds of one method | supported if median method-pair Spearman < median seed-pair Spearman (CI excludes 0) |
 
 ## P6. Localisation against clinical masks (docs/CLINICAL_MASKS.md; subclass model R2, probe_*_sub)
@@ -74,8 +74,8 @@ Values between pass and fail are "inconclusive". `input` and `edge` controls are
 ## P8. Interventions
 | ID | Intervention | Success criterion |
 |---|---|---|
-| P8.1 | Lead reduction, per k in {1, 2, 3, 6} | "XAI beats random" if paired bootstrap of macro AUROC (XAI - mean of random subsets) has CI excluding 0 (> 0); "XAI matches clinical" if CI of (XAI - clinical) includes 0 or abs(diff) < 0.005 |
-| P8.2 | Lead reduction, k = 8 vs 12 | expected equivalence: abs(diff) < 0.005 [H] |
+| P8.1 | Lead reduction, per k in {1, 2, 3, 6} | "XAI beats random" if paired bootstrap of macro AUROC (XAI - mean of random subsets; KAR: 3 random per k; ROAR: 2 random per k; 1 per k only if the pre-registered cut rule reaches that step, in which case spread is reported as not available) has CI excluding 0 (> 0); "XAI matches clinical" if CI of (XAI - clinical) includes 0 or abs(diff) < 0.005 |
+| P8.2 | Lead reduction, k = 8 vs 12 (ROAR: own k = 8 run on [I, II, V1-V6], not the 12-lead R1 s0; D-008) | expected equivalence: abs(diff) < 0.005 [H] |
 | P8.3 | Fairness mitigation | "successful" if max TPR gap F-M (over classes) drops by >= 50 % and macro AUROC drops by <= 0.005 |
 | P8.4 | Noise mitigation | "successful" if macro AUROC on the noisy subset improves with CI excluding 0 and clean-subset AUROC drops by <= 0.005 |
 | P8.5 | Conformal | empirical recall on test >= 0.89 (target 0.9 minus 0.01 tolerance); set size reported overall and by sex |
