@@ -1,0 +1,24 @@
+# M5 pilot (P1.1, gate G2): R1 config (resnet1d_wang, D-008) for 10 epochs, OneCycle sized to 10; early stopping
+# cannot fire before epoch 12, so it is disabled explicitly.
+name: pilot_resnet1d_wang_superdiag
+task: superdiag
+model: {arch: resnet1d_wang}
+data:
+  crop_len: 250
+  leads: all
+  augment: none
+  min_likelihood: 0.0
+  sample_weights: none
+  shuffle_labels: false
+  remove_segment: none
+optim: {name: adamw, lr: 1.0e-3, weight_decay: 1.0e-2, schedule: onecycle, pct_start: 0.3, epochs: 10, batch_size: 128}
+train:
+  seed: 0
+  select_metric: val_a_macro_auroc
+  deterministic: true
+  num_workers: 4
+  early_stopping: {enabled: false, patience: 8, min_delta: 0.001, start_epoch: 12}
+  checkpoint: best
+artifact: {enabled: false, rho: 0.0, q: 0.3, target: CD, amp_mv: 1.5, electrode: LL, offset_ms: 40}
+preprocess: {bandpass: none}
+output_root: results/runs

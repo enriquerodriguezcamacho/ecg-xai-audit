@@ -189,6 +189,24 @@
   IG batches + IG test; xresnet `fold_head_bn()` + exactness/mergeability test; parameter counts recorded here).
 - Open issues: LRP on R3 must use `model.model.fold_head_bn()` inside NormalizedModel (M7/M11).
 
+### M5 — Training loop, metrics, pilot run (2026-11-23) — status: in progress
+- Plan: tests first (tests/unit/test_metrics.py, tests/unit/test_leakage_guards.py, tests/integration/test_train_smoke.py
+  with one 1-batch dry run per config option and a 1-epoch smoke run on 200 train records).
+  - eval/{metrics,bootstrap,delong,calibration}.py (patient bootstrap redraws resamples without positives; own DeLong).
+  - config.py: dataclasses for every SPEC §5 key, all keys required (unknown keys rejected), `python -m ecgxai.config
+    validate <cfg>`.
+  - train/transforms.py: record-level transforms applied to the full 10 s record before cropping (bandpass 0.5-40 Hz,
+    remove_segment by interp replacement on the 8 independent leads, artefact spike on assigned train/val_a records);
+    ECGDataset gains `record_transform(x, row)`.
+  - train/loop.py: seeds + deterministic flags, targets (superdiag / subdiag, min_likelihood from raw when > 0), lead
+    subsets via LeadSubsetModel, electrode-noise augmentation on train only, sex x age inverse weights, shuffled train
+    labels (R4), AdamW + OneCycle sized to optim.epochs, val_a macro AUROC each epoch on full 10 s, best checkpoint,
+    early stopping (patience counted from start_epoch), outputs of SPEC §5 + windowed-protocol AUROC (P1.3) + val_a
+    bootstrap CI; run_id = name_s{seed}_{sha}, never overwritten.
+  - scripts/train.py (--dry-run), scripts/check_runs.py (--run / --pattern / --expect), configs pilot (R1 config,
+    10 epochs), resnet1d_wang_superdiag (R1), xresnet1d50_superdiag (R3).
+  - Pilot in tmux (run-experiment skill); then gate G2: s/epoch per model, grid cost vs 48 CPU-h, cuts by the M5 rule.
+
 ### M? — <title> (date) — status: done | partial (reason)
 - What changed:
 - Key numbers (state the split: val_a / probe_val / probe_test / final):

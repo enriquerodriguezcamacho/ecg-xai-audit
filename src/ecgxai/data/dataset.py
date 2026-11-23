@@ -30,6 +30,9 @@ class ECGDataset(torch.utils.data.Dataset):
         Applied after lead selection (e.g. a segment-removal intervention).
     sample_weights : np.ndarray | None
         (N,) weights; ones when None.
+    record_transform : Callable | None
+        ``f(x (12, 1000) mV tensor, row) -> (12, 1000)`` applied to the full record before cropping (band-pass,
+        segment removal, artefact injection; SPEC §5 options).
     processed : Path
         Cache directory.
     """
@@ -43,6 +46,7 @@ class ECGDataset(torch.utils.data.Dataset):
         leads: tuple[str, ...] = LEADS,
         transform: Callable | None = None,
         sample_weights: np.ndarray | None = None,
+        record_transform: Callable | None = None,
         processed: Path = PROCESSED,
     ) -> None:
         self.ids = np.asarray(ids, dtype=np.int64)
@@ -56,6 +60,7 @@ class ECGDataset(torch.utils.data.Dataset):
         self.weights = (
             np.ones(len(self.ids), np.float32) if sample_weights is None else np.asarray(sample_weights, np.float32)
         )
+        self.record_transform = record_transform
         self.processed = processed
         self.rows = rows_of(load_meta(processed), self.ids)
         self._signals: np.ndarray | None = None  # opened lazily in each worker
@@ -68,6 +73,8 @@ class ECGDataset(torch.utils.data.Dataset):
         if self._signals is None:
             self._signals = load_signals(self.processed)
         x = torch.from_numpy(np.array(self._signals[self.rows[i]], dtype=np.float32))
+        if self.record_transform is not None:
+            x = self.record_transform(x, int(self.rows[i]))
         if self.crop_len is not None:
             start = int(torch.randint(0, x.shape[-1] - self.crop_len + 1, ()).item())
             x = x[:, start : start + self.crop_len]
