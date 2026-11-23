@@ -86,7 +86,7 @@
   - 16 train records violate the limb identities (RMS > 20 µV); informational (delta propagation, D-002); candidate
     quality flag, not added (would change SPEC quality_flags).
 
-### M2 — Labels, splits, cache, normaliser, segments, probe sets (2026-11-23) — status: partial (probe_ids.json blocked by the LAFB open issue; everything else verified and reviewed)
+### M2 — Labels, splits, cache, normaliser, segments, probe sets (2026-11-23) — status: done (closed 13:40 after the LAFB decision)
 - Plan (autonomous night run; written here instead of waiting for approval):
   1. Tests first (shown failing): tests/data/{test_labels,test_splits,test_segments,test_probes}.py,
      tests/unit/test_normalizer.py (toy arrays: fit only on given ids, hash = sha256 of sorted ids, save/load).
@@ -136,6 +136,9 @@
   `make lint` passed. NOT yet run (memory rule while the queue trains): `check_outputs --area data` (loads segments.npz),
   the rest of tests/data, `make test`; the diff (labels.code_targets, probes.with_code_targets/target_column) is
   uncommitted until `make test` can run, and needs spec-reviewer + leakage-auditor.
+- 13:40 (WSL 4.8 GB, machine idle): full M2 verification `make cache && uv run pytest tests/data tests/unit/test_normalizer.py -q && uv run python scripts/check_outputs.py --area data`
+  -> cache not rebuilt (npy sha256 unchanged), 27 passed, check_outputs data 0 failed (logs/m2_verification_final.log);
+  `make lint && make test` -> 204 passed. Leakage should-fix done (frozen file == build_probes).
 - Open issues: detector misses some beats cut by the record end (e.g. ecg_id 20552
   at ~9.9 s stays TP).
 
@@ -314,7 +317,7 @@
 - Open issues:
 - Next step + kickoff prompt: M?+1
 
-## Commits under the temporary D-018 rule (lint + light unit tests only; run full `make test` when the queue is idle)
+## Commits under the temporary D-018 rule (ENDED 2026-11-23 13:40: full `make test` 204 passed on 0f5800b's tree)
 - 4091afb M2 (D-016/D-017/D-018, probes): 168 passed
 - 06ff3a0 M7-M9 review fixes (D-019): 178 passed
 
@@ -335,8 +338,8 @@ R4's empty 0df5228 dir -> _failed/…_oom_0736. Kept CPU runs (cross-device chec
 
 ## Artefacts
 - probe_ids.json sha256: a2fef4a3857112889547b7134e4e036b7d63de3d8e225875db2b7a303274bf73 (canonical-JSON field; file sha256sum 930608cb0794802a69a4d490d3486beb3aa52c321f87a36090e14e61fc5b334f; written 2026-11-23 11:39, D-016/D-017)
-- configs/prereg.yaml commit:
-- configs/clinical_masks.yaml commit:
+- configs/prereg.yaml commit: 0f5800b (sha256 adc6565815e50256d1fc2c79aedef376a9d6001b9e7a469107a8e068d1c5c39a; P9 per D-021)
+- configs/clinical_masks.yaml commit: 0f5800b (sha256 c4a6ae63eda85e09bbe5899d7ae32157005b102911ebbe9bd7434cf6960fe516)
 - results/main_run.txt:
 - frozen_models.yaml:
 - Checkpoint backup location:
