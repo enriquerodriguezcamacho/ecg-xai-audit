@@ -33,6 +33,49 @@ METHOD_SETS = {
 FROZEN = REPO_ROOT / "results" / "frozen_models.yaml"
 
 
+def method_params(name: str) -> dict:
+    """Parameters a method ran with (stored in the attribution meta, SPEC §8.4); values come from the modules."""
+    from ecgxai.xai import ig_baselines as ig
+    from ecgxai.xai import occlusion as occ
+    from ecgxai.xai import smoothgrad as sg
+    from ecgxai.xai.context import BEAT_LEN, BEAT_OFFSET, N_TEMPLATE_RECORDS, NOISE_FRAC
+
+    if name == "saliency":
+        return {"abs": False, "target": "logit"}
+    if name == "ixg":
+        return {"target": "logit"}
+    if name.startswith("ig_"):
+        p = {
+            "baseline": name[3:],
+            "method": "gausslegendre",
+            "n_steps": ig.N_STEPS,
+            "n_steps_retry": ig.N_STEPS_RETRY,
+            "retry_if_rel_delta_above": ig.DELTA_TOL,
+            "internal_batch": ig.INTERNAL_BATCH,
+            "target": "logit",
+        }
+        if name == "ig_lowpass":
+            p |= {"lowpass_hz": ig.LOWPASS_HZ, "butterworth_order": ig.LOWPASS_ORDER, "zero_phase": True}
+        if name == "ig_normbeat":
+            p |= {"template_offset": BEAT_OFFSET, "template_len": BEAT_LEN, "template_records": N_TEMPLATE_RECORDS}
+        return p
+    if name == "smoothgrad":
+        return {
+            "n_samples": sg.N_SAMPLES,
+            "noise": "electrode-level Gaussian",
+            "lead1_noise_std": f"{NOISE_FRAC} x median train lead-I std",
+            "seeding": "per (seed, ecg_id)",
+            "target": "logit",
+        }
+    if name == "occlusion":
+        return {"window": occ.WINDOW, "stride": occ.STRIDE, "replacement": "interp", "unit": "lead group"}
+    if name == "gradcam1d":
+        return {"layer": "last_conv_block", "upsampling": "linear", "target": "logit"}
+    if name in ("random", "input", "edge"):
+        return {"control": name}
+    raise ValueError(f"no parameters recorded for {name!r}")
+
+
 def resolve_methods(spec: str) -> list[str]:
     """Comma-separated method names and/or set names -> ordered unique list of registered methods."""
     out: list[str] = []

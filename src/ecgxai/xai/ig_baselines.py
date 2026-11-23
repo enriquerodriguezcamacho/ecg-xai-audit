@@ -10,7 +10,7 @@ from captum.attr import IntegratedGradients
 from scipy.signal import butter, sosfiltfilt
 from torch import Tensor, nn
 
-from ecgxai.leads import aggregate_groups, from_independent, to_independent
+from ecgxai.leads import INDEPENDENT, aggregate_groups, from_independent, to_independent
 from ecgxai.xai.base import Explanation, XAIContext, target_logits
 
 FS = 100
@@ -38,7 +38,7 @@ def normbeat_baseline(x: Tensor, ctx: XAIContext) -> Tensor:
     """Median NORM-only train beat (independent leads) placed at the R peaks of each record; 0 mV elsewhere."""
     tpl = torch.as_tensor(ctx.normbeat_template, dtype=x.dtype)
     length, off = tpl.shape[-1], ctx.normbeat_offset
-    u = torch.zeros(x.shape[0], 8, x.shape[-1], dtype=x.dtype)
+    u = torch.zeros(x.shape[0], len(INDEPENDENT), x.shape[-1], dtype=x.dtype)
     for n, rp in enumerate(ctx.rpeaks):
         for r in np.asarray(rp, dtype=int):
             a, b = r - off, r - off + length

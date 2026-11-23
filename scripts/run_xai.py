@@ -16,7 +16,7 @@ from ecgxai.data.cache import load_meta, load_segments, load_signals, rows_of
 from ecgxai.data.probes import PROBE_PATH, probe_sha256, probe_targets
 from ecgxai.models.io import load_run
 from ecgxai.xai.context import build_context, train_stats
-from ecgxai.xai.registry import EXPLAINERS, check_split_allowed, resolve_methods
+from ecgxai.xai.registry import EXPLAINERS, check_split_allowed, method_params, resolve_methods
 from ecgxai.xai.store import AttributionStore
 
 BATCH = 16
@@ -60,6 +60,7 @@ def main() -> None:
             e.group_time = torch.cat([p.group_time for p in parts])
             e.extra = {k: np.concatenate([p.extra[k] for p in parts]) for k in e.extra}
             params = {
+                "method": method_params(method),
                 "seed": SEED,
                 "batch": BATCH,
                 "train_stats": {k: v for k, v in stats.items() if k != "normbeat_template"},

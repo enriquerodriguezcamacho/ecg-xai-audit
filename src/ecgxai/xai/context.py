@@ -36,12 +36,15 @@ def build_context(ids, rows, model, stats: dict, rpeaks, seed: int):
 
 def train_stats() -> dict:
     """{noise_lead1_std_mv, normbeat_template (8, 65), normbeat_offset, train_ids_sha256, template_ids_sha256}."""
+    meta = load_meta()
+    train = make_splits(meta)["train"]
     if CACHE.is_file():
         with np.load(CACHE) as z:
             d = {k: z[k] for k in z.files}
-        return {**json.loads(str(d.pop("meta"))), "normbeat_template": d["normbeat_template"]}
-    meta = load_meta()
-    train = make_splits(meta)["train"]
+        info = json.loads(str(d.pop("meta")))
+        if info["train_ids_sha256"] != ids_sha256(train):
+            raise RuntimeError(f"{CACHE} was computed on other train ids; move it away and recompute")
+        return {**info, "normbeat_template": d["normbeat_template"]}
     sig = load_signals()
     rows = rows_of(meta, train)
     lead1_std = np.array([np.asarray(sig[r, LEADS.index("I")]).std() for r in rows])

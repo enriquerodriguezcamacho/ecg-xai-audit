@@ -3,6 +3,7 @@
 from captum.attr import LayerAttribution, LayerGradCam
 from torch import Tensor, nn
 
+from ecgxai.leads import GROUPS
 from ecgxai.xai.base import Explanation, XAIContext
 
 
@@ -16,4 +17,4 @@ def gradcam1d(model: nn.Module, x: Tensor, targets: Tensor, ctx: XAIContext | No
     model.eval()
     cam = LayerGradCam(model, _last_conv_block(model)).attribute(x, target=targets).detach()  # (N, 1, T')
     native = LayerAttribution.interpolate(cam, (x.shape[-1],), interpolate_mode="linear")
-    return Explanation("gradcam1d", "temporal", native, native.expand(-1, 7, -1).float().contiguous())
+    return Explanation("gradcam1d", "temporal", native, native.expand(-1, len(GROUPS), -1).float().contiguous())
