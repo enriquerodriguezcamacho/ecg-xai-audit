@@ -43,13 +43,37 @@ def zip_results() -> None:
     print(f"[cell] {ZIP} updated ({ZIP.stat().st_size / 1e6:.1f} MB; finished runs: {runs})", flush=True)
 
 
-def main() -> None:
-    tars = glob.glob(str(INPUT / "**" / "code.tar.gz"), recursive=True)
-    assert len(tars) == 1, f"attach exactly one code dataset (ecgxai-code-597f401); found {tars}"
+def stage_code() -> None:
+    """Put the code at CODE: extract code.tar.gz if exactly one exists, else (Kaggle auto-extracts archives) copy the
+    unique tree that contains scripts/kaggle/session.py; then check CODE_SHA against CFG["sha"]."""
     if CODE.exists():  # a re-run in the same session: rebuild code + cache links, keep /kaggle/working
         shutil.rmtree(CODE)
-    with tarfile.open(tars[0]) as t:
-        t.extractall(CODE.parent, filter="data")
+    tars = glob.glob(str(INPUT / "**" / "code.tar.gz"), recursive=True)
+    if len(tars) > 1:
+        raise SystemExit(f"attach exactly one code dataset (ecgxai-code-{CFG['sha']}); found {tars}")
+    if tars:
+        with tarfile.open(tars[0]) as t:
+            t.extractall(CODE.parent, filter="data")
+        if not CODE.is_dir():
+            raise SystemExit(f"{tars[0]} has no top-level code/ directory")
+    else:
+        roots = sorted(
+            {
+                Path(p).parents[2]
+                for p in glob.glob(str(INPUT / "**" / "scripts" / "kaggle" / "session.py"), recursive=True)
+            }
+        )
+        if len(roots) != 1:
+            raise SystemExit(f"expected exactly one code tree (scripts/kaggle/session.py) under {INPUT}; found {roots}")
+        shutil.copytree(roots[0], CODE)
+    sha = (CODE / "CODE_SHA").read_text().strip()
+    if not sha.startswith(CFG["sha"]):
+        raise SystemExit(f"CODE_SHA {sha} does not match the session sha {CFG['sha']}")
+    print(f"[cell] code {sha} staged at {CODE}", flush=True)
+
+
+def main() -> None:
+    stage_code()
     proc = subprocess.Popen(
         [sys.executable, str(CODE / "scripts" / "kaggle" / "session.py"), "--config", json.dumps(CFG)],
         cwd=CODE,

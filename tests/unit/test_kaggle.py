@@ -1,5 +1,6 @@
 """Kaggle GPU workflow (D-020) on toy inputs: device option, sha override, resumable queue, run import, packaging."""
 
+import io
 import json
 import subprocess
 import sys
@@ -169,39 +170,95 @@ def test_code_package_has_sha_and_lock(tmp_path) -> None:
     assert json.loads((out / "dataset-metadata.json").read_text())["id"] == f"someone/ecgxai-code-{sha}"
 
 
-def test_interactive_cell_zips_after_each_run_and_resumes(tmp_path, monkeypatch) -> None:
-    import importlib
-    import io
-    import zipfile
-
-    work, inp, code = tmp_path / "working", tmp_path / "input" / "ds", tmp_path / "x" / "code"
-    work.mkdir()
-    inp.mkdir(parents=True)
-    fake = (
+def _fake_code(work: Path, sha: str = "597f401") -> dict[str, bytes]:
+    """Files of a fake code tree whose session.py records the queue it sees and finishes two runs."""
+    session = (
         "import pathlib, sys\n"
         f"w = pathlib.Path({str(work)!r})\n"
         "for d in ('results/runs', 'logs'):\n"
         "    (w / d).mkdir(parents=True, exist_ok=True)\n"
+        "q = sys.argv[sys.argv.index('--config') + 1]\n"
+        "(w / 'seen_config.json').write_text(q)\n"
         "print('[session] env: {}', flush=True)\n"
         "for r in ('r4_s0_597f401', 'r1_s1_597f401'):\n"
         "    (w / 'results/runs' / r).mkdir(exist_ok=True)\n"
         "    (w / 'results/runs' / r / 'metrics_val.json').write_text('{}')\n"
         "    print(f'[queue] done  {r} (0.1 h)', flush=True)\n"
-    ).encode()
-    with tarfile.open(inp / "code.tar.gz", "w:gz") as t:
-        info = tarfile.TarInfo("code/scripts/kaggle/session.py")
-        info.size = len(fake)
-        t.addfile(info, io.BytesIO(fake))
-    monkeypatch.setenv("ECGXAI_KAGGLE_WORK", str(work))
-    monkeypatch.setenv("ECGXAI_KAGGLE_INPUT", str(tmp_path / "input"))
-    monkeypatch.setenv("ECGXAI_KAGGLE_CODE", str(code))
-    import interactive_cell
+    )
+    return {"scripts/kaggle/session.py": session.encode(), "CODE_SHA": f"{sha}\n".encode()}
 
-    cell = importlib.reload(interactive_cell)
+
+def _make_input(inp: Path, files: dict[str, bytes], layout: str) -> None:
+    if layout == "tar":
+        inp.mkdir(parents=True)
+        with tarfile.open(inp / "code.tar.gz", "w:gz") as t:
+            for name, data in files.items():
+                info = tarfile.TarInfo(f"code/{name}")
+                info.size = len(data)
+                t.addfile(info, io.BytesIO(data))
+    else:  # Kaggle auto-extraction: /kaggle/input/datasets/<user>/<slug>/code/code/...
+        root = inp / "datasets" / "someone" / "ecgxai-code-597f401" / "code" / "code"
+        for name, data in files.items():
+            (root / name).parent.mkdir(parents=True, exist_ok=True)
+            (root / name).write_bytes(data)
+
+
+@pytest.mark.parametrize("cell_name", ["interactive_cell", "interactive_cell_s2"])
+@pytest.mark.parametrize("layout", ["tar", "extracted"])
+def test_interactive_cells_stage_code_zip_and_resume(tmp_path, monkeypatch, cell_name, layout) -> None:
+    import importlib
+    import zipfile
+
+    work, inp, code = tmp_path / "working", tmp_path / "input", tmp_path / "x" / "code"
+    work.mkdir()
+    _make_input(inp, _fake_code(work), layout)
+    monkeypatch.setenv("ECGXAI_KAGGLE_WORK", str(work))
+    monkeypatch.setenv("ECGXAI_KAGGLE_INPUT", str(inp))
+    monkeypatch.setenv("ECGXAI_KAGGLE_CODE", str(code))
+    cell = importlib.reload(importlib.import_module(cell_name))
     cell.main()
-    with zipfile.ZipFile(work / "results_s1.zip") as z:
+    zip_path = work / ("results_s2.zip" if cell_name.endswith("s2") else "results_s1.zip")
+    with zipfile.ZipFile(zip_path) as z:
         names = set(z.namelist())
     assert {"results/runs/r4_s0_597f401/metrics_val.json", "results/runs/r1_s1_597f401/metrics_val.json"} <= names
-    assert not (work / "results_s1.zip.tmp").exists()
-    cell.main()  # re-run in the same session: code dir rebuilt, working dir kept
-    assert (code / "scripts" / "kaggle" / "session.py").is_file()
+    assert not zip_path.with_name(zip_path.name + ".tmp").exists()
+    cfg = json.loads((work / "seen_config.json").read_text())
+    if cell_name.endswith("s2"):  # queue written into the staged code tree after copying the code
+        q = (code / cfg["queue"]).read_text()
+        assert q == cell.QUEUE_TEXT and sum(1 for x in q.splitlines() if x and not x.startswith("#")) == 37
+    cell.main()  # re-run in the same session: code staged again, working dir kept
+    assert (code / "CODE_SHA").read_text().strip() == "597f401"
+
+
+def test_cell_refuses_two_code_trees_and_wrong_sha(tmp_path, monkeypatch) -> None:
+    import importlib
+
+    work, inp, code = tmp_path / "w", tmp_path / "in", tmp_path / "x" / "code"
+    work.mkdir()
+    _make_input(inp, _fake_code(work), "extracted")
+    _make_input(inp / "other", _fake_code(work), "extracted")
+    monkeypatch.setenv("ECGXAI_KAGGLE_WORK", str(work))
+    monkeypatch.setenv("ECGXAI_KAGGLE_INPUT", str(inp))
+    monkeypatch.setenv("ECGXAI_KAGGLE_CODE", str(code))
+    cell = importlib.reload(importlib.import_module("interactive_cell_s2"))
+    with pytest.raises(SystemExit, match="exactly one code tree"):
+        cell.stage_code()
+    inp2 = tmp_path / "in2"
+    _make_input(inp2, _fake_code(work, sha="f485b46"), "extracted")
+    monkeypatch.setattr(cell, "INPUT", inp2)
+    with pytest.raises(SystemExit, match="does not match"):
+        cell.stage_code()
+
+
+@pytest.mark.parametrize("layout", ["tar", "extracted"])
+def test_batch_launcher_handles_tar_and_extracted(tmp_path, layout) -> None:
+    work, inp, tmp = tmp_path / "working", tmp_path / "input", tmp_path / "tmp"
+    work.mkdir()
+    tmp.mkdir()
+    _make_input(inp, _fake_code(work), layout)
+    text = package.LAUNCHER.format(cfg=repr({"sha": "597f401", "queue": "q.txt"}))
+    text = text.replace("/kaggle/input", str(inp)).replace("/tmp/code", f"{tmp}/code").replace('"/tmp"', f'"{tmp}"')
+    (tmp_path / "launcher.py").write_text(text)
+    r = subprocess.run([sys.executable, str(tmp_path / "launcher.py")], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert (work / "results/runs/r1_s1_597f401/metrics_val.json").is_file()
