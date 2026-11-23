@@ -167,3 +167,41 @@ def test_code_package_has_sha_and_lock(tmp_path) -> None:
     assert {f"code/{f}" for f in tracked.stdout.split()} | {"code/requirements-lock.txt"} <= names
     assert not any(n.endswith((".env", "kaggle.json")) for n in names)
     assert json.loads((out / "dataset-metadata.json").read_text())["id"] == f"someone/ecgxai-code-{sha}"
+
+
+def test_interactive_cell_zips_after_each_run_and_resumes(tmp_path, monkeypatch) -> None:
+    import importlib
+    import io
+    import zipfile
+
+    work, inp, code = tmp_path / "working", tmp_path / "input" / "ds", tmp_path / "x" / "code"
+    work.mkdir()
+    inp.mkdir(parents=True)
+    fake = (
+        "import pathlib, sys\n"
+        f"w = pathlib.Path({str(work)!r})\n"
+        "for d in ('results/runs', 'logs'):\n"
+        "    (w / d).mkdir(parents=True, exist_ok=True)\n"
+        "print('[session] env: {}', flush=True)\n"
+        "for r in ('r4_s0_597f401', 'r1_s1_597f401'):\n"
+        "    (w / 'results/runs' / r).mkdir(exist_ok=True)\n"
+        "    (w / 'results/runs' / r / 'metrics_val.json').write_text('{}')\n"
+        "    print(f'[queue] done  {r} (0.1 h)', flush=True)\n"
+    ).encode()
+    with tarfile.open(inp / "code.tar.gz", "w:gz") as t:
+        info = tarfile.TarInfo("code/scripts/kaggle/session.py")
+        info.size = len(fake)
+        t.addfile(info, io.BytesIO(fake))
+    monkeypatch.setenv("ECGXAI_KAGGLE_WORK", str(work))
+    monkeypatch.setenv("ECGXAI_KAGGLE_INPUT", str(tmp_path / "input"))
+    monkeypatch.setenv("ECGXAI_KAGGLE_CODE", str(code))
+    import interactive_cell
+
+    cell = importlib.reload(interactive_cell)
+    cell.main()
+    with zipfile.ZipFile(work / "results_s1.zip") as z:
+        names = set(z.namelist())
+    assert {"results/runs/r4_s0_597f401/metrics_val.json", "results/runs/r1_s1_597f401/metrics_val.json"} <= names
+    assert not (work / "results_s1.zip.tmp").exists()
+    cell.main()  # re-run in the same session: code dir rebuilt, working dir kept
+    assert (code / "scripts" / "kaggle" / "session.py").is_file()
