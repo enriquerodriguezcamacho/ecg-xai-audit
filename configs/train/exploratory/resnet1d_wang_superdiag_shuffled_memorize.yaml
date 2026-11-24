@@ -1,0 +1,45 @@
+# R4b exploratory memorisation run (D-031; NOT pre-registered; P2.2 uses R4). Changes vs R4: full 10 s records
+# (crop_len 1000, no random crops), weight decay 0, 100 epochs (OneCycle sized to 100); still no early stopping, last
+# checkpoint, shuffled train labels.
+name: resnet1d_wang_superdiag_shuffled_memorize
+task: superdiag
+model:
+  arch: resnet1d_wang
+data:
+  crop_len: 1000
+  leads: all
+  augment: none
+  min_likelihood: 0.0
+  sample_weights: none
+  shuffle_labels: true
+  remove_segment: none
+optim:
+  name: adamw
+  lr: 0.001
+  weight_decay: 0.0
+  schedule: onecycle
+  pct_start: 0.3
+  epochs: 100
+  batch_size: 128
+train:
+  seed: 0
+  select_metric: val_a_macro_auroc
+  deterministic: true
+  num_workers: 2
+  early_stopping:
+    enabled: false
+    patience: 8
+    min_delta: 0.001
+    start_epoch: 12
+  checkpoint: last
+artifact:
+  enabled: false
+  rho: 0.0
+  q: 0.3
+  target: CD
+  amp_mv: 1.5
+  electrode: LL
+  offset_ms: 40
+preprocess:
+  bandpass: none
+output_root: results/runs

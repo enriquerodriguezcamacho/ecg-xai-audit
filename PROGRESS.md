@@ -59,7 +59,13 @@ Checks and anomalies (dev):
 - CPU vs GPU R1 s0: 0.9357 (8b0a2aa, CPU) vs 0.9354 (597f401, GPU) — cross-device check (D-020).
 - Glass-box (val_a): EBM 0.936 [0.928, 0.945], LR features 0.917; the CNN row of T1 can now be added (main_run set).
 
-### IG baseline (to be approved by the human; NOT fixed)
+### 2026-11-24 morning
+- D-030 (c785dd9): IG baseline selection rule fixed before any XAI result (P3.6 eligibility; P3.1 on {mean, interp};
+  P4.2 tie-break; empty case capped). Evidence per baseline comes from the M9 battery.
+- D-031: R4 diagnosis (no early stopping; random 2.5 s crops + 15 epochs + weight decay prevent memorisation; train
+  macro AUROC 0.555) and exploratory R4b config + queue prepared, NOT launched (~1-1.2 GPU-h on one T4).
+
+### IG baseline (superseded by D-030: the rule decides; the a-priori note below has no weight)
 Proposal: choose the default IG baseline on probe_val with R1 s0 GPU, by this rule (record it as a D-row before
 looking at the numbers): (1) eligible = passes P3.6 completeness (>= 95 % of samples with |delta| < 0.01 |f(x)-f(b)|);
 (2) among eligible, the highest mean P3.1 relative improvement (deletion and insertion, averaged over the informative

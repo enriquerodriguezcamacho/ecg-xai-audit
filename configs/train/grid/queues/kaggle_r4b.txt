@@ -1,0 +1,3 @@
+# Exploratory R4b (D-031): not launched; needs a code dataset of a commit that contains this config and the
+# config rule. Format: <config> <seed>
+configs/train/exploratory/resnet1d_wang_superdiag_shuffled_memorize.yaml 0

@@ -155,14 +155,31 @@ def _check(cfg: TrainConfig) -> None:
     )
     need(cfg.artifact.target in ("NORM", "MI", "STTC", "CD", "HYP"), "artifact.target must be a superclass")
     if cfg.data.shuffle_labels or cfg.train.checkpoint == "last":  # SPEC §6: R4 only
-        need(
-            cfg.data.shuffle_labels
-            and cfg.train.checkpoint == "last"
-            and not cfg.train.early_stopping.enabled
-            and cfg.optim.epochs == 15,
-            "checkpoint: last is for the label-randomisation run only (shuffle_labels, early stopping off, 15 epochs)",
-        )
+        if cfg.name == R4B_NAME:  # D-031: exploratory memorisation run, not pre-registered
+            need(
+                cfg.data.shuffle_labels
+                and cfg.train.checkpoint == "last"
+                and not cfg.train.early_stopping.enabled
+                and 15 <= cfg.optim.epochs <= 200
+                and cfg.optim.weight_decay == 0.0
+                and cfg.data.crop_len == 1000
+                and cfg.data.augment == "none",
+                f"{R4B_NAME}: shuffled labels, last checkpoint, no early stopping, 15-200 epochs, no weight decay, "
+                "full 10 s records, no augmentation",
+            )
+        else:
+            need(
+                cfg.data.shuffle_labels
+                and cfg.train.checkpoint == "last"
+                and not cfg.train.early_stopping.enabled
+                and cfg.optim.epochs == 15,
+                "checkpoint: last is for the label-randomisation run only (shuffle_labels, early stopping off, "
+                "15 epochs)",
+            )
     need(0 <= cfg.artifact.rho <= 1 and 0 <= cfg.artifact.q <= 1, "artifact.rho / q in [0, 1]")
+
+
+R4B_NAME = "resnet1d_wang_superdiag_shuffled_memorize"  # exploratory R4b (D-031)
 
 
 def validate_dict(raw: dict) -> TrainConfig:
