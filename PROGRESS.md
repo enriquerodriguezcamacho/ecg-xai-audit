@@ -104,6 +104,14 @@ Checks and anomalies (dev):
   [TBD-FINAL] / [CRITIC] markers and no development numbers; drafts docs/model_card.md and docs/data_card.md
   (dataset facts verified: 21 799 records, 18 869 patients).
 
+- Plan change (D-035): R4b, GPU `make xai` and the battery run on the ICAI DGX (human executes; docs/DGX_RUNBOOK.md,
+  scripts/dgx/). Kaggle R4b package superseded. CPU `make xai` keeps running in tmux `xai` as backup / reproducibility
+  check (tolerances fixed in D-035 before any GPU result). XAI / battery / global accept `--device cuda`; CUDA
+  equivalence tests in tests/unit/test_device.py run on the DGX in stage (a).
+- Pushed to the private repo (55 commits at 6ff8763, then each block).
+- Pending after the CPU make xai (~15:30-16:30), without competing with it: real-data checkpoint identity (now in DGX
+  stage a), D-033 pooled verdict in the P8.3 / P8.4 tables, P8.1 + KAR after the lead ranking, CPU vs GPU comparison.
+
 ### IG baseline (superseded by D-030: the rule decides; the a-priori note below has no weight)
 Proposal: choose the default IG baseline on probe_val with R1 s0 GPU, by this rule (record it as a D-row before
 looking at the numbers): (1) eligible = passes P3.6 completeness (>= 95 % of samples with |delta| < 0.01 |f(x)-f(b)|);
