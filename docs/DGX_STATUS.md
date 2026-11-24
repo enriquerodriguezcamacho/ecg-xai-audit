@@ -17,7 +17,8 @@ logged deviation allowed by D-035), `torch.cuda.is_available()` True.
 | Q0 ckpt2 | **ok** | 23:45 | 23:45 | seconds | — | uploaded by the human; 72 files, `sha256sum -c results/ckpt2_manifest.sha256` OK |
 | Q1 R1 s2-s4 maps + P5.2 seeds | **ok** (master 87cc72f) | 23:45 | 23:50 | 4.4 min (80 s per run + 12 s seed check) | 1.7 GiB | EXIT 0; logs/q1.log |
 | Q3 global + lead ranking | **ok** (worktree, branch 1f5de3d) | 23:50 | 23:54 | 3.3 min (+ bundle) | 1.6 GiB | EXIT 0; IG baseline lowpass (Q2); not run: {}; ~/XAI/wt-feat/logs/q3.log |
-| Q4 R5 XAI-subset runs | in progress (worktree, branch 1f5de3d) | 23:55 | | | | ~/XAI/wt-feat/logs/q4.log |
+| Q4 R5 XAI-subset runs | **ok** (worktree, branch 1f5de3d) | 23:55 | 00:03 | 8.5 min (k1 5.7 min, k6 2.7 min) | 5.2 GiB | EXIT 0; 2 runs trained, 2 not retrained (identical subsets); ~/XAI/wt-feat/logs/q4.log |
+| Q5 R9 reliance | in progress (worktree, branch 1f5de3d) | 00:04 | | | | ~/XAI/wt-feat/logs/q5.log |
 
 ## Fixes / incidents
 - 20:56 bootstrap try 1 failed (`ModuleNotFoundError: torch._compile`): while bootstrap.sh installed the cu130
@@ -91,6 +92,14 @@ logged deviation allowed by D-035), `torch.cuda.is_available()` True.
 - Q3 done: results/global/lead_ranking.json (new, R1 s0, rank_val n 500, IG lowpass, partial false): ranking
   II, I, V2, V1, V3, V5, V4, V6 (mean |contribution| 4.61, 3.42, 2.52, 2.02, 1.78, 1.75, 1.70, 1.28); profiles for
   R1 s0-s2, PFI / wave ablation / sensitivity for R1 s0.
+- Q4 done (make_r5_xai_configs from lead_ranking.json): k1 = {II} -> resnet1d_wang_superdiag_leads_xai_k1_s0_1f5de3d,
+  val_a macro AUROC 0.8654 [0.8505, 0.8802] (best epoch 26); k6 = top-6 of the ranking ->
+  resnet1d_wang_superdiag_leads_xai_k6_s0_1f5de3d, 0.9373 [0.9282, 0.9465] (best epoch 14). Not retrained (listed in
+  configs/train/grid/queues/r5_xai_identical.json): k2 {I, II} = leads_clin_k2, k3 {I, II, V2} = leads_clin_k3.
+  Configs are untracked in the worktree and shipped in results_dgx_extra.tar.gz.
+  Harmless warning: at the start of each Q4 run, 4 `CUDACachingAllocator ... OOM ... trying to allocate 17330864128
+  bytes` lines (caught; consistent with cuDNN probing a convolution algorithm with a 17 GB workspace and falling back);
+  training proceeds normally (no traceback, EXIT 0). Not seen in R4b / XAI / battery / global.
 - Worktree moved to the branch head 1f5de3d before Q3 (queue file unchanged; contains master up to 87cc72f).
 
 ## Blockers
