@@ -18,7 +18,8 @@ logged deviation allowed by D-035), `torch.cuda.is_available()` True.
 | Q1 R1 s2-s4 maps + P5.2 seeds | **ok** (master 87cc72f) | 23:45 | 23:50 | 4.4 min (80 s per run + 12 s seed check) | 1.7 GiB | EXIT 0; logs/q1.log |
 | Q3 global + lead ranking | **ok** (worktree, branch 1f5de3d) | 23:50 | 23:54 | 3.3 min (+ bundle) | 1.6 GiB | EXIT 0; IG baseline lowpass (Q2); not run: {}; ~/XAI/wt-feat/logs/q3.log |
 | Q4 R5 XAI-subset runs | **ok** (worktree, branch 1f5de3d) | 23:55 | 00:03 | 8.5 min (k1 5.7 min, k6 2.7 min) | 5.2 GiB | EXIT 0; 2 runs trained, 2 not retrained (identical subsets); ~/XAI/wt-feat/logs/q4.log |
-| Q5 R9 reliance | in progress (worktree, branch 1f5de3d) | 00:04 | | | | ~/XAI/wt-feat/logs/q5.log |
+| Q5 R9 reliance | **ok** (worktree, branch 1f5de3d) | 00:04 | 00:12 | 7.4 min (6 models) | 1.6 GiB | EXIT 0; results/reliance/<R9 run>/probe_val.parquet + summary.json (partial false); ~/XAI/wt-feat/logs/q5.log |
+| **Queue** | **all stages done** (Q0-Q5), queue file unchanged at 1f5de3d (00:12) | | | | | nothing running on the GPU |
 
 ## Fixes / incidents
 - 20:56 bootstrap try 1 failed (`ModuleNotFoundError: torch._compile`): while bootstrap.sh installed the cu130
@@ -100,6 +101,9 @@ logged deviation allowed by D-035), `torch.cuda.is_available()` True.
   Harmless warning: at the start of each Q4 run, 4 `CUDACachingAllocator ... OOM ... trying to allocate 17330864128
   bytes` lines (caught; consistent with cuDNN probing a convolution algorithm with a 17 GB workspace and falling back);
   training proceeds normally (no traceback, EXIT 0). Not seen in R4b / XAI / battery / global.
+- Q5 done: median |dlogit| with vs without the LL spike / CD AUROC change, per R9 run: rho 0: 0.169 / -0.0009 (s0),
+  0.153 / -0.0017 (s1); rho 0.5: 1.947 / +0.0176, 2.256 / +0.0249; rho 0.9: 5.734 / +0.0793, 8.008 / +0.0915. The
+  pooled P7 verdict is left to the laptop session (rule for combining the two seeds per rho still open, per queue).
 - Worktree moved to the branch head 1f5de3d before Q3 (queue file unchanged; contains master up to 87cc72f).
 
 ## Blockers
