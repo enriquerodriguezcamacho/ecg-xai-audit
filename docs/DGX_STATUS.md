@@ -16,7 +16,8 @@ logged deviation allowed by D-035), `torch.cuda.is_available()` True.
 | Q2 IG-baseline selection | **ok** (worktree, branch 01461dd) | 22:52 | 22:52 | 2 s | — | see Queue below |
 | Q0 ckpt2 | **ok** | 23:45 | 23:45 | seconds | — | uploaded by the human; 72 files, `sha256sum -c results/ckpt2_manifest.sha256` OK |
 | Q1 R1 s2-s4 maps + P5.2 seeds | **ok** (master 87cc72f) | 23:45 | 23:50 | 4.4 min (80 s per run + 12 s seed check) | 1.7 GiB | EXIT 0; logs/q1.log |
-| Q3 global + lead ranking | in progress (worktree, branch 1f5de3d) | 23:52 | | | | IG baseline lowpass (Q2); ~/XAI/wt-feat/logs/q3.log |
+| Q3 global + lead ranking | **ok** (worktree, branch 1f5de3d) | 23:50 | 23:54 | 3.3 min (+ bundle) | 1.6 GiB | EXIT 0; IG baseline lowpass (Q2); not run: {}; ~/XAI/wt-feat/logs/q3.log |
+| Q4 R5 XAI-subset runs | in progress (worktree, branch 1f5de3d) | 23:55 | | | | ~/XAI/wt-feat/logs/q4.log |
 
 ## Fixes / incidents
 - 20:56 bootstrap try 1 failed (`ModuleNotFoundError: torch._compile`): while bootstrap.sh installed the cu130
@@ -87,6 +88,9 @@ logged deviation allowed by D-035), `torch.cuda.is_available()` True.
   mean-only: 7.278 / 6.964 / 5.042, same winner. Output results/xai_eval/<R1 s0>/probe_val/ig_baseline_selection.json.
 - Q1 done: P5.2 (seed stability over R1 s0-s4) — stable: saliency, smoothgrad, occlusion, ig_lowpass, random,
   input, edge; not stable: ixg, ig_zero, ig_normbeat, gradcam1d (results/xai_eval_seeds/<R1 s0>/probe_val/verdicts.json).
+- Q3 done: results/global/lead_ranking.json (new, R1 s0, rank_val n 500, IG lowpass, partial false): ranking
+  II, I, V2, V1, V3, V5, V4, V6 (mean |contribution| 4.61, 3.42, 2.52, 2.02, 1.78, 1.75, 1.70, 1.28); profiles for
+  R1 s0-s2, PFI / wave ablation / sensitivity for R1 s0.
 - Worktree moved to the branch head 1f5de3d before Q3 (queue file unchanged; contains master up to 87cc72f).
 
 ## Blockers
