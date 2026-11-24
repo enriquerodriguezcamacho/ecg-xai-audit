@@ -51,6 +51,18 @@ logged deviation allowed by D-035), `torch.cuda.is_available()` True.
   output size 1 the pooling windows do not overlap, so the scatter cannot collide; measured on the real R1 s0 and
   R3 s0 checkpoints: saliency, ixg, ig_zero, smoothgrad, gradcam1d, occlusion bit-identical across two GPU calls.
   test_device.py 38 passed; `make test` exit 0 (290 passed).
+- Clarification on the cut-and-resume check (try 3 failed, try 5 passed), asked by the human at 22:05: what changed
+  is **determinism, not a tolerance**. Fixes 4 and 5 (c154379, 09a2650) only touch `resolve_device("cuda")` in
+  src/ecgxai/utils.py: `CUBLAS_WORKSPACE_CONFIG=:4096:8`, `torch.use_deterministic_algorithms(True, warn_only=True)`,
+  `cudnn.deterministic = True`, `cudnn.benchmark = False` (plus TF32 off, fix 2). scripts/dgx/compare_battery.py is
+  unchanged since f915f36 (no commit touches it): it still requires identity through `pd.testing.assert_frame_equal`
+  with its defaults (rtol 1e-5, atol 1e-8, NaN equal) and identical verdicts; no tolerance was added or relaxed,
+  and the D-035 CPU-vs-GPU tolerances are untouched. Reason: try 3 differed by up to 5.5e-7 (spearman_signed in
+  label / mprt) because CUDA backward passes were not bit-reproducible without the SPEC §6 flags; with the flags the
+  maps are bit-identical run to run (measured on the toy model and on the real R1 s0 / R3 s0 checkpoints), and try 5
+  gave 0 differences. Caveat: `warn_only=True` lets the one op without a flagged-deterministic CUDA backward
+  (AdaptiveMaxPool1d, output size 1) run with its standard kernel; it is deterministic in practice here (no
+  overlapping windows), which the bit-identity measurements and the try-5 check confirm.
 - Pre-existing, not touched: `make lint` fails at f915f36 on tests/unit/test_electrode_noise.py (I001 import order);
   the changed files pass ruff check / format.
 
