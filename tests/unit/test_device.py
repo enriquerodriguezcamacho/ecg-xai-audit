@@ -13,7 +13,7 @@ from ecgxai.utils import resolve_device, runtime_info
 from ecgxai.xai.base import XAIContext
 from ecgxai.xai.registry import EXPLAINERS
 from ecgxai.xai_eval.faithfulness import deletion_curve, random_floor
-from ecgxai.xai_eval.randomization import _reinit, cascading_mprt
+from ecgxai.xai_eval.randomization import _reinit, cascading_mprt, random_logit
 
 T = 200
 CUDA = torch.cuda.is_available()
@@ -96,3 +96,13 @@ def test_cuda_metrics_match_cpu() -> None:
             np.testing.assert_allclose(curves, ref[0], atol=1e-4, equal_nan=True)
             np.testing.assert_allclose(floor, ref[1], atol=1e-4, equal_nan=True)
             np.testing.assert_allclose(mprt["spearman_abs"].to_numpy(), ref[2], atol=1e-3)
+
+
+@pytest.mark.skipif(not CUDA, reason="CUDA tests run on the DGX")
+def test_cuda_random_logit_matches_cpu() -> None:
+    from ecgxai.xai.gradients import saliency
+
+    t, y = torch.tensor([0, 1, 2]), np.array([[1, 0, 0], [0, 1, 0], [0, 0, 1]])
+    cpu = random_logit(_model(), saliency, _x(), t, y, ctx=_ctx(), seed=0)
+    gpu = random_logit(_model("cuda"), saliency, _x(device="cuda"), t.cuda(), y, ctx=_ctx(), seed=0)
+    np.testing.assert_allclose(gpu, cpu, atol=1e-3)

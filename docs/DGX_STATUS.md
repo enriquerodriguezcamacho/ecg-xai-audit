@@ -8,7 +8,7 @@ logged deviation allowed by D-035), `torch.cuda.is_available()` True.
 | Stage | Status | Start | End | Wall time | Peak GPU mem | Notes |
 |---|---|---|---|---|---|---|
 | bootstrap | ok | 20:56 | 21:22 | 26 min (try 2: 25 min, mostly PTB-XL download + cache) | — | try 1 failed (Fixes 1); cache matches the manifest |
-| a smoke | failed 21:22, fix applied, relaunched | 21:22 | | | | CUDA equivalence tests failed (Fixes 2) |
+| a smoke | failed twice (Fixes 2, 3), fixed, relaunched | 21:22 | | | | try 2: CUDA tests 26 passed, 5-pair XAI ok on 4 models, battery crashed in random_logit |
 | b r4b | pending | | | | | |
 | c xai | pending | | | | | |
 | d battery | pending | | | | | |
@@ -27,8 +27,13 @@ logged deviation allowed by D-035), `torch.cuda.is_available()` True.
   Fix (numerical, not methodological: restores the plain fp32 the models were trained in on T4 and that the CPU
   uses; D-035 tolerances unchanged): `ecgxai.utils.disable_tf32()` (cudnn + matmul TF32 off) on import of
   ecgxai.utils and in `seed_everything` / `resolve_device`; test `test_tf32_is_off_after_import_and_resolve`.
-  test_device.py 26 passed on cuda; `make test` exit 0 (278 passed). Commit: see below. Suggest a D-row in the
+  test_device.py 26 passed on cuda; `make test` exit 0 (278 passed). Commit b63eca1. Suggest a D-row in the
   main session (TF32 off for every CUDA run, including R4b training).
+- 21:30 stage a try 2: CUDA tests 26 passed; 5-pair `make xai` ok on R1 s0, R1 s1, R3 s0, R2 s0; battery crashed:
+  `random_logit` did `np.asarray(targets)` on a CUDA tensor (TypeError: can't convert cuda:0 device type tensor to
+  numpy). Fix (device plumbing only): targets moved to CPU before numpy; new CUDA test
+  `test_cuda_random_logit_matches_cpu`. test_device.py 27 passed on cuda; `make test` exit 0 (279 passed).
+  Commit: see the git log (`M7-M12: DGX: random_logit ...`).
 - Pre-existing, not touched: `make lint` fails at f915f36 on tests/unit/test_electrode_noise.py (I001 import order);
   the changed files pass ruff check / format.
 
