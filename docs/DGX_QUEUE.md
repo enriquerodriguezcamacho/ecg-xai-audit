@@ -27,3 +27,46 @@ tar -czf results_q1.tar.gz results/xai/resnet1d_wang_superdiag_s{2,3,4}_597f401 
 Input: results/runs/resnet1d_wang_superdiag_s{2,3,4}_597f401 (ckpt2), the frozen probe sets. Output:
 results/xai/<run>/<method>/probe_val.npz (x3 runs x 11 methods), results/xai_eval_seeds/.../seed.parquet + verdicts.json.
 Estimate: the same as stage (c) of run_all.sh for one resnet run (R1 s0), times 3; the seed check is cheap (store only).
+
+## Q2. IG-baseline selection by the pre-declared rule (D-030 + D-032) — needs: run_all stage (d); code: branch
+```bash
+git fetch origin feat/m10-m12-analysis && git checkout --detach origin/feat/m10-m12-analysis
+.venv/bin/python scripts/select_ig_baseline.py      # -> results/xai_eval/<R1 s0>/probe_val/ig_baseline_selection.json
+```
+Output: winner (ig_zero | ig_lowpass | ig_normbeat), whether it passes P3.6, the mean-only robustness check.
+Seconds. Post the printed JSON line in docs/DGX_STATUS.md.
+
+## Q3. Global explanations + lead ranking (M8) — needs: Q1 (R1 s2 maps), Q2; code: branch
+```bash
+IGB=$(.venv/bin/python -c "import json,glob; print(json.load(open(glob.glob('results/xai_eval/*/probe_val/ig_baseline_selection.json')[0]))['main']['winner'][3:])")
+.venv/bin/python scripts/run_global.py --runs resnet1d_wang_superdiag_s0_597f401,resnet1d_wang_superdiag_s1_597f401,resnet1d_wang_superdiag_s2_597f401 \
+  --ig-baseline "$IGB" --only profiles,pfi,ablation,sensitivity,ranking --device cuda
+bash scripts/dgx/bundle_extra.sh
+```
+Output: results/global/<run>/{cohort_profile.npz, pfi.csv, wave_ablation.csv, group_wave_ablation.csv,
+sensitivity_profile.csv}, results/global/lead_ranking.json (written once), status.json. The glass-box agreement part
+runs on the laptop (glass-box models live there). Estimate: IG in independent-lead space on 500 rank_val records x 5
+classes dominates — about 2-4x stage (c)'s IG time for one run; PFI / ablations are forward passes (minutes).
+
+## Q4. R5 XAI-subset ROAR runs (P8.1) — needs: Q3 (lead_ranking.json); code: branch
+```bash
+.venv/bin/python scripts/make_r5_xai_configs.py     # configs (untracked) + configs/train/grid/queues/r5_xai.txt
+grep -v '^#' configs/train/grid/queues/r5_xai.txt | while read cfg seed; do
+  .venv/bin/python scripts/train.py --config "$cfg" --seed "$seed" --device cuda; done
+bash scripts/dgx/bundle_extra.sh
+```
+Up to 4 runs (k = 1, 2, 3, 6; a subset identical to a clinical / random one is not retrained and is listed in
+configs/train/grid/queues/r5_xai_identical.json). Estimate: ~4-8 min per run (R5 runs took 4-5 min on a T4).
+Note: these runs carry the branch sha, not 597f401; they are compared with the 597f401 R5 runs on the same val_a.
+
+## Q5. Salience vs reliance on the six R9 models (P7) — needs: ckpt2; code: branch
+```bash
+.venv/bin/python scripts/run_reliance.py --sha 597f401 --methods course --device cuda
+bash scripts/dgx/bundle_extra.sh
+```
+Output: results/reliance/<R9 run>/probe_val.parquet (resumes per run), results/reliance/summary.json (per rho x seed;
+the pooled P7 verdict stays "undecided rule" until the human fixes how the two seeds per rho combine). Estimate: 8
+course methods on 125 records for 6 models, about 6x stage (c) for one run minus Grad-CAM-free savings (1-3 h).
+
+## Download
+`results_dgx_extra.tar.gz` (repo root), rebuilt by bundle_extra.sh after Q3-Q5; Q1 has its own results_q1.tar.gz.
