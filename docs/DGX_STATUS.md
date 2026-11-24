@@ -9,8 +9,8 @@ logged deviation allowed by D-035), `torch.cuda.is_available()` True.
 |---|---|---|---|---|---|---|
 | bootstrap | ok | 20:56 | 21:22 | 26 min (try 2: 25 min, mostly PTB-XL download + cache) | — | try 1 failed (Fixes 1); cache matches the manifest |
 | a smoke | **ok** (try 5, code 09a2650) | 21:42 | 21:47 | 6 min (CUDA tests 2 min, 5-pair XAI x4 models, battery plain + cut/resume) | not measured (sampler broken until 21:48) | CUDA tests 38 passed; compare_battery: 12 tables, 0 differences |
-| b r4b | in progress | 21:48 | | | | ~22 s/epoch, 100 epochs -> ~37 min expected |
-| c xai | pending | | | | | |
+| b r4b | **ok** | 21:48 | 22:24 | 36 min (22 s/epoch x 100) | 2.2 GiB (nvidia-smi, 10 s samples) | run resnet1d_wang_superdiag_shuffled_memorize_s0_09a2650; last ckpt epoch 100; train loss 0.58 -> 0.11 (memorises; R4 stayed at 0.54); val_a macro AUROC 0.466 [0.441, 0.492] (exploratory, D-031) |
+| c xai | in progress | 22:24 | | | | |
 | d battery | pending | | | | | |
 
 ## Fixes / incidents
@@ -72,4 +72,4 @@ None.
 ## Result bundles
 | Bundle | Path | Size |
 |---|---|---|
-| after stage a | ~/XAI/ecg-xai-audit/results_dgx.tar.gz (cumulative, rebuilt after each stage) | 8.1 MB (21:47) |
+| after stage a | ~/XAI/ecg-xai-audit/results_dgx.tar.gz (cumulative, rebuilt after each stage) | 8.1 MB (21:47); 10 MB after stage b (22:24) |
