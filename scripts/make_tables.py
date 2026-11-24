@@ -2,6 +2,8 @@
 
 uv run python scripts/make_tables.py --table T1 --runs <run_id>,<run_id>,... [--roles R1:s0=<run_id>,...]
 uv run python scripts/make_tables.py --table T2 [--run <main run>]          (reads results/xai_eval/<run>/probe_val)
+uv run python scripts/make_tables.py --table T3|T4|T5|T6                     (compact view of the development
+                                                                             intervention tables, results/interventions)
 uv run python scripts/make_tables.py --all                                  (T1 from the GPU runs listed in
                                                                              results/t1_runs.txt, T2 for main_run)
 """
@@ -56,10 +58,106 @@ def make_t2(run: str) -> None:
     )
 
 
+# compact report views of the intervention tables (scripts/run_dev_intervention_tables.py, run_intervention.py)
+INTERVENTION_TABLES = {
+    "T3": (
+        ["lead_reduction_roar"],
+        [
+            "k",
+            "selection",
+            "leads",
+            "seeds",
+            "macro_auroc",
+            "ci_low",
+            "ci_high",
+            "pct_of_12lead",
+            "delta_vs_random",
+            "delta_ci_low",
+            "delta_ci_high",
+            "P8.2_equivalent",
+        ],
+        "T3 (development, val_a): lead reduction (ROAR retraining)",
+    ),
+    "T4": (
+        ["fairness_reweight"],
+        [
+            "model",
+            "mitigation",
+            "macro_auroc",
+            "auroc_F",
+            "auroc_M",
+            "auroc_ge80",
+            "auroc_lt60",
+            "max_tpr_gap_FM",
+            "max_eod",
+            "tpr_gap_rel_drop",
+            "P8.3_success_this_seed",
+            "mean_rel_tpr_gap_drop",
+            "drop_ci_low",
+            "drop_ci_high",
+            "P8.3_success_pooled_D033",
+        ],
+        "T4 (development, val_a): fairness before / after reweighting (D-033 pooled row last)",
+    ),
+    "T5": (
+        ["noise_aug", "bandpass"],
+        [
+            "model",
+            "subset",
+            "n",
+            "macro_auroc",
+            "ci_low",
+            "ci_high",
+            "noisy_delta",
+            "clean_auroc_drop",
+            "P8.4_success_this_seed",
+            "mean_noisy_gain",
+            "gain_ci_low",
+            "gain_ci_high",
+            "P8.4_success_pooled_D033",
+        ],
+        "T5 (development, val_a): noise robustness (R7 augmentation, R8 band-pass) before / after",
+    ),
+    "T6": (
+        ["conformal"],
+        [
+            "model",
+            "split",
+            "ece_before",
+            "ece_after",
+            "classes_ece_improved",
+            "brier",
+            "target_recall",
+            "empirical_recall",
+            "mean_set_size",
+            "set_size_F",
+            "set_size_M",
+        ],
+        "T6 (development): calibration and conformal risk control (CRC calibrated on the conformal half of fold 9, evaluated on val_a)",
+    ),
+}
+
+
+def make_intervention_table(name: str) -> None:
+    dirs, cols, title = INTERVENTION_TABLES[name]
+    frames = []
+    for d in dirs:
+        f = RES / "interventions" / d / "table_val_dev.csv"
+        if not f.is_file():
+            raise SystemExit(f"{f} missing: run the {d} intervention first")
+        df = pd.read_csv(f)
+        if len(dirs) > 1:
+            df.insert(0, "intervention", d)
+        frames.append(df)
+    df = pd.concat(frames, ignore_index=True)
+    keep = (["intervention"] if len(dirs) > 1 else []) + [c for c in cols if c in df.columns]
+    _write(df[keep], f"{name}_dev", title)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     g = ap.add_mutually_exclusive_group(required=True)
-    g.add_argument("--table", choices=("T1", "T2"))
+    g.add_argument("--table", choices=("T1", "T2", *INTERVENTION_TABLES))
     g.add_argument("--all", action="store_true")
     ap.add_argument("--runs", type=lambda s: [x for x in s.split(",") if x])
     ap.add_argument("--roles", type=lambda s: dict(kv.split("=", 1)[::-1] for kv in s.split(",") if kv), default={})
@@ -76,6 +174,9 @@ def main() -> None:
         if not run:
             raise SystemExit("T2 needs --run or results/main_run.txt")
         make_t2(run)
+    for name in INTERVENTION_TABLES:
+        if a.table == name or (a.all and (RES / "interventions" / INTERVENTION_TABLES[name][0][0]).is_dir()):
+            make_intervention_table(name)
 
 
 if __name__ == "__main__":

@@ -147,8 +147,14 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("tars", nargs="+", type=Path)
     ap.add_argument("--skip-figures", action="store_true")
+    ap.add_argument(
+        "--results", type=Path, default=None, help="results root to import into (default results/; dry runs use a copy)"
+    )
     ap.add_argument("--code-sha", default=DGX_CODE_SHA, help="code sha the DGX outputs must match (D-037)")
     a = ap.parse_args()
+    global RES
+    if a.results is not None:
+        RES = a.results.resolve()
     inbox = RES / "dgx_inbox" / time.strftime("%Y%m%d_%H%M%S")
     inbox.mkdir(parents=True)
     for t in a.tars:

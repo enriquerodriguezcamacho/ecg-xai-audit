@@ -64,8 +64,8 @@ Note: these runs carry the branch sha, not 597f401; they are compared with the 5
 .venv/bin/python scripts/run_reliance.py --sha 597f401 --methods course --device cuda
 bash scripts/dgx/bundle_extra.sh
 ```
-Output: results/reliance/<R9 run>/probe_val.parquet (resumes per run), results/reliance/summary.json (per rho x seed;
-the pooled P7 verdict stays "undecided rule" until the human fixes how the two seeds per rho combine). Estimate: 8
+Output: results/reliance/<R9 run>/probe_val.parquet (resumes per run), results/reliance/summary.json (per rho x seed,
+per-seed P7 verdicts and the D-036 conjunctive pooled verdict; use the branch code at or after the D-036 commit). Estimate: 8
 course methods on 125 records for 6 models, about 6x stage (c) for one run minus Grad-CAM-free savings (1-3 h).
 
 ## Download
