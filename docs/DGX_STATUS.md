@@ -8,7 +8,7 @@ logged deviation allowed by D-035), `torch.cuda.is_available()` True.
 | Stage | Status | Start | End | Wall time | Peak GPU mem | Notes |
 |---|---|---|---|---|---|---|
 | bootstrap | ok | 20:56 | 21:22 | 26 min (try 2: 25 min, mostly PTB-XL download + cache) | — | try 1 failed (Fixes 1); cache matches the manifest |
-| a smoke | failed 3 times (Fixes 2-4), fixed, relaunched 21:40 | 21:22 | | | | try 3: battery ran, cut-and-resume identity failed (GPU nondeterminism) |
+| a smoke | failed 4 times (Fixes 2-5), fixed, relaunched 21:45 | 21:22 | | | | try 3: battery ran, cut-and-resume identity failed (GPU nondeterminism) |
 | b r4b | pending | | | | | |
 | c xai | pending | | | | | |
 | d battery | pending | | | | | |
@@ -45,6 +45,12 @@ logged deviation allowed by D-035), `torch.cuda.is_available()` True.
   run_xai_eval, run_global). New CUDA test `test_cuda_explainers_are_bit_reproducible` (11 methods).
   test_device.py 38 passed on cuda; `make test` exit 0 (290 passed). The try-3 smoke outputs were moved (not
   deleted) to results/_smoke_dgx_try3_nondeterministic/ so the smoke recomputes from scratch.
+- 21:40 stage a try 4: CUDA tests 38 passed; real-model `make xai` crashed at once: `adaptive_max_pool2d_backward_cuda
+  does not have a deterministic implementation` (resnet1d_wang / xresnet1d50 concat pooling; the toy model of the
+  test did not hit it). Fix: `use_deterministic_algorithms(True, warn_only=True)` in resolve_device("cuda"). With
+  output size 1 the pooling windows do not overlap, so the scatter cannot collide; measured on the real R1 s0 and
+  R3 s0 checkpoints: saliency, ixg, ig_zero, smoothgrad, gradcam1d, occlusion bit-identical across two GPU calls.
+  test_device.py 38 passed; `make test` exit 0 (290 passed).
 - Pre-existing, not touched: `make lint` fails at f915f36 on tests/unit/test_electrode_noise.py (I001 import order);
   the changed files pass ruff check / format.
 

@@ -61,7 +61,10 @@ def resolve_device(device: str) -> torch.device:
         # without them CUDA backward passes are not bit-reproducible run to run (~1e-10 on the maps), which breaks
         # the D-035 cut-and-resume identity check. Must run before cuBLAS is initialised (before any model.to).
         os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
-        torch.use_deterministic_algorithms(True)
+        # warn_only: AdaptiveMaxPool1d (concat pooling, output size 1) has no flagged-deterministic CUDA backward;
+        # with output size 1 the windows do not overlap, so its scatter never collides (bit-identical maps measured
+        # on resnet1d_wang and xresnet1d50 checkpoints, DGX 2026-11-24).
+        torch.use_deterministic_algorithms(True, warn_only=True)
         torch.backends.cudnn.benchmark = False
         torch.backends.cudnn.deterministic = True
     return torch.device(device)
