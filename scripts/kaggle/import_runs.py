@@ -10,6 +10,7 @@ results/kaggle/<session>/. Exit code 1 if any run failed validation or clashed.
 """
 
 import argparse
+import hashlib
 import shutil
 import sys
 from pathlib import Path
@@ -29,7 +30,7 @@ def find_runs(inbox: Path) -> list[Path]:
 
 def import_runs(inbox: Path, sha: str, dest: Path, session_dir: Path) -> tuple[list[str], list[str]]:
     """(imported run_ids, problems)."""
-    imported, problems = [], []
+    imported, problems, already = [], [], []
     session_dir.mkdir(parents=True, exist_ok=True)
     for name in SESSION_FILES:
         for f in inbox.rglob(name):
@@ -40,12 +41,25 @@ def import_runs(inbox: Path, sha: str, dest: Path, session_dir: Path) -> tuple[l
             continue
         target = dest / d.name
         if target.exists():
-            problems.append(f"{d.name}: exists in {dest}, not overwritten")
+            if _same_tree(d, target):
+                already.append(d.name)  # imported earlier from a previous (cumulative) zip, byte-identical
+            else:
+                problems.append(f"{d.name}: exists in {dest} with different content, not overwritten")
             continue
         dest.mkdir(parents=True, exist_ok=True)
         shutil.move(str(d), str(target))
         imported.append(d.name)
+    import_runs.already = already  # reported by main(); kept out of the return value for compatibility
     return imported, problems
+
+
+def _same_tree(a: Path, b: Path) -> bool:
+    """True when both run directories hold the same relative file names with identical bytes."""
+    fa = sorted(p.relative_to(a) for p in a.rglob("*") if p.is_file())
+    fb = sorted(p.relative_to(b) for p in b.rglob("*") if p.is_file())
+    return fa == fb and all(
+        hashlib.sha256((a / f).read_bytes()).digest() == hashlib.sha256((b / f).read_bytes()).digest() for f in fa
+    )
 
 
 def main() -> None:
@@ -59,9 +73,14 @@ def main() -> None:
     )
     for r in imported:
         print(f"[import] {r}")
+    for r in getattr(import_runs, "already", []):
+        print(f"[import] {r} already imported (identical), skipped")
     for p in problems:
         print(f"[import] PROBLEM {p}")
-    print(f"[import] {len(imported)} imported, {len(problems)} problems")
+    print(
+        f"[import] {len(imported)} imported, {len(getattr(import_runs, 'already', []))} already imported "
+        f"(identical), {len(problems)} problems"
+    )
     sys.exit(1 if problems else 0)
 
 

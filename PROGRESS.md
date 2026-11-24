@@ -1,13 +1,112 @@
 # PROGRESS
 
 ## Current state
-- Active milestone: M6 (local queue stopped, grid moving to Kaggle, D-020); M7-M9 code committed, runs on probes not started (memory rule). M2: probe_ids.json
-  written 2026-11-23 11:39 (D-016 LAFB code, D-017 = D-012 confirmed); M2 verification pending the heavy parts.
-- Last verified command + result: M1 verification (`make data && make checks && ... pytest ...`) -> exit 0, 20 passed;
-  `make lint && make test` -> 28 passed (2026-11-23)
+- Active milestone: M6 done on GPU (39 runs imported and validated, see HANDOFF); next: M7-M9 XAI runs (code
+  committed and toy-tested). M0-M5 closed; M2 closed 2026-11-23 13:40.
+- Last verified command + result: 2026-11-24 `make lint && make test` (exit code checked) -> see the last commit;
+  `check_runs --pattern _597f401 --expect-sha 597f401 --expect-device cuda` -> exit 0, 39 OK; reeval_runs -> exit 0.
 - Gates: G1 [x] G2 [x] G3 [ ] G4 [ ] G5 [ ]
 - Tier status: Tier 0 [ ] Tier 1 [ ] Tier 2 [ ] Tier 3 [ ]
 - INTV_ARCH: resnet1d_wang (fixed by D-007/D-008; main model R1)
+
+## HANDOFF 2026-11-24 (night) — read this first
+**Nothing is running** (no local training / XAI jobs; Kaggle sessions 1 and 2 finished). No push.
+
+### GPU grid: imported and validated
+- Kaggle session 1 (plan C, interactive) + session 2 (same interactive session, D-029) -> 39 GPU runs, code sha
+  597f401, torch 2.11.0+cu130 on 2x T4 (D-028). Zip: results/kaggle_inbox/results_s2.zip (git-ignored; sha256
+  5dea60a1...4e51, `unzip -t` OK); extracted to results/kaggle_inbox/s2/ (queue_status of the last cell run: 11 done,
+  26 skipped, 0 failed). 39 run folders, all with metrics_val.json.
+- `scripts/kaggle/import_runs.py --inbox results/kaggle_inbox/s2 --sha 597f401` -> 37 imported, 2 already imported and
+  byte-identical (R4 s0, R1 s1 from session 1), 0 problems (logs/import_s2.log). CPU runs (8b0a2aa) untouched.
+- `scripts/check_runs.py --pattern _597f401 --expect-sha 597f401 --expect-device cuda` -> exit 0, 39 OK
+  (logs/check_runs_597f401.log).
+- `scripts/kaggle/reeval_runs.py` on all 39 (checkpoints loaded with torch 2.15.0+cpu, val_a re-evaluated with the
+  original record transforms) -> exit 0, 39 OK; max |macro AUROC diff| 9.6e-7, max |logit diff| 1.7e-5
+  (logs/reeval_597f401.log, results/kaggle/reeval.csv).
+- results/main_run.txt -> resnet1d_wang_superdiag_s0_597f401 (R1 s0 GPU, D-020).
+
+### val_a macro AUROC (development numbers only; patient-bootstrap 95 % CI; n = 1 076)
+| Grid | Run (sha 597f401) | macro AUROC [CI] | best / run epochs |
+|---|---|---|---|
+| R1 s0 | resnet1d_wang_superdiag_s0 | 0.9354 [0.9259, 0.9444] | 19 / 27 |
+| R1 s1 | resnet1d_wang_superdiag_s1 | 0.9350 [0.9253, 0.9440] | 17 / 25 |
+| R1 s2 | resnet1d_wang_superdiag_s2 | 0.9366 [0.9270, 0.9458] | 19 / 27 |
+| R1 s3 | resnet1d_wang_superdiag_s3 | 0.9359 [0.9266, 0.9450] | 24 / 28 |
+| R1 s4 | resnet1d_wang_superdiag_s4 | 0.9368 [0.9277, 0.9453] | 17 / 22 |
+| R2 s0 / s1 / s2 | resnet1d_wang_subdiag (23 subclasses) | 0.9316 / 0.9329 / 0.9257 | 22, 23, 21 |
+| R3 s0 / s1 / s2 | xresnet1d50_superdiag | 0.9387 / 0.9356 / 0.9371 | 27, 24, 20 |
+| R4 | resnet1d_wang_superdiag_shuffled_s0 | 0.5413 [0.5172, 0.5666]; train (shuffled) 0.5547 | 15 / 15 (last) |
+| R5 clinical k1 / k2 / k3 | leads_clin_k1..k3 | 0.8483 / 0.9025 / 0.9184 | |
+| R5 random k1 / k2 / k3 / k6 (2 each) | leads_rand_* | 0.8864, 0.8598 / 0.8981, 0.8995 / 0.9080, 0.9123 / 0.9310, 0.9369 | |
+| R5 k8 | leads_k8 | 0.9335 | 14 / 19 |
+| R6 s0 / s1 / s2 | reweight | 0.9330 / 0.9336 / 0.9329 | |
+| R7 s0 / s1 / s2 | noiseaug | 0.9374 / 0.9377 / 0.9369 | |
+| R8 s0 / s1 / s2 | bandpass (level 2) | 0.9378 / 0.9365 / 0.9363 | |
+| R9 rho 0 s0 / s1 | artifact_rho0.0 | 0.9353 / 0.9336 | |
+| R9 rho 0.5 s0 / s1 | artifact_rho0.5 | 0.9371 / 0.9386 | |
+| R9 rho 0.9 s0 / s1 | artifact_rho0.9 | 0.9442 / 0.9489 | |
+
+Checks and anomalies (dev):
+- P1.2 (R1 s0-2 mean >= 0.91): 0.9357 -> pass on val_a. P1.3: every |single pass - windowed| <= 0.004.
+- P1.4: R4 val_a 0.541 in [0.45, 0.55] -> pass. **Anomaly to discuss**: R4 barely fits its shuffled train labels
+  (train macro AUROC 0.555 after 15 epochs), so it is close to an untrained network; P2.2 (label randomisation) then
+  compares against a weakly memorising model — run the xai-critic on any P2.2 claim.
+- R9: val_a AUROC rises with rho (mean 0.934 at rho 0 -> 0.947 at rho 0.9) because the artefact is also injected in
+  val_a CD positives — expected for the reliance control (P7.1 measures it properly in M12), not a model improvement.
+- R5: random k6 subset 2 (0.937) is above k8 (0.934); random k1 subset 1 (0.886) above clinical {I} (0.848).
+- R8 s1 best epoch 9 (early-stopped at 19): consistent with patience 8 counted from epoch 12.
+- CPU vs GPU R1 s0: 0.9357 (8b0a2aa, CPU) vs 0.9354 (597f401, GPU) — cross-device check (D-020).
+- Glass-box (val_a): EBM 0.936 [0.928, 0.945], LR features 0.917; the CNN row of T1 can now be added (main_run set).
+
+### IG baseline (to be approved by the human; NOT fixed)
+Proposal: choose the default IG baseline on probe_val with R1 s0 GPU, by this rule (record it as a D-row before
+looking at the numbers): (1) eligible = passes P3.6 completeness (>= 95 % of samples with |delta| < 0.01 |f(x)-f(b)|);
+(2) among eligible, the highest mean P3.1 relative improvement (deletion and insertion, averaged over the informative
+strategies); (3) tie (difference < 0.02) -> lower P4.2 amplitude-tracking median.
+A-priori favourite: **lowpass** (0.5 Hz on the independent leads): unlike the zero baseline it stays a plausible ECG
+(baseline-wander level, no flat line), and unlike normbeat it carries no NORM morphology that would make "distance to
+a normal beat" part of every attribution. The lead ranking (M8, `make global IG_BASELINE=...`) waits for this choice.
+
+### Tomorrow: XAI for M7-M9 (exact commands; machine free, 4.8 GB RAM; run one heavy job at a time)
+```bash
+export R1=resnet1d_wang_superdiag_s0_597f401 R1S1=resnet1d_wang_superdiag_s1_597f401 R1S2=resnet1d_wang_superdiag_s2_597f401
+export R2=resnet1d_wang_subdiag_s0_597f401 R3=xresnet1d50_superdiag_s0_597f401 R4=resnet1d_wang_superdiag_shuffled_s0_597f401
+# 1. maps (M7): main model first, then what the battery needs (seed stability, architecture, localisation)
+tmux new -d -s xai "set -o pipefail; make xai RUN=$R1 METHODS=course,controls SPLIT=probe_val 2>&1 | tee logs/xai_r1_s0.log"
+make xai RUN=$R1S1 METHODS=course,controls SPLIT=probe_val
+make xai RUN=$R1S2 METHODS=course,controls SPLIT=probe_val
+make xai RUN=$R3 METHODS=course,controls SPLIT=probe_val
+make xai RUN=$R2 METHODS=course,controls SPLIT=probe_val_sub
+uv run python scripts/check_outputs.py --area xai            # includes P3.6 pass/fail per IG baseline
+# 2. core battery (M9 verification); optionally first with --n 25 (xai-sanity-battery skill)
+make xai-eval SPLIT=probe_val SUITE=core SHUFFLED=$R4 SEEDS=$R1S1,$R1S2 ARCH=$R3 SUB=$R2
+uv run python scripts/make_tables.py --table T2 && uv run python scripts/check_outputs.py --area xai_eval
+# 3. after the IG baseline is approved (D-row): global profiles + lead ranking (M8 verification)
+make global RUNS=$R1,$R1S1,$R1S2 IG_BASELINE=<approved> && uv run python scripts/check_outputs.py --area global
+```
+Estimates (CPU; one full record fwd+bwd ~35 ms on resnet1d_wang, xresnet1d50 ~3.7x; rough, measure on R1 s0 first):
+- `make xai` per resnet run (125 pairs): IG 3 baselines ~15 min, occlusion ~15-20 min, SmoothGrad ~3 min, the rest
+  < 1 min -> ~35-45 min; R1 s0-2 ~2 h; R3 ~2-2.5 h; R2 on 90 pairs ~30 min. Total ~5 h.
+- `make xai-eval` core: MPRT recomputes every method 6x (occlusion and IG dominate, ~4 h), deletion/insertion with
+  3 strategies x 2 modes and the 10-ranking floor (~1 h), label randomisation and random logit (~1.5 h) -> ~6-7 h.
+  Suggest: sanity run with `--n 25`, then the full battery overnight in tmux.
+- Memory: batches of 16 records (IG internal batch 64) -> expected peak < 1.5 GB; safe on 5 GB. Never run the full
+  `make test` next to a heavy job; `free -h` before each launch.
+- Optional speed-up (human decision): run `make xai` / `make xai-eval` on Kaggle GPU — needs a new code dataset of
+  the current HEAD (not prepared).
+
+### Pending after M9 (M10-M17)
+- M10 Tier 0 actions: KAR lead reduction (needs lead_ranking.json), fairness audit + ThresholdOptimizer on val_a,
+  temperature scaling + CRC on val_b; T3, T4, T6, F10-F12; gate G4. The R5 XAI-chosen subsets (k = 1, 2, 3, 6) still
+  need 4 GPU runs after the lead ranking.
+- M11 frontier explainers (TIMING, LRP, Shapley over 42 cells, counterfactuals, prototypes; THIRD_PARTY row for TIMING).
+- M12 extended battery: robustness (P4.1), salience vs reliance with R9 (P7), infill, comprehensiveness /
+  sufficiency, ROAR segment R10 (optional, retrain after XAI).
+- M13 Tier 1 actions: ROAR lead reduction (R5), noise / pacemaker audit (R7), reweighting (R6), subgroup explanations.
+- M14 freeze + final evaluation: only after the human creates the unlock flag — do not start.
+- M15 report (make report works, D-025), M16 gallery / demo, M17 release and clean-clone reproduction.
+- Open: F1 pipeline panel, F2-F12 figures, Makefile `xai-final` flags (M14).
 
 ## Plan (days, milestones, gates)
 | Day | Milestones | Gate at end of day |
@@ -331,7 +430,7 @@
 ## Running jobs
 | glass-box LR stage (D-024), tmux glassbox_lr | M6 baselines | scripts/run_glassbox.py --stage lr | 0 | 2026-11-23 17:03 | laptop | finished 17:09: every class and C converged (n_iter 50-418 of 5000), 608 of 750 columns used, LR features 326 s; val_a macro AUROC prevalence 0.500, LR age+sex 0.680, LR features 0.917 (dev, val_a; results/glassbox/lr_convergence.json) |
 | glass-box EBM stage, tmux glassbox_ebm | M6 baselines | scripts/run_glassbox.py --stage ebm --n-jobs 6 | 0 | 2026-11-23 17:09 | laptop | finished 18:03 (3 199 s; min available memory 577 MB at 18:00 while a full pytest ran concurrently): val_a macro AUROC EBM 0.936 [0.928, 0.945] (dev; results/glassbox/val_a_metrics.csv). loky resource_tracker KeyError in the log is benign |
-| Kaggle session 1 v2 (accelerator NvidiaTeslaP100 -> runs on T4, D-026) | env + benchmark + R4 s0, R1 s1 | kaggle_s1.txt | 0, 1 | 2026-11-23 17:01 | Kaggle, code 597f401 | queued (v1 queued 13:50-17:01 on T4 x2) |
+| Kaggle session 1 v2 (accelerator NvidiaTeslaP100 -> runs on T4, D-026) | env + benchmark + R4 s0, R1 s1 | kaggle_s1.txt | 0, 1 | 2026-11-23 17:01 | Kaggle, code 597f401 | cancelled by the human; replaced by the interactive sessions 1-2 (D-027, D-029): 39 runs imported 2026-11-24 |
 | Kaggle session 1 (kernel kikerodriguezzz/ecgxai-s1 v1, private) | env probe + benchmark + R4 s0, R1 s1 (GPU) | configs/train/grid/queues/kaggle_s1.txt | 0, 1 | 2026-11-23 13:50 | Kaggle GPU, code sha 597f401 (K2; K = f485b46), datasets ecgxai-code-597f401 + ecgxai-ptbxl-cache (private) | running |
 **2026-11-23 ~13:25: local CPU queue STOPPED (D-020); no local training runs. The rest of the grid goes to Kaggle GPU
 (plan in D-020, sessions not started).** R3 s0 CPU killed after epoch 10 -> results/runs/_failed/…_stopped_epoch10;
@@ -351,7 +450,7 @@ R4's empty 0df5228 dir -> _failed/…_oom_0736. Kept CPU runs (cross-device chec
 - probe_ids.json sha256: a2fef4a3857112889547b7134e4e036b7d63de3d8e225875db2b7a303274bf73 (canonical-JSON field; file sha256sum 930608cb0794802a69a4d490d3486beb3aa52c321f87a36090e14e61fc5b334f; written 2026-11-23 11:39, D-016/D-017)
 - configs/prereg.yaml commit: 0f5800b (sha256 adc6565815e50256d1fc2c79aedef376a9d6001b9e7a469107a8e068d1c5c39a; P9 per D-021)
 - configs/clinical_masks.yaml commit: 0f5800b (sha256 c4a6ae63eda85e09bbe5899d7ae32157005b102911ebbe9bd7434cf6960fe516)
-- results/main_run.txt:
+- results/main_run.txt: resnet1d_wang_superdiag_s0_597f401 (2026-11-24, R1 s0 GPU)
 - frozen_models.yaml:
 - Checkpoint backup location:
 - uv.lock sha256 (M0): fef7991a60673d077b1eb3998f2305488dded7236ff2a98f97e9362b88f4617b

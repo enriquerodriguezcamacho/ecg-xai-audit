@@ -135,10 +135,18 @@ def test_import_moves_valid_runs_and_never_overwrites(tmp_path) -> None:
     _fake_run(nested, "r1_s2_k000001", "k000001", device="cpu")
     _fake_run(nested / "_failed", "r1_s3_k000001_123", "k000001")
     (inbox / "results" / "env.json").write_text("{}")
-    _fake_run(dest, "r1_s1_k000001", "k000001")  # already imported earlier
+    _fake_run(dest, "r1_s1_k000001", "k000001")  # imported earlier, but with different content -> clash
+    (dest / "r1_s1_k000001" / "history.csv").write_text("different")
     imported, problems = import_runs.import_runs(inbox, "k000001", dest, sess)
     assert imported == ["r4_s0_k000001"]
     assert len(problems) == 2 and (nested / "r1_s1_k000001").exists()  # clash left in the inbox
+    # a byte-identical copy of an already imported run is skipped, not a problem
+    inbox2 = tmp_path / "inbox2"
+    import shutil
+
+    shutil.copytree(dest / "r4_s0_k000001", inbox2 / "results" / "runs" / "r4_s0_k000001")
+    imported2, problems2 = import_runs.import_runs(inbox2, "k000001", dest, sess)
+    assert imported2 == [] and problems2 == [] and import_runs.import_runs.already == ["r4_s0_k000001"]
     assert (sess / "env.json").is_file() and not (dest / "r1_s3_k000001_123").exists()
 
 
