@@ -43,7 +43,7 @@ def test_coverage_ratio_and_dlogit() -> None:
     np.testing.assert_allclose(R.dlogit(Lin(), x, xa, 3), 1.5)
 
 
-def test_p7_fails_closed_and_logic() -> None:
+def test_p7_single_seed_logic_and_conjunctive_pooling() -> None:
     pr = load_prereg()
 
     def mk(dl, ch, cr):
@@ -55,10 +55,26 @@ def test_p7_fails_closed_and_logic() -> None:
         }
 
     per = {0.0: mk(0.05, 0.001, (1.0, 0.8, 1.2)), 0.5: mk(0.6, 0.02, (2.0, 1.5, 2.5)), 0.9: mk(1.5, 0.05, (4.0, 3, 5))}
-    with pytest.raises(RuntimeError, match="P7_SEED_POOLING"):
-        R.p7_verdicts(per, pr)
-    v = R.p7_verdicts(per, pr, pooling="pool_samples")
-    assert v["P7.1_valid"] and v["ig"]["P7.2"] == "not flagged" and v["ig"]["P7.3"] == "tracks"
-    per[0.0] = mk(0.3, 0.001, (1.0, 0.8, 1.2))  # rho 0 model already reacts to the artefact -> control invalid
-    v = R.p7_verdicts(per, pr, pooling="pool_samples")
-    assert not v["P7.1_valid"] and v["ig"]["P7.2"] == "inconclusive"
+    good = R.p7_verdicts(per, pr)
+    assert good["P7.1_valid"] and good["ig"]["P7.2"] == "not flagged" and good["ig"]["P7.3"] == "tracks"
+    bad_ctrl = dict(per)
+    bad_ctrl[0.0] = mk(0.3, 0.001, (1.0, 0.8, 1.2))  # rho 0 model already reacts to the artefact -> control invalid
+    bad = R.p7_verdicts(bad_ctrl, pr)
+    assert not bad["P7.1_valid"] and bad["ig"]["P7.2"] == "inconclusive"
+    flag = dict(per)
+    flag[0.0] = mk(0.05, 0.001, (3.0, 2.5, 3.5))  # CR CI above the bound at rho 0, no monotone increase
+    flagged = R.p7_verdicts(flag, pr)
+    assert flagged["ig"]["P7.2"] == "flagged" and flagged["ig"]["P7.3"] == "does not track"
+
+    both = R.p7_pooled({0: good, 1: good})  # same outcome in both seeds -> that outcome
+    assert both["P7.1_valid"] is True and both["ig"]["P7.2"] == "not flagged" and both["ig"]["P7.3"] == "tracks"
+    fl = R.p7_pooled({0: flagged, 1: flagged})  # fails in both -> fails
+    assert fl["ig"]["P7.2"] == "flagged" and fl["ig"]["P7.3"] == "does not track"
+    mixed = R.p7_pooled({0: good, 1: flagged})  # seeds disagree -> inconclusive
+    assert mixed["ig"]["P7.2"] == "inconclusive" and mixed["ig"]["P7.3"] == "inconclusive"
+    assert mixed["ig"]["per_seed"][1]["P7.2"] == "flagged"
+    ctrl = R.p7_pooled({0: good, 1: bad})  # control valid in one seed only
+    assert ctrl["P7.1_valid"] == "inconclusive" and ctrl["ig"]["P7.3"] == "inconclusive"
+    assert R.p7_pooled({0: bad, 1: bad})["P7.1_valid"] is False
+    with pytest.raises(ValueError):
+        R.p7_pooled({0: good})

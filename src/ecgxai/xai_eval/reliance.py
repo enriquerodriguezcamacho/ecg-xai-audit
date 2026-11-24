@@ -3,8 +3,9 @@
 The artefact (``ecgxai.data.artifact.inject_spike``: electrode LL, 1 sample, 1.5 mV, 40 ms before each R peak) is
 added to the same probe_val records the attributions are computed on. Ground truth for "the model uses the artefact"
 is the intervention (dlogit = f_CD(x + artefact) - f_CD(x)), never the attribution. Per-sample arrays only;
-aggregation and verdicts are separate. P7 does not say how the two seeds per rho combine: ``P7_SEED_POOLING`` is
-None until the human decides (per-seed numbers are always reported; the pooled verdict fails closed).
+aggregation and verdicts are separate. P7 does not say how the two seeds per rho combine; D-036 (fixed before any R9
+result exists) makes it conjunctive, as the conflict rule of D-023: ``p7_verdicts`` gives the verdicts of one seed and
+``p7_pooled`` combines them (same outcome in both seeds -> that outcome; different -> "inconclusive").
 """
 
 import numpy as np
@@ -14,7 +15,7 @@ from scipy.stats import spearmanr
 
 from ecgxai.data.artifact import inject_spike
 
-P7_SEED_POOLING: str | None = None  # "pool_samples" | "per_seed_all" — human decision pending (fails closed)
+P7_SEED_POOLING = "conjunctive"  # D-036
 
 
 def artefact_versions(
@@ -56,12 +57,9 @@ def dlogit(model: torch.nn.Module, x: torch.Tensor, x_art: torch.Tensor, cls: in
     return torch.cat(out).numpy()
 
 
-def p7_verdicts(per_rho: dict[float, dict], prereg: dict, pooling: str | None = None) -> dict:
-    """P7.1-P7.3 from pooled-per-rho summaries {rho: {"abs_dlogit_median", "cd_auroc_change", "cr": {method: (med, lo,
-    hi)}, "pairs": {method: (cr array, abs dlogit array)}}}; needs the seed-pooling rule."""
-    pooling = pooling if pooling is not None else P7_SEED_POOLING
-    if pooling is None:
-        raise RuntimeError("P7 seed pooling (P7_SEED_POOLING) is not decided yet (docs/decisions.md)")
+def p7_verdicts(per_rho: dict[float, dict], prereg: dict) -> dict:
+    """P7.1-P7.3 of ONE seed from its per-rho summaries {rho: {"abs_dlogit_median", "cd_auroc_change", "cr": {method:
+    (med, lo, hi)}, "pairs": {method: (cr array, abs dlogit array)}}}. Seeds are combined by ``p7_pooled``."""
     c1, c2, c3 = (prereg["criteria"][k] for k in ("P7.1", "P7.2", "P7.3"))
     r0, r9 = per_rho[0.0], per_rho[0.9]
     valid = (
@@ -92,6 +90,31 @@ def p7_verdicts(per_rho: dict[float, dict], prereg: dict, pooling: str | None = 
     return out
 
 
+def p7_pooled(per_seed: dict[int, dict]) -> dict:
+    """Conjunctive seed combination (D-036) of ``p7_verdicts`` outputs {seed: verdicts}.
+
+    P7.1: valid only if valid in every seed, invalid if invalid in every seed, else "inconclusive". P7.2 / P7.3 per
+    method: the common outcome if every seed gives the same one, else "inconclusive"; "inconclusive" whenever the pooled
+    P7.1 is not valid (the control did not work in every seed)."""
+    vs = list(per_seed.values())
+    if len(vs) < 2:
+        raise ValueError("P7 pooling needs the verdicts of every seed (2 per rho)")
+    v1 = {v["P7.1_valid"] for v in vs}
+    out: dict = {
+        "rule": "D-036 conjunctive",
+        "seeds": sorted(per_seed),
+        "P7.1_valid": True if v1 == {True} else (False if v1 == {False} else "inconclusive"),
+    }
+    methods = sorted(set.intersection(*[{k for k in v if k != "P7.1_valid"} for v in vs]))
+    for m in methods:
+        out[m] = {}
+        for k in ("P7.2", "P7.3"):
+            vals = {v[m][k] for v in vs}
+            out[m][k] = vals.pop() if (out["P7.1_valid"] is True and len(vals) == 1) else "inconclusive"
+        out[m]["per_seed"] = {s: {k: per_seed[s][m][k] for k in ("P7.2", "P7.3")} for s in per_seed}
+    return out
+
+
 def summarize_rho(df: pd.DataFrame, cd_auroc_change: float, median_ci) -> dict:
     """Per-rho summary from the per-sample table (columns method, cr, abs_dlogit, patient_id) of one or more seeds."""
     one = df.drop_duplicates(["seed", "ecg_id"])
@@ -104,4 +127,12 @@ def summarize_rho(df: pd.DataFrame, cd_auroc_change: float, median_ci) -> dict:
     }
 
 
-__all__ = ["artefact_versions", "artefact_coverage_ratio", "dlogit", "p7_verdicts", "summarize_rho", "P7_SEED_POOLING"]
+__all__ = [
+    "artefact_versions",
+    "artefact_coverage_ratio",
+    "dlogit",
+    "p7_verdicts",
+    "p7_pooled",
+    "summarize_rho",
+    "P7_SEED_POOLING",
+]
