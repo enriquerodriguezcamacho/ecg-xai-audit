@@ -8,8 +8,8 @@ logged deviation allowed by D-035), `torch.cuda.is_available()` True.
 | Stage | Status | Start | End | Wall time | Peak GPU mem | Notes |
 |---|---|---|---|---|---|---|
 | bootstrap | ok | 20:56 | 21:22 | 26 min (try 2: 25 min, mostly PTB-XL download + cache) | — | try 1 failed (Fixes 1); cache matches the manifest |
-| a smoke | failed 4 times (Fixes 2-5), fixed, relaunched 21:45 | 21:22 | | | | try 3: battery ran, cut-and-resume identity failed (GPU nondeterminism) |
-| b r4b | pending | | | | | |
+| a smoke | **ok** (try 5, code 09a2650) | 21:22 | | | | try 3: battery ran, cut-and-resume identity failed (GPU nondeterminism) |
+| b r4b | in progress | 21:48 | | | | ~22 s/epoch, 100 epochs -> ~37 min expected |
 | c xai | pending | | | | | |
 | d battery | pending | | | | | |
 
@@ -60,3 +60,4 @@ None.
 ## Result bundles
 | Bundle | Path | Size |
 |---|---|---|
+| after stage a | ~/XAI/ecg-xai-audit/results_dgx.tar.gz (cumulative, rebuilt after each stage) | 8.1 MB (21:47) |
