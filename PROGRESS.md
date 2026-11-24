@@ -10,9 +10,12 @@
 - INTV_ARCH: resnet1d_wang (fixed by D-007/D-008; main model R1)
 
 ## HANDOFF 2026-11-25 (00:20, branch feat/m10-m12-analysis, draft PR #9) — read this first
-**Nothing runs locally.** DGX (docs/DGX_STATUS.md 87cc72f on master): run_all.sh done (stages a-d ok, exit 0), Q2 IG
-selection done (winner ig_lowpass, same with mean only); **Q0/Q1/Q3/Q4/Q5 blocked on the human uploading
-ckpt2.tar.gz** (C:\Users\pekik\Downloads\ecgxai-dgx\ckpt2.tar.gz, 17.6 MB, R1 s2-s4 + six R9 runs + manifest).
+**Nothing runs locally.** DGX (docs/DGX_STATUS.md d741b7e on master): run_all.sh done (stages a-d), and the whole
+queue Q0-Q5 done by 00:12 (ckpt2 uploaded 23:44). Code provenance: Q1 at master 87cc72f (no src/scripts/configs
+diff vs 09a2650); Q2 at branch 01461dd; Q3-Q5 at branch 1f5de3d, which contains the D-036 commit (Q5 started 00:04,
+after D-036 was pushed). Those branch shas were rebased away: local tags dgx-queue-01461dd / dgx-queue-1f5de3d keep
+them reachable for the import provenance check. The Q4 configs travel in results_dgx_extra.tar.gz (configs/...);
+import_dgx.py does not copy configs/, so copy them by hand after the import.
 Done in this block (all on the branch, `make lint && make test` exit 0 before each commit, 278 passed):
 - D-036 (P7 seeds conjunctive, before any R9 result; `reliance.p7_pooled` + test) and D-037 (GPU numerics:
   TF32 off, deterministic flags with warn_only for AdaptiveMaxPool1d, torch 2.14.1+cu130).
@@ -28,7 +31,7 @@ Done in this block (all on the branch, `make lint && make test` exit 0 before ea
   markers; reviewed by xai-critic and its corrections applied (scope "four runs, development probe sets", R4b
   "fits its shuffled labels" pending its train AUROC on shuffled labels, CPU-vs-GPU outcome as [NUM], intro wording
   on what was pre-registered). Method references added without DOIs (check before M15).
-Next: after ckpt2 -> DGX Q0..Q5 -> `uv run python scripts/import_dgx.py results_dgx.tar.gz results_dgx_extra.tar.gz`;
+Next: download the DGX bundles -> `uv run python scripts/import_dgx.py results_dgx.tar.gz results_dgx_extra.tar.gz`;
 then fill [NUM], re-run xai-critic on the two [CRITIC after import] items (R4b train AUROC on shuffled labels;
 R4 vs R4b P2.2 similarities).
 
