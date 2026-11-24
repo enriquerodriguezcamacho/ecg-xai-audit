@@ -13,7 +13,9 @@ Fold-10 probe sets are refused unless the run is frozen (check_split_allowed, M1
 """
 
 import argparse
+import hashlib
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -97,6 +99,24 @@ class Battery:
     def temporal(self, m: str) -> bool:
         return self.kind[m] == "temporal"
 
+    def part(self, idx: np.ndarray):
+        """(x, targets, ctx) of the samples ``idx`` (a block); the context follows the same records."""
+        mask = np.zeros(len(self.ids), bool)
+        mask[idx] = True
+        return self.x[idx], torch.from_numpy(self.targets[idx]), self.ctx().subset(mask)
+
+    def frame_idx(self, check: str, method: str, idx: np.ndarray, **cols) -> pd.DataFrame:
+        return pd.DataFrame(
+            {
+                "check": check,
+                "method": method,
+                "ecg_id": self.ids[idx],
+                "patient_id": self.patients[idx],
+                "class": self.cls_names[idx],
+                **cols,
+            }
+        )
+
     def frame(self, check: str, method: str, **cols) -> pd.DataFrame:
         return pd.DataFrame(
             {
@@ -110,10 +130,43 @@ class Battery:
         )
 
 
+def _blocks(n: int, size: int) -> list[np.ndarray]:
+    return [np.arange(i, min(i + size, n)) for i in range(0, n, size)]
+
+
+def _bkey(idx: np.ndarray) -> str:
+    return f"b{int(idx[0]):04d}-{int(idx[-1]):04d}"
+
+
+class Checkpoint:
+    """Per-block results under ``root`` (<check>/<method>[/<strategy>]/<block>.parquet), written atomically; a block
+    that exists is loaded instead of recomputed. ``root`` None disables checkpointing. ECGXAI_EVAL_STOP_AFTER=k stops
+    the run after k newly computed blocks (to test interruption and resume)."""
+
+    def __init__(self, root: Path | None) -> None:
+        self.root, self.computed = root, 0
+        self.stop_after = int(os.environ.get("ECGXAI_EVAL_STOP_AFTER", "0")) or None
+
+    def get(self, key: str, fn) -> pd.DataFrame:
+        if self.root is None:
+            return fn()
+        path = self.root / f"{key}.parquet"
+        if path.is_file():
+            return pd.read_parquet(path)
+        df = fn()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + ".tmp")
+        df.to_parquet(tmp, index=False)
+        os.replace(tmp, path)
+        self.computed += 1
+        if self.stop_after and self.computed >= self.stop_after:
+            raise SystemExit(f"[xai_eval] stopped after {self.computed} new blocks (ECGXAI_EVAL_STOP_AFTER)")
+        return df
+
+
 def run_checks(b: Battery, only: set[str], args) -> tuple[dict[str, pd.DataFrame], dict[str, str]]:
     """Per-sample tables per check, and the reason for every check that could not run."""
     tables, not_run = {}, {}
-    t = torch.from_numpy(b.targets)
     if "completeness" in only:
         ig = [m for m in b.methods if m.startswith("ig_")]
         rows = [
@@ -126,31 +179,37 @@ def run_checks(b: Battery, only: set[str], args) -> tuple[dict[str, pd.DataFrame
             for m in ig
         ]
         tables["completeness"] = pd.concat(rows) if rows else pd.DataFrame()
+    ck = Checkpoint(args.ckpt_dir) if args.ckpt_dir else Checkpoint(None)
+    blocks = _blocks(len(b.ids), args.block)
     if "mprt" in only:
         dfs = []
         for m in b.methods:
-            df = cascading_mprt(b.model, EXPLAINERS[m], b.x, t, b.ctx(), seed=SEED, temporal=b.temporal(m))
-            df["method"], df["ecg_id"] = m, b.ids[df["sample"].to_numpy()]
-            df["patient_id"], df["class"] = b.patients[df["sample"]], b.cls_names[df["sample"]]
-            dfs.append(df)
-        tables["mprt"] = pd.concat(dfs)
+            for idx in blocks:
+
+                def mprt_block(m=m, idx=idx):
+                    x, tt, ctx = b.part(idx)
+                    df = cascading_mprt(b.model, EXPLAINERS[m], x, tt, ctx, seed=SEED, temporal=b.temporal(m))
+                    df["method"], df["ecg_id"] = m, b.ids[idx][df["sample"].to_numpy()]
+                    df["patient_id"], df["class"] = b.patients[idx][df["sample"]], b.cls_names[idx][df["sample"]]
+                    df["sample"] = idx[df["sample"].to_numpy()]
+                    return df
+
+                dfs.append(ck.get(f"mprt/{m}/{_bkey(idx)}", mprt_block))
+        tables["mprt"] = pd.concat(dfs, ignore_index=True)
     if "label" in only:
         if args.shuffled_run:
             shuf, _ = load_run(args.shuffled_run)
-            tables["label"] = pd.concat(
-                b.frame(
-                    "label",
-                    m,
-                    **{
-                        k: v
-                        for k, v in label_randomization(
-                            EXPLAINERS[m], b.model, shuf, b.x, t, b.ctx(), temporal=b.temporal(m)
-                        ).items()
-                        if k != "sample"
-                    },
-                )
-                for m in b.methods
-            )
+            dfs = []
+            for m in b.methods:
+                for idx in blocks:
+
+                    def label_block(m=m, idx=idx):
+                        x, tt, ctx = b.part(idx)
+                        r = label_randomization(EXPLAINERS[m], b.model, shuf, x, tt, ctx, temporal=b.temporal(m))
+                        return b.frame_idx("label", m, idx, **{k: v for k, v in r.items() if k != "sample"})
+
+                    dfs.append(ck.get(f"label/{m}/{_bkey(idx)}", label_block))
+            tables["label"] = pd.concat(dfs, ignore_index=True)
         else:
             not_run["label"] = "no --shuffled-run (R4)"
     if "random_logit" in only:
@@ -159,28 +218,54 @@ def run_checks(b: Battery, only: set[str], args) -> tuple[dict[str, pd.DataFrame
             not_run["random_logit"] = "model classes are not superclasses (run on the superclass model)"
         else:
             y = b.meta.loc[b.ids, cols].to_numpy(int)
-            tables["random_logit"] = pd.concat(
-                b.frame(
-                    "random_logit",
-                    m,
-                    spearman_abs=random_logit(
-                        b.model, EXPLAINERS[m], b.x, t, y, ctx=b.ctx(), seed=SEED, temporal=b.temporal(m)
-                    ),
-                )
-                for m in b.methods
-            )
+            dfs = []
+            for m in b.methods:
+                for idx in blocks:
+
+                    def rl_block(m=m, idx=idx):
+                        x, tt, ctx = b.part(idx)
+                        v = random_logit(
+                            b.model, EXPLAINERS[m], x, tt, y[idx], ctx=ctx, seed=SEED, temporal=b.temporal(m)
+                        )
+                        return b.frame_idx("random_logit", m, idx, spearman_abs=v)
+
+                    dfs.append(ck.get(f"random_logit/{m}/{_bkey(idx)}", rl_block))
+            tables["random_logit"] = pd.concat(dfs, ignore_index=True)
     mu = b.model.mu[:, 0].numpy()
     for mode in ("deletion", "insertion"):
         if mode not in only:
             continue
         dfs = []
         for s in CORE_STRATEGIES:
-            floor = random_floor(b.model, b.x, t, s, train_mean_mv=mu, n_rankings=10, seed=SEED, mode=mode)
-            auc_rand = np.nanmean(np.stack([curve_auc(c) for c in floor]), axis=0)
-            for m in b.methods:
-                curves, valid = deletion_curve(b.model, b.x, b.maps[m], t, s, train_mean_mv=mu, mode=mode)
-                dfs.append(b.frame(mode, m, strategy=s, auc=curve_auc(curves), auc_rand=auc_rand, valid=valid))
-        tables[mode] = pd.concat(dfs)
+            for idx in blocks:
+
+                def floor_block(s=s, idx=idx, mode=mode):
+                    x, tt, _ = b.part(idx)
+                    fl = random_floor(
+                        b.model, x, tt, s, train_mean_mv=mu, n_rankings=10, seed=SEED, mode=mode, ids=b.ids[idx]
+                    )
+                    return pd.DataFrame(
+                        {"sample": idx, "auc_rand": np.nanmean(np.stack([curve_auc(c) for c in fl]), axis=0)}
+                    )
+
+                floor = ck.get(f"{mode}/_floor/{s}/{_bkey(idx)}", floor_block)
+                for m in b.methods:
+
+                    def curve_block(s=s, idx=idx, m=m, mode=mode, floor=floor):
+                        x, tt, _ = b.part(idx)
+                        curves, valid = deletion_curve(b.model, x, b.maps[m][idx], tt, s, train_mean_mv=mu, mode=mode)
+                        return b.frame_idx(
+                            mode,
+                            m,
+                            idx,
+                            strategy=s,
+                            auc=curve_auc(curves),
+                            auc_rand=floor["auc_rand"].to_numpy(),
+                            valid=valid,
+                        )
+
+                    dfs.append(ck.get(f"{mode}/{m}/{s}/{_bkey(idx)}", curve_block))
+        tables[mode] = pd.concat(dfs, ignore_index=True)
     if "agreement" in only:
         dfs = []
         non_ctrl = [m for m in b.methods if m not in CONTROLS]
@@ -440,6 +525,8 @@ def main() -> None:
     ap.add_argument("--arch-run")
     ap.add_argument("--sub-run")
     ap.add_argument("--out", type=Path, default=OUT)
+    ap.add_argument("--block", type=int, default=25, help="samples per checkpointed block")
+    ap.add_argument("--no-checkpoint", action="store_true", help="compute everything in memory (no resume)")
     ap.add_argument(
         "--store-root",
         type=lambda v: Path(v).resolve(),
@@ -452,9 +539,26 @@ def main() -> None:
     if unknown:
         raise SystemExit(f"unknown checks {sorted(unknown)}; choose from {CORE_CHECKS}")
     b = Battery(args.run, args.split, resolve_methods(args.methods), args.n, args.store_root)
+    out = args.out / args.run / (args.split + (f"_n{args.n}" if args.n else ""))
+    args.ckpt_dir = None if args.no_checkpoint else out / "_ckpt"
+    if args.ckpt_dir is not None:
+        meta = {
+            "run": args.run,
+            "split": args.split,
+            "n": args.n,
+            "block": args.block,
+            "methods": b.methods,
+            "only": sorted(only),
+            "aux": [args.shuffled_run, args.seed_runs, args.arch_run, args.sub_run],
+            "ids_sha256": hashlib.sha256(np.asarray(b.ids).tobytes()).hexdigest(),
+        }
+        mpath = args.ckpt_dir / "meta.json"
+        if mpath.is_file() and json.loads(mpath.read_text()) != json.loads(json.dumps(meta)):
+            raise SystemExit(f"{mpath} was written with other parameters; use the same command or a new --out")
+        args.ckpt_dir.mkdir(parents=True, exist_ok=True)
+        mpath.write_text(json.dumps(meta, indent=1) + "\n")
     tables, not_run = run_checks(b, only, args)
     summary, verdicts = aggregate(tables, C.load_prereg())
-    out = args.out / args.run / (args.split + (f"_n{args.n}" if args.n else ""))
     out.mkdir(parents=True, exist_ok=True)
     for name, df in tables.items():
         if len(df):

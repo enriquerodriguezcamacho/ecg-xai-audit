@@ -96,11 +96,13 @@ def random_logit(
     """(N,) Spearman(|A_target|, |A_c'|) with c' drawn among the classes negative for the record and different from
     the explained target (NaN if none). Records without a candidate are dropped through ``ctx.subset``, so
     record-aligned context (ids, R peaks) stays aligned."""
-    rng = np.random.default_rng(seed)
     tgt = np.asarray(targets).reshape(-1)
+    ids = np.asarray(ctx.ids) if ctx is not None else None
+    seq = np.random.default_rng(seed)  # only without a context (toy use); with ctx, c' is seeded per (seed, ecg_id)
     other = []
-    for y, t in zip(np.asarray(y_true), tgt, strict=True):
+    for n, (y, t) in enumerate(zip(np.asarray(y_true), tgt, strict=True)):
         cand = np.flatnonzero((y == 0) & (np.arange(len(y)) != t))
+        rng = np.random.default_rng([seed, int(ids[n])]) if ids is not None else seq
         other.append(int(rng.choice(cand)) if len(cand) else -1)
     other = torch.tensor(other, dtype=torch.long)
     a0 = at_level(explainer(model, x, targets, ctx).group_time, "time", temporal=temporal)

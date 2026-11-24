@@ -91,10 +91,20 @@ def random_floor(
     steps: int = 21,
     mode: str = "deletion",
     donors=None,
+    ids: np.ndarray | None = None,
 ) -> np.ndarray:
-    """(n_rankings, N, steps) curves for random feature orders (the floor any map must beat)."""
+    """(n_rankings, N, steps) curves for random feature orders (the floor any map must beat).
+
+    With ``ids`` (N,) the order of ranking r for a record is seeded by (seed, ecg_id, r), so the floor of a record does
+    not depend on its batch (checkpointed battery); without ids one sequential generator is used (toy use)."""
     rng = np.random.default_rng(seed)
     nf = len(GROUPS) * (x.shape[-1] // chunk)
+
+    def order(i: int, r: int) -> np.ndarray:
+        if ids is None:
+            return rng.permutation(nf)
+        return np.random.default_rng([seed, int(ids[i]), r]).permutation(nf)
+
     gt0 = torch.zeros(x.shape[0], len(GROUPS), x.shape[-1])
     return np.stack(
         [
@@ -109,9 +119,9 @@ def random_floor(
                 steps=steps,
                 mode=mode,
                 donors=donors,
-                rankings=np.stack([rng.permutation(nf) for _ in range(len(x))]),
+                rankings=np.stack([order(i, r) for i in range(len(x))]),
             )[0]
-            for _ in range(n_rankings)
+            for r in range(n_rankings)
         ]
     )
 

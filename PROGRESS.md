@@ -81,6 +81,16 @@ Checks and anomalies (dev):
   Open rule: PREREGISTRATION does not say how P8.3 / P8.4 combine seeds (per-seed + mean +/- sd reported, no pooled
   verdict). P8.1 (XAI subsets) and KAR wait for the lead ranking.
 
+- 10:23 full `make xai` launched (tmux `xai`, logs/xai_full.sh + logs/xai_full.log, set -o pipefail; R1 s0, R1 s1,
+  R3 s0 on probe_val, R2 s0 on probe_val_sub; resumes by skipping cached methods). Progress: `tail -f logs/xai_full.log`.
+- D-032 (D-030 addendum: mean-only robustness re-selection; absolute completeness error as a non-pre-registered
+  complement) and D-033 (P8.3 / P8.4 seed combination, fixed after the per-seed results) committed (4a46132).
+- Battery checkpoints: run_xai_eval writes every heavy block (mprt, label, random_logit, deletion, insertion x method x
+  strategy x 25 samples) to <out>/_ckpt/ atomically with a meta.json guard and reloads it on resume; random_logit c'
+  and the random-floor orders are now seeded per (seed, ecg_id) so blocks are order-independent. Toy test: a run cut
+  after 3 blocks and resumed equals the uncheckpointed run (tests/unit/test_run_xai_eval.py). The same check on the
+  real 5-pair smoke (cut half-way) is done AFTER make xai (one compute job at a time).
+
 ### IG baseline (superseded by D-030: the rule decides; the a-priori note below has no weight)
 Proposal: choose the default IG baseline on probe_val with R1 s0 GPU, by this rule (record it as a D-row before
 looking at the numbers): (1) eligible = passes P3.6 completeness (>= 95 % of samples with |delta| < 0.01 |f(x)-f(b)|);

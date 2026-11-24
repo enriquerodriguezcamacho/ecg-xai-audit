@@ -57,12 +57,16 @@ class FakeBattery:
         return self.kind[m] == "temporal"
 
     frame = R.Battery.frame
+    frame_idx = R.Battery.frame_idx
+    part = R.Battery.part
 
 
 @pytest.mark.slow
 def test_core_checks_and_aggregation(monkeypatch) -> None:
     b = FakeBattery(["saliency", "ig_zero", "gradcam1d", "random", "input"])
-    args = SimpleNamespace(shuffled_run=None, seed_runs=None, arch_run=None, sub_run=None, n=None)
+    args = SimpleNamespace(
+        shuffled_run=None, seed_runs=None, arch_run=None, sub_run=None, n=None, block=2, ckpt_dir=None
+    )
     only = {
         "completeness",
         "mprt",
@@ -94,3 +98,43 @@ def test_core_checks_and_aggregation(monkeypatch) -> None:
     assert set(verdicts["saliency"]["P3.1"]) == {"zero", "interp"}
     assert verdicts["saliency"]["P2.1"] in ("pass", "fail", "inconclusive")
     assert "_P5.1" in verdicts and verdicts["_P5.1"]["verdict"] in ("supported", "not supported")
+
+
+HEAVY = {"mprt", "random_logit", "deletion", "insertion"}
+
+
+def _sorted(df: pd.DataFrame) -> pd.DataFrame:
+    keys = [c for c in ("check", "method", "strategy", "step", "ecg_id") if c in df.columns]
+    return df.sort_values(keys).reset_index(drop=True)
+
+
+@pytest.mark.slow
+def test_checkpointed_battery_is_identical_after_an_interruption(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(R, "CORE_STRATEGIES", ("zero",))
+    b = FakeBattery(["saliency", "random"])
+    base = dict(shuffled_run=None, seed_runs=None, arch_run=None, sub_run=None, n=None, block=2)
+    ref, _ = R.run_checks(b, HEAVY, SimpleNamespace(**base, ckpt_dir=None))  # no checkpoints, one pass
+    ck = tmp_path / "ckpt"
+    monkeypatch.setenv("ECGXAI_EVAL_STOP_AFTER", "3")
+    with pytest.raises(SystemExit, match="stopped after 3"):
+        R.run_checks(b, HEAVY, SimpleNamespace(**base, ckpt_dir=ck))
+    n_done = len(list(ck.rglob("*.parquet")))
+    assert n_done == 3
+    monkeypatch.delenv("ECGXAI_EVAL_STOP_AFTER")
+    resumed, _ = R.run_checks(b, HEAVY, SimpleNamespace(**base, ckpt_dir=ck))  # resume: loads the 3, computes the rest
+    assert len(list(ck.rglob("*.parquet"))) > n_done and not list(ck.rglob("*.tmp"))
+    for name in HEAVY:
+        pd.testing.assert_frame_equal(_sorted(ref[name]), _sorted(resumed[name]), check_dtype=False)
+
+
+def test_random_floor_and_random_logit_do_not_depend_on_blocks() -> None:
+    from ecgxai.xai_eval.faithfulness import random_floor
+
+    b = FakeBattery(["saliency"])
+    t = torch.from_numpy(b.targets)
+    full = random_floor(b.model, b.x, t, "zero", train_mean_mv=np.zeros(12), n_rankings=2, seed=0, ids=b.ids)
+    halves = [
+        random_floor(b.model, b.x[i], t[i], "zero", train_mean_mv=np.zeros(12), n_rankings=2, seed=0, ids=b.ids[i])
+        for i in (slice(0, 2), slice(2, 4))
+    ]
+    np.testing.assert_allclose(full, np.concatenate(halves, axis=1), equal_nan=True)
