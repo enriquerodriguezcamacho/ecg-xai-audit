@@ -26,6 +26,7 @@ from ecgxai.data import REPO_ROOT
 from ecgxai.data.cache import load_meta, load_segments, load_signals, rows_of
 from ecgxai.data.labels import SUPERCLASSES
 from ecgxai.models.io import load_run
+from ecgxai.utils import resolve_device, runtime_info
 from ecgxai.xai.context import build_context, train_stats
 from ecgxai.xai.registry import EXPLAINERS, METHOD_SETS, check_split_allowed, resolve_methods
 from ecgxai.xai.store import AttributionStore
@@ -62,11 +63,15 @@ SEED = 0
 class Battery:
     """Shared state of one evaluation: model, records, stored maps, context builder."""
 
-    def __init__(self, run: str, split: str, methods: list[str], n: int | None, store_root=None) -> None:
+    def __init__(
+        self, run: str, split: str, methods: list[str], n: int | None, store_root=None, device: str = "cpu"
+    ) -> None:
         check_split_allowed(run, split)
         self.run, self.split = run, split
         self.store = AttributionStore(store_root) if store_root else AttributionStore()
+        self.device = resolve_device(device)
         self.model, self.classes = load_run(run)
+        self.model = self.model.to(self.device)
         avail = [m for m in methods if self.store.path(run, m, split).is_file()]
         self.missing_methods = sorted(set(methods) - set(avail))
         if not avail:
@@ -81,7 +86,7 @@ class Battery:
                 raise RuntimeError(f"{m}: stored ids/targets differ from {avail[0]}")
         self.meta, sig, self.segs = load_meta(), load_signals(), load_segments()
         self.rows = rows_of(self.meta, self.ids)
-        self.x = torch.from_numpy(np.asarray(sig[self.rows], dtype=np.float32))
+        self.x = torch.from_numpy(np.asarray(sig[self.rows], dtype=np.float32)).to(self.device)
         self.seg = torch.from_numpy(np.asarray(self.segs["seg"][self.rows]))
         self.sub = torch.from_numpy(np.asarray(self.segs["sub"][self.rows]))
         self.patients = self.meta.loc[self.ids, "patient_id"].to_numpy()
@@ -103,7 +108,7 @@ class Battery:
         """(x, targets, ctx) of the samples ``idx`` (a block); the context follows the same records."""
         mask = np.zeros(len(self.ids), bool)
         mask[idx] = True
-        return self.x[idx], torch.from_numpy(self.targets[idx]), self.ctx().subset(mask)
+        return self.x[idx], torch.from_numpy(self.targets[idx]).to(self.x.device), self.ctx().subset(mask)
 
     def frame_idx(self, check: str, method: str, idx: np.ndarray, **cols) -> pd.DataFrame:
         return pd.DataFrame(
@@ -199,6 +204,7 @@ def run_checks(b: Battery, only: set[str], args) -> tuple[dict[str, pd.DataFrame
     if "label" in only:
         if args.shuffled_run:
             shuf, _ = load_run(args.shuffled_run)
+            shuf = shuf.to(b.x.device)
             dfs = []
             for m in b.methods:
                 for idx in blocks:
@@ -231,7 +237,7 @@ def run_checks(b: Battery, only: set[str], args) -> tuple[dict[str, pd.DataFrame
 
                     dfs.append(ck.get(f"random_logit/{m}/{_bkey(idx)}", rl_block))
             tables["random_logit"] = pd.concat(dfs, ignore_index=True)
-    mu = b.model.mu[:, 0].numpy()
+    mu = b.model.mu[:, 0].detach().cpu().numpy()
     for mode in ("deletion", "insertion"):
         if mode not in only:
             continue
@@ -526,6 +532,7 @@ def main() -> None:
     ap.add_argument("--sub-run")
     ap.add_argument("--out", type=Path, default=OUT)
     ap.add_argument("--block", type=int, default=25, help="samples per checkpointed block")
+    ap.add_argument("--device", default="cpu", choices=("cpu", "cuda"), help="cpu (default) or cuda (DGX)")
     ap.add_argument("--no-checkpoint", action="store_true", help="compute everything in memory (no resume)")
     ap.add_argument(
         "--store-root",
@@ -538,7 +545,7 @@ def main() -> None:
     unknown = only - set(CORE_CHECKS)
     if unknown:
         raise SystemExit(f"unknown checks {sorted(unknown)}; choose from {CORE_CHECKS}")
-    b = Battery(args.run, args.split, resolve_methods(args.methods), args.n, args.store_root)
+    b = Battery(args.run, args.split, resolve_methods(args.methods), args.n, args.store_root, args.device)
     out = args.out / args.run / (args.split + (f"_n{args.n}" if args.n else ""))
     args.ckpt_dir = None if args.no_checkpoint else out / "_ckpt"
     if args.ckpt_dir is not None:
@@ -573,6 +580,7 @@ def main() -> None:
         "missing_methods": b.missing_methods,
         "not_run": not_run,
         "verdicts": verdicts,
+        "runtime": runtime_info(args.device),
         "aux_runs": {
             "shuffled": args.shuffled_run,
             "seeds": args.seed_runs,

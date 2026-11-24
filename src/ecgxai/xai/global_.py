@@ -22,6 +22,7 @@ def cohort_profile(group_time: Tensor, seg: Tensor, signed: bool = False) -> np.
     sample of the record's map; 1 = uniform. ``signed`` uses the signed mass in the numerator only (the denominator is
     always the mean |A|, so it cannot flip sign or vanish). Waves absent from a record and records whose map is all
     zero give NaN."""
+    group_time, seg = group_time.detach().cpu(), seg.cpu()  # profiles are computed from stored maps on CPU
     a_abs = group_time.double().abs()
     a = group_time.double() if signed else a_abs
     s = seg.double()
@@ -37,7 +38,7 @@ def cohort_profile(group_time: Tensor, seg: Tensor, signed: bool = False) -> np.
 @torch.no_grad()
 def _scores(model: nn.Module, x: Tensor) -> np.ndarray:
     model.eval()
-    return torch.cat([torch.sigmoid(model(x[k : k + BATCH])) for k in range(0, len(x), BATCH)]).numpy()
+    return torch.cat([torch.sigmoid(model(x[k : k + BATCH])) for k in range(0, len(x), BATCH)]).cpu().numpy()
 
 
 def grouped_pfi(
@@ -55,7 +56,7 @@ def grouped_pfi(
         idx = [INDEPENDENT.index(lead) for lead in leads]
         drops = []
         for _ in range(n_repeats):
-            perm = torch.from_numpy(rng.permutation(len(x)))
+            perm = torch.from_numpy(rng.permutation(len(x))).to(x.device)
             drops.append(base - per_class_auroc(y, _scores(model, permute_u(x, idx, perm))))
         d = np.stack(drops)
         rows += [
@@ -76,7 +77,7 @@ def wave_ablation_importance(
 ) -> pd.DataFrame:
     """Remove one wave on all independent leads; columns strategy, wave, class, delta_auroc."""
     base = per_class_auroc(y, _scores(model, x))
-    mu = torch.as_tensor(train_mean_mv, dtype=x.dtype)
+    mu = torch.as_tensor(train_mean_mv, dtype=x.dtype, device=x.device)
     rows = []
     for strategy in strategies:
         for w, wave in enumerate(WAVES):
@@ -99,11 +100,11 @@ def group_wave_ablation(
 ) -> pd.DataFrame:
     """Remove one (group, wave) cell (42 cells); columns group, wave, class, delta_auroc."""
     base = per_class_auroc(y, _scores(model, x))
-    mu = torch.as_tensor(train_mean_mv, dtype=x.dtype)
+    mu = torch.as_tensor(train_mean_mv, dtype=x.dtype, device=x.device)
     rows = []
     for g, group in enumerate(GROUPS):
         for w, wave in enumerate(WAVES):
-            mg = torch.zeros(len(x), len(GROUPS), x.shape[-1], dtype=torch.bool)
+            mg = torch.zeros(len(x), len(GROUPS), x.shape[-1], dtype=torch.bool, device=x.device)
             mg[:, g] = seg[:, w]
             d = base - per_class_auroc(y, _scores(model, replace_groups(x, mg, strategy, train_mean_mv=mu)))
             rows += [{"group": group, "wave": wave, "class": c, "delta_auroc": d[k]} for k, c in enumerate(classes)]
@@ -150,8 +151,8 @@ def lead_scores(model: nn.Module, x: Tensor, n_classes: int, baseline: Tensor, b
     for c in range(n_classes):
         for k in range(0, len(x), batch):
             xb, bb = x[k : k + batch], baseline[k : k + batch]
-            t = torch.full((len(xb),), c, dtype=torch.long)
-            out[k : k + batch, c] = independent_ig_contribution(model, xb, t, bb).abs().sum(-1).numpy()
+            t = torch.full((len(xb),), c, dtype=torch.long, device=x.device)
+            out[k : k + batch, c] = independent_ig_contribution(model, xb, t, bb).abs().sum(-1).cpu().numpy()
     return out
 
 

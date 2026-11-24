@@ -25,7 +25,7 @@ def build_context(ids, rows, model, stats: dict, rpeaks, seed: int):
 
     return XAIContext(
         ids=np.asarray(ids),
-        train_mean_mv=model.mu[:, 0].numpy(),
+        train_mean_mv=model.mu[:, 0].detach().cpu().numpy(),
         noise_lead1_std_mv=stats["noise_lead1_std_mv"],
         normbeat_template=stats["normbeat_template"],
         normbeat_offset=int(stats["normbeat_offset"]),

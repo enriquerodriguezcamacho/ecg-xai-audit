@@ -40,7 +40,7 @@ def occluded_inputs(x: Tensor, train_mean_mv: Tensor) -> tuple[Tensor, Tensor]:
     masks = []
     for g in range(len(GROUPS)):
         for s in _starts(t):
-            m = torch.zeros(len(GROUPS), t, dtype=torch.bool)
+            m = torch.zeros(len(GROUPS), t, dtype=torch.bool, device=x.device)
             m[g, s : s + WINDOW] = True
             masks.append(m)
     cover = torch.stack(masks)
@@ -51,8 +51,8 @@ def occluded_inputs(x: Tensor, train_mean_mv: Tensor) -> tuple[Tensor, Tensor]:
 @torch.no_grad()
 def occlusion(model: nn.Module, x: Tensor, targets: Tensor, ctx: XAIContext) -> Explanation:
     model.eval()
-    mu = torch.as_tensor(ctx.train_mean_mv, dtype=x.dtype)
-    out = torch.zeros(len(x), len(GROUPS), x.shape[-1])
+    mu = torch.as_tensor(ctx.train_mean_mv, dtype=x.dtype, device=x.device)
+    out = torch.zeros(len(x), len(GROUPS), x.shape[-1], device=x.device)
     for n in range(len(x)):
         xs, cover = occluded_inputs(x[n], mu)
         f0 = model(x[n : n + 1])[0, targets[n]]

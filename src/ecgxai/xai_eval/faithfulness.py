@@ -14,7 +14,7 @@ MIN_GAP = 0.1  # samples with abs(f(x) - f(b)) < 0.1 are excluded (and counted)
 
 @torch.no_grad()
 def _logit(model: nn.Module, x: Tensor, targets: Tensor) -> Tensor:
-    return model(x)[torch.arange(len(x)), targets]
+    return model(x)[torch.arange(len(x), device=x.device), targets.to(x.device)]
 
 
 def _features(gt: Tensor, chunk: int) -> Tensor:
@@ -53,27 +53,29 @@ def deletion_curve(
     """
     model.eval()
     n, g, t = x.shape[0], len(GROUPS), x.shape[-1]
-    feats = _features(gt_map.double(), chunk)
+    feats = _features(gt_map.detach().cpu().double(), chunk)  # rankings on CPU (numpy argsort)
     if rankings is None:
         key = feats if order == "signed" else feats.abs()
         rankings = np.argsort(-key.numpy(), axis=1, kind="stable")
-    full = torch.ones(n, g, t, dtype=torch.bool)
-    kw = {"train_mean_mv": torch.as_tensor(train_mean_mv, dtype=x.dtype), "donor": donors}
+    full = torch.ones(n, g, t, dtype=torch.bool, device=x.device)
+    kw = {"train_mean_mv": torch.as_tensor(train_mean_mv, dtype=x.dtype, device=x.device), "donor": donors}
     b = replace_groups(x, full, strategy, **kw)
     fx, fb = _logit(model, x, targets), _logit(model, b, targets)
     gap = fx - fb
-    valid = (gap.abs() >= MIN_GAP).numpy()
+    valid = (gap.abs() >= MIN_GAP).cpu().numpy()
     fractions = np.linspace(0, 1, steps)
     nf = feats.shape[1]
     out = np.full((n, steps), np.nan)
     for s, frac in enumerate(fractions):
         k = int(round(frac * nf))
-        masks = torch.stack([_masks_from_order(rankings[i], k, g, t, chunk) for i in range(n)])
+        masks = torch.stack([_masks_from_order(rankings[i], k, g, t, chunk) for i in range(n)]).to(x.device)
         if mode == "deletion":
             xk = replace_groups(x, masks, strategy, **kw)
         else:  # insertion: start from the fully removed record and restore the top-k features
             xk = replace_groups(x, ~masks, strategy, **kw)
-        out[:, s] = ((_logit(model, xk, targets) - fb) / gap.where(gap != 0, torch.ones_like(gap))).numpy()
+        out[:, s] = (
+            ((_logit(model, xk, targets) - fb) / gap.where(gap != 0, torch.ones_like(gap))).detach().cpu().numpy()
+        )
     out[~valid] = np.nan
     return out, valid
 

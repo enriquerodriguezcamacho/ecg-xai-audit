@@ -20,12 +20,12 @@ train:             ; $(PY) scripts/train.py --config $(CFG) --seed $(SEED) --dev
 grid:              ; bash scripts/launch_grid.sh $(GRID)
 # glassbox: STAGE=lr first (check convergence), then STAGE=ebm N_JOBS=6
 glassbox:          ; $(PY) scripts/run_glassbox.py --stage $(STAGE) --n-jobs $(N_JOBS) --seed 0
-xai:               ; $(PY) scripts/run_xai.py --run $(RUN) --methods $(METHODS) --split $(SPLIT)
+xai:               ; $(PY) scripts/run_xai.py --run $(RUN) --methods $(METHODS) --split $(SPLIT) --device $(DEVICE)
 examples:          ; $(PY) scripts/run_xai.py --run $(RUN) --examples --split $(SPLIT)
 # global: RUNS=<R1 s0>,<R1 s1>,<R1 s2> (GPU run_ids, D-020) IG_BASELINE=<baseline chosen on probe_val, docs/decisions.md>
-global:            ; $(PY) scripts/run_global.py --runs $(RUNS) --ig-baseline $(IG_BASELINE)
+global:            ; $(PY) scripts/run_global.py --runs $(RUNS) --ig-baseline $(IG_BASELINE) --device $(DEVICE)
 # xai-eval aux runs (GPU run_ids, D-020): SHUFFLED=<R4> SEEDS=<R1 s1>,<R1 s2>,... ARCH=<R3 s0> SUB=<R2 s0>
-xai-eval:          ; $(PY) scripts/run_xai_eval.py --run $(RUN) --split $(SPLIT) --suite $(SUITE) $(if $(SHUFFLED),--shuffled-run $(SHUFFLED)) $(if $(SEEDS),--seed-runs $(SEEDS)) $(if $(ARCH),--arch-run $(ARCH)) $(if $(SUB),--sub-run $(SUB))
+xai-eval:          ; $(PY) scripts/run_xai_eval.py --run $(RUN) --split $(SPLIT) --suite $(SUITE) --device $(DEVICE) $(if $(SHUFFLED),--shuffled-run $(SHUFFLED)) $(if $(SEEDS),--seed-runs $(SEEDS)) $(if $(ARCH),--arch-run $(ARCH)) $(if $(SUB),--sub-run $(SUB))
 reliance:          ; $(PY) scripts/run_xai_eval.py --split $(SPLIT) --suite reliance
 intervention:      ; $(PY) scripts/run_intervention.py --name $(NAME)
 figures:           ; $(PY) scripts/make_figures.py --all

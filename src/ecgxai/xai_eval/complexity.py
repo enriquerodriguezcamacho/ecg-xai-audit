@@ -7,7 +7,7 @@ from torch import Tensor
 
 
 def _p(a: Tensor, temporal: bool = False) -> np.ndarray:
-    a = a.double()
+    a = a.detach().cpu().double()
     v = np.abs((a.sum(1) if temporal else a.flatten(1)).numpy())
     return v / np.maximum(v.sum(1, keepdims=True), 1e-300)
 

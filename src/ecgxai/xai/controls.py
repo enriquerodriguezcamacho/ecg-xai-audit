@@ -14,7 +14,7 @@ def random_map(model: nn.Module, x: Tensor, targets: Tensor, ctx: XAIContext) ->
     """Gaussian map seeded per (ctx.seed, ecg_id), so it does not depend on batching."""
     a = torch.stack(
         [torch.from_numpy(np.random.default_rng([ctx.seed, int(i)]).standard_normal(x.shape[1:])) for i in ctx.ids]
-    ).to(x.dtype)
+    ).to(device=x.device, dtype=x.dtype)  # drawn on CPU, per id
     return Explanation("random", "contribution", a, aggregate_groups(a, "contribution").float())
 
 

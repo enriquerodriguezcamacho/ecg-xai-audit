@@ -30,15 +30,15 @@ def zero_baseline(x: Tensor, ctx: XAIContext | None = None) -> Tensor:
 def lowpass_baseline(x: Tensor, ctx: XAIContext | None = None) -> Tensor:
     """x low-pass filtered at 0.5 Hz (zero-phase Butterworth) on the independent leads, derived leads regenerated."""
     sos = butter(LOWPASS_ORDER, LOWPASS_HZ, btype="low", fs=FS, output="sos")
-    u = sosfiltfilt(sos, to_independent(x).double().numpy(), axis=-1)
-    return from_independent(torch.from_numpy(u.copy())).to(x.dtype)
+    u = sosfiltfilt(sos, to_independent(x).detach().cpu().double().numpy(), axis=-1)  # scipy filter on CPU
+    return from_independent(torch.from_numpy(u.copy())).to(device=x.device, dtype=x.dtype)
 
 
 def normbeat_baseline(x: Tensor, ctx: XAIContext) -> Tensor:
     """Median NORM-only train beat (independent leads) placed at the R peaks of each record; 0 mV elsewhere."""
-    tpl = torch.as_tensor(ctx.normbeat_template, dtype=x.dtype)
+    tpl = torch.as_tensor(ctx.normbeat_template, dtype=x.dtype, device=x.device)
     length, off = tpl.shape[-1], ctx.normbeat_offset
-    u = torch.zeros(x.shape[0], len(INDEPENDENT), x.shape[-1], dtype=x.dtype)
+    u = torch.zeros(x.shape[0], len(INDEPENDENT), x.shape[-1], dtype=x.dtype, device=x.device)
     for n, rp in enumerate(ctx.rpeaks):
         for r in np.asarray(rp, dtype=int):
             a, b = r - off, r - off + length
@@ -74,12 +74,14 @@ def make_ig(baseline: str):
         a, delta = _ig(model, x, b, targets, N_STEPS)
         with torch.no_grad():
             gap = (target_logits(model, x, targets) - target_logits(model, b, targets)).abs()
-        steps = torch.full((len(x),), N_STEPS)
+        steps = torch.full((len(x),), N_STEPS, device=x.device)
         bad = delta.abs() > DELTA_TOL * gap
         if bad.any():
             a2, d2 = _ig(model, x[bad], b[bad], targets[bad], N_STEPS_RETRY)
             a[bad], delta[bad], steps[bad] = a2, d2, N_STEPS_RETRY
-        extra = {"convergence_delta": delta.numpy(), "abs_gap": gap.numpy(), "n_steps": steps.numpy()}
+        extra = {
+            k: v.detach().cpu().numpy() for k, v in (("convergence_delta", delta), ("abs_gap", gap), ("n_steps", steps))
+        }
         return Explanation(f"ig_{baseline}", "contribution", a, aggregate_groups(a, "contribution").float(), extra)
 
     return explain

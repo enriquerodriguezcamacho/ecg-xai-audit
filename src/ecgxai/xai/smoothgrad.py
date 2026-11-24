@@ -30,9 +30,10 @@ def smoothgrad(model: nn.Module, x: Tensor, targets: Tensor, ctx: XAIContext) ->
     model.eval()
     gens = [_record_generator(ctx.seed, i) for i in ctx.ids]
     acc = torch.zeros_like(x)
-    idx = torch.arange(len(x))
+    idx = torch.arange(len(x), device=x.device)
     for _ in range(N_SAMPLES):
         noise = torch.cat([electrode_noise_like(x[i : i + 1], ctx.noise_lead1_std_mv, g) for i, g in enumerate(gens)])
+        noise = noise.to(x.device)  # drawn with CPU generators (same noise on CPU and GPU)
         xn = (x + noise).requires_grad_(True)
         (grad,) = torch.autograd.grad(model(xn)[idx, targets].sum(), xn)
         acc += grad

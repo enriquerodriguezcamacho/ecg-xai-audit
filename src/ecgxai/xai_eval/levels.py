@@ -12,6 +12,7 @@ TOPK = {"time": 0.10, "group_segment": 5, "group": 2}  # top-k per level (time: 
 
 def at_level(gt: Tensor, level: str, seg: Tensor | None = None, temporal: bool = False) -> np.ndarray:
     """(N, F) features of a (N, 7, T) group-time map at ``level``; ``temporal`` uses the sum over groups (N, T)."""
+    gt = gt.detach().cpu()  # comparisons are numpy on CPU; maps may come from a GPU explainer
     if temporal:
         if level != "time":
             raise ValueError("temporal maps are compared only at the temporal marginal")

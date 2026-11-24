@@ -31,6 +31,7 @@ from ecgxai.eval.metrics import check_val_a, choose_thresholds
 from ecgxai.glassbox.regions import feature_region_map, region_importance
 from ecgxai.leads import GROUPS, INDEPENDENT
 from ecgxai.models.io import load_run
+from ecgxai.utils import resolve_device, runtime_info
 from ecgxai.xai.context import build_context, train_stats
 from ecgxai.xai.global_ import (
     cohort_profile,
@@ -78,6 +79,7 @@ def main() -> None:
     ap.add_argument("--methods", default="course")
     ap.add_argument("--only", default=",".join(CHECKS))
     ap.add_argument("--n", type=int, default=None, help="first n records of each set (smoke runs; marked partial)")
+    ap.add_argument("--device", default="cpu", choices=("cpu", "cuda"), help="cpu (default) or cuda (DGX)")
     args = ap.parse_args()
     only = set(args.only.split(","))
     if only - set(CHECKS):
@@ -89,14 +91,17 @@ def main() -> None:
     rank_val = np.array(probes["rank_val"][: args.n])
     check_val_a(rank_val)
     first, n_tag = args.runs[0], (f"_n{args.n}" if args.n else "")
+    device = resolve_device(args.device)
     model, classes = load_run(first)
-    mu = model.mu[:, 0].numpy()
-    store, status = AttributionStore(), {"runs": args.runs, "partial": args.n is not None, "not_run": {}}
+    model = model.to(device)
+    mu = model.mu[:, 0].detach().cpu().numpy()
+    store = AttributionStore()
+    status = {"runs": args.runs, "partial": args.n is not None, "not_run": {}, "runtime": runtime_info(args.device)}
 
     def records(ids):
         rows = rows_of(meta, ids)
         return (
-            torch.from_numpy(np.asarray(sig[rows], dtype=np.float32)),
+            torch.from_numpy(np.asarray(sig[rows], dtype=np.float32)).to(device),
             torch.from_numpy(np.asarray(segs["seg"][rows])),
             rows,
         )
@@ -106,6 +111,7 @@ def main() -> None:
             out = OUT / run
             out.mkdir(parents=True, exist_ok=True)
             m_run, cls_run = load_run(run)
+            m_run = m_run.to(device)
             saved = {}
             for method in resolve_methods(args.methods):
                 if not store.path(run, method, "probe_val").is_file():

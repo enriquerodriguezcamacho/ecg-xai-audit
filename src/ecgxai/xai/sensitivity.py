@@ -27,12 +27,12 @@ def cell_sensitivity(model: nn.Module, x: Tensor, targets: Tensor, seg: Tensor, 
     for k in range(0, len(x), batch):
         xg = x[k : k + batch].clone().requires_grad_(True)
         t = targets[k : k + batch]
-        (g,) = torch.autograd.grad(model(xg)[torch.arange(len(xg)), t].sum(), xg)
+        (g,) = torch.autograd.grad(model(xg)[torch.arange(len(xg), device=xg.device), t.to(xg.device)].sum(), xg)
         ig2 = independent_grad(g).double() ** 2  # (n, 8, T)
-        s = seg[k : k + batch].double()
+        s = seg[k : k + batch].to(xg.device).double()
         for gi, group in enumerate(GROUPS):
             sq = ig2[:, GROUP_IDX[group]].sum(1)  # (n, T)
-            out[k : k + batch, gi] = torch.einsum("nt,nwt->nw", sq, s).sqrt().numpy()
+            out[k : k + batch, gi] = torch.einsum("nt,nwt->nw", sq, s).sqrt().cpu().numpy()
     return out
 
 
@@ -47,7 +47,7 @@ def sensitivity_profile(
     """Columns class, group, wave, mean, q50, q90, q99, max, n (records of that target class)."""
     s = cell_sensitivity(model, x, targets, seg)
     rows = []
-    t = targets.numpy()
+    t = targets.cpu().numpy()
     for k, c in enumerate(classes):
         sel = s[t == k]
         if not len(sel):

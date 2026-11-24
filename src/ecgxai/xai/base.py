@@ -73,4 +73,4 @@ class XAIContext:
 
 def target_logits(model: nn.Module, x: Tensor, targets: Tensor) -> Tensor:
     """(N,) logits of each record's target class."""
-    return model(x)[torch.arange(len(x)), targets]
+    return model(x)[torch.arange(len(x), device=x.device), targets.to(x.device)]

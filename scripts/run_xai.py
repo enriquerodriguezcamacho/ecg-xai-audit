@@ -16,6 +16,7 @@ from ecgxai.data import REPO_ROOT
 from ecgxai.data.cache import load_meta, load_segments, load_signals, rows_of
 from ecgxai.data.probes import PROBE_PATH, probe_sha256, probe_targets
 from ecgxai.models.io import load_run
+from ecgxai.utils import resolve_device, runtime_info
 from ecgxai.xai.context import build_context, train_stats
 from ecgxai.xai.registry import EXPLAINERS, check_split_allowed, method_params, resolve_methods
 from ecgxai.xai.store import AttributionStore
@@ -36,7 +37,9 @@ def main() -> None:
         default=None,
         help="attribution store root (default results/xai)",
     )
+    ap.add_argument("--device", default="cpu", choices=("cpu", "cuda"), help="cpu (default, laptop) or cuda (DGX)")
     args = ap.parse_args()
+    device = resolve_device(args.device)
     if args.n is not None and args.store_root is None:
         raise SystemExit("--n writes partial attributions: give a separate --store-root (e.g. results/_smoke/xai)")
     if not PROBE_PATH.is_file():
@@ -46,6 +49,8 @@ def main() -> None:
         raise SystemExit("probe_ids.json hash mismatch")
     methods = resolve_methods(args.methods)
     model, classes = load_run(args.run)
+    model = model.to(device)
+    env = runtime_info(args.device)
     torch.set_num_threads(max(1, torch.get_num_threads()))
     meta, sig, seg = load_meta(), load_signals(), load_segments()
     stats = train_stats()
@@ -63,15 +68,19 @@ def main() -> None:
             parts = []
             for k in range(0, len(ids), BATCH):
                 r = rows[k : k + BATCH]
-                x = torch.from_numpy(np.asarray(sig[r], dtype=np.float32))
+                x = torch.from_numpy(np.asarray(sig[r], dtype=np.float32)).to(device)
                 ctx = build_context(ids[k : k + BATCH], r, model, stats, seg["rpeaks"], SEED)
-                parts.append(EXPLAINERS[method](model, x, torch.from_numpy(targets[k : k + BATCH]), ctx))
+                tb = torch.from_numpy(targets[k : k + BATCH]).to(device)
+                ex = EXPLAINERS[method](model, x, tb, ctx)
+                ex.native, ex.group_time = ex.native.detach().cpu(), ex.group_time.detach().cpu()
+                parts.append(ex)
             e = parts[0]
             e.native = torch.cat([p.native for p in parts])
             e.group_time = torch.cat([p.group_time for p in parts])
             e.extra = {k: np.concatenate([p.extra[k] for p in parts]) for k in e.extra}
             params = {
                 "method": method_params(method),
+                "runtime": env,
                 "seed": SEED,
                 "batch": BATCH,
                 "train_stats": {k: v for k, v in stats.items() if k != "normbeat_template"},

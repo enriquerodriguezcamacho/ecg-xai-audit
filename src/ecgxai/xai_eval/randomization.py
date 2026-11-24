@@ -34,12 +34,18 @@ def _reinit(module: nn.Module, generator_seed: int) -> None:
     """Re-initialise conv / linear weights with their default init; BatchNorm (incl. running stats) unchanged.
 
     Runs inside ``torch.random.fork_rng`` so the global torch RNG (used by stochastic explainers) is left untouched.
+    The new weights are drawn on CPU and moved back, so the re-initialisation is the same on CPU and GPU and does not
+    touch the CUDA generator.
     """
+    params = list(module.parameters())
+    device = params[0].device if params else torch.device("cpu")
+    module.to("cpu")
     with torch.random.fork_rng(devices=[]):
         torch.manual_seed(generator_seed)
         for m in module.modules():
             if isinstance(m, (nn.Conv1d, nn.Linear)):
                 m.reset_parameters()
+    module.to(device)
 
 
 def cascading_mprt(
@@ -104,12 +110,13 @@ def random_logit(
         cand = np.flatnonzero((y == 0) & (np.arange(len(y)) != t))
         rng = np.random.default_rng([seed, int(ids[n])]) if ids is not None else seq
         other.append(int(rng.choice(cand)) if len(cand) else -1)
-    other = torch.tensor(other, dtype=torch.long)
+    other = torch.tensor(other, dtype=torch.long, device=x.device)
     a0 = at_level(explainer(model, x, targets, ctx).group_time, "time", temporal=temporal)
     ok = other >= 0
     out = np.full(len(x), np.nan)
     if ok.any():
-        sub_ctx = ctx.subset(ok.numpy()) if ctx is not None else None
+        sub_ctx = ctx.subset(ok.cpu().numpy()) if ctx is not None else None
         a1 = at_level(explainer(model, x[ok], other[ok], sub_ctx).group_time, "time", temporal=temporal)
-        out[ok.numpy()] = [spearmanr(np.abs(p), np.abs(q)).statistic for p, q in zip(a0[ok.numpy()], a1, strict=True)]
+        okn = ok.cpu().numpy()
+        out[okn] = [spearmanr(np.abs(p), np.abs(q)).statistic for p, q in zip(a0[okn], a1, strict=True)]
     return out

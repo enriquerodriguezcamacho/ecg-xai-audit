@@ -58,7 +58,7 @@ def replace_u(
         (N, 12, T), dtype of ``x``; limb residuals of ``x`` preserved, unmasked samples bit-identical.
     """
     u = to_independent(x)
-    mask_u = mask_u.to(torch.bool)
+    mask_u = mask_u.to(device=x.device, dtype=torch.bool)
     mean_u = torch.as_tensor(train_mean_mv, dtype=x.dtype, device=x.device)[_IDX_INDEPENDENT]
     if strategy == "zero":
         target = torch.zeros_like(u)

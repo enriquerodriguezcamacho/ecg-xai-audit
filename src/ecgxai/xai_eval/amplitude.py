@@ -17,6 +17,7 @@ def amplitude_tracking(gt_map: Tensor, x: Tensor, temporal: bool = False) -> np.
     """(N,) Spearman(|A|, |X_g|) over all (group, t) features; gt_map (N, 7, T), x (N, 12, T) mV.
 
     ``temporal``: Spearman(|sum_g A_g(t)|, sum_g X_g(t)) over t (Grad-CAM)."""
+    x, gt_map = x.detach().cpu(), gt_map.detach().cpu()  # numpy statistics on CPU
     u = to_independent(x).double()
     limb = u[:, [INDEPENDENT.index("I"), INDEPENDENT.index("II")]].norm(dim=1, keepdim=True)
     amp = torch.cat([limb, u[:, _PRECORDIAL_IDX].abs()], dim=1)

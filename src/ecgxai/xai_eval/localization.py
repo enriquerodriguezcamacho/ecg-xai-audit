@@ -67,7 +67,7 @@ def clinical_mask(subclass: str, seg: Tensor, sub: Tensor, cfg: dict) -> Tensor:
 
 def _relevance_and_mask(a: Tensor, mask: Tensor, kind: Kind) -> tuple[np.ndarray, np.ndarray]:
     """Flattened (N, F) non-negative relevance and bool mask at the level the method is scored at."""
-    a = a.double()
+    a, mask = a.detach().cpu().double(), mask.cpu()
     if kind == "temporal":
         r, m = a.sum(1).abs(), mask.any(1)
     elif kind == "sensitivity":
