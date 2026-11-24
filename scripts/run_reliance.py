@@ -6,8 +6,8 @@ For every R9 run (rho in {0, 0.5, 0.9} x seeds 0-1): the probe_val records with 
 peaks), per-sample artefact coverage ratio of each method's CD map on the artefact version, dlogit_CD by direct
 intervention, and the population CD / macro AUROC change on val_a (stored logits with the training artefact
 assignment vs the same records without artefact). Writes results/reliance/<run>/probe_val.parquet (resumes: a run with
-a file is skipped), results/reliance/summary.json (per rho x seed and pooled numbers; P7 verdicts only once the seed
-pooling rule is decided). Every file records the runtime (sha, torch, CUDA, GPU, device).
+a file is skipped), results/reliance/summary.json (per rho x seed numbers; per-seed P7 verdicts and their
+D-036 conjunctive combination). Every file records the runtime (sha, torch, CUDA, GPU, device).
 """
 
 import argparse
@@ -29,7 +29,14 @@ from ecgxai.utils import resolve_device, runtime_info
 from ecgxai.xai.context import build_context, train_stats
 from ecgxai.xai.registry import EXPLAINERS, resolve_methods
 from ecgxai.xai_eval.criteria import load_prereg
-from ecgxai.xai_eval.reliance import artefact_coverage_ratio, artefact_versions, dlogit, p7_verdicts, summarize_rho
+from ecgxai.xai_eval.reliance import (
+    artefact_coverage_ratio,
+    artefact_versions,
+    dlogit,
+    p7_pooled,
+    p7_verdicts,
+    summarize_rho,
+)
 from ecgxai.xai_eval.stats import median_ci
 
 OUT = REPO_ROOT / "results" / "reliance"
@@ -146,25 +153,12 @@ def main() -> None:
         "population": pops,
         "per_seed": {k: {kk: vv for kk, vv in v.items() if kk != "pairs"} for k, v in per_seed.items()},
     }
-    try:
-        pooled = {
-            r: summarize_rho(
-                all_df[all_df.rho == r],
-                float(
-                    np.mean(
-                        [
-                            pops[f"resnet1d_wang_superdiag_artifact_rho{r}_s{s}_{a.sha}"]["cd_auroc_change"]
-                            for s in (0, 1)
-                        ]
-                    )
-                ),
-                ci,
-            )
-            for r in RHOS
-        }
-        summary["P7"] = p7_verdicts(pooled, pr)
-    except RuntimeError as e:
-        summary["P7"] = f"undecided rule: {e}"
+    if a.n is None:
+        seeds_v = {s: p7_verdicts({r: per_seed[f"rho{r}_s{s}"] for r in RHOS}, pr) for s in (0, 1)}
+        summary["P7_per_seed"] = seeds_v
+        summary["P7"] = p7_pooled(seeds_v)  # D-036 conjunctive
+    else:
+        summary["P7"] = "partial run (--n): no verdict"
     a.out.mkdir(parents=True, exist_ok=True)
     name = "summary.json" if a.n is None else f"summary_n{a.n}.json"
     (a.out / name).write_text(
