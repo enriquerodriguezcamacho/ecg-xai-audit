@@ -66,3 +66,7 @@ extend-exclude = [".claude", "envs", "*.md"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "NPY"]
+
+[tool.ruff.lint.isort]
+# explicit: the auto-detection varied between machines (DGX: I001 in tests/unit/test_electrode_noise.py)
+known-first-party = ["ecgxai"]
