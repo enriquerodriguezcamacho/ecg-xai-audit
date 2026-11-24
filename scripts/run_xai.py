@@ -7,6 +7,7 @@ probe_test* only for run_ids in results/frozen_models.yaml (M14).
 import argparse
 import json
 import time
+from pathlib import Path
 
 import numpy as np
 import torch
@@ -28,7 +29,16 @@ def main() -> None:
     ap.add_argument("--run", required=True)
     ap.add_argument("--methods", required=True)
     ap.add_argument("--split", required=True)
+    ap.add_argument("--n", type=int, default=None, help="first n pairs only (smoke runs; use with --store-root)")
+    ap.add_argument(
+        "--store-root",
+        type=lambda v: Path(v).resolve(),
+        default=None,
+        help="attribution store root (default results/xai)",
+    )
     args = ap.parse_args()
+    if args.n is not None and args.store_root is None:
+        raise SystemExit("--n writes partial attributions: give a separate --store-root (e.g. results/_smoke/xai)")
     if not PROBE_PATH.is_file():
         raise SystemExit("results/probe_ids.json does not exist (run scripts/make_probes.py once)")
     probes = json.loads(PROBE_PATH.read_text())
@@ -39,10 +49,11 @@ def main() -> None:
     torch.set_num_threads(max(1, torch.get_num_threads()))
     meta, sig, seg = load_meta(), load_signals(), load_segments()
     stats = train_stats()
-    store = AttributionStore()
+    store = AttributionStore(args.store_root) if args.store_root else AttributionStore()
     for split in args.split.split(","):
         check_split_allowed(args.run, split)
         ids, targets = probe_targets(probes[split], classes)  # raises if a pair has no output (no silent drops)
+        ids, targets = ids[: args.n], targets[: args.n]
         rows = rows_of(meta, ids)
         for method in methods:
             if store.path(args.run, method, split).exists():

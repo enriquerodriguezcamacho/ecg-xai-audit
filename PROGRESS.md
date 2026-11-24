@@ -65,6 +65,22 @@ Checks and anomalies (dev):
 - D-031: R4 diagnosis (no early stopping; random 2.5 s crops + 15 epochs + weight decay prevent memorisation; train
   macro AUROC 0.555) and exploratory R4b config + queue prepared, NOT launched (~1-1.2 GPU-h on one T4).
 
+- XAI smoke (5 pairs; store results/_smoke/xai_n5, battery results/_smoke/xai_eval_n5; logs/smoke_xai_n5.log): R1 s0,
+  R1 s1, R3 s0 on probe_val and R2 s0 on probe_val_sub, all 11 methods; battery 12 checks, 0 not run. Shapes
+  (5, 7, 1000), no NaN in maps or summaries. Peak RSS: make xai 2.1 GB (resnet) / 3.0 GB (xresnet); battery 2.8 GB ->
+  one job at a time on 4.8 GB. IG completeness (5 pairs, post-retry): ig_normbeat passes on every model; ig_zero /
+  ig_lowpass have samples above 0.01 on the superdiag models — R1 s0 ig_zero worst 0.21 is a sample with
+  |f(x)-f(b)| = 0.005 (ill-conditioned relative rule), R3 shows real incompleteness (|delta| 0.02-0.05 at gap ~1).
+  Measured time per pair: R1 xai ~18 s (occlusion 7 s, IG 2-4 s each), R3 xai ~49 s, battery ~4 min/pair.
+  Full-run estimate: make xai R1 s0 + s1 ~1.3 h, R3 ~1.7 h, R2 (90 pairs) ~0.5 h; battery on 125 pairs ~8 h.
+- Development intervention tables (val_a only; scripts/run_dev_intervention_tables.py; results/interventions/*/
+  table_val_dev.csv): P8.2 ROAR k=8 vs 12-lead R1 s0: -0.0018 [-0.0049, 0.0017] -> equivalent (|diff| < 0.005);
+  clinical {I} vs random k=1: -0.025 [-0.037, -0.012]; clinical k=2 / k=3 vs random: +0.004 / +0.008, CIs include 0;
+  P8.3 (R6 vs R1, matched seeds): relative TPR-gap drop 0.27 / 0.00 / -0.11, AUROC drop 0.002-0.004 -> not successful
+  on any seed (dev); P8.4 (R7 vs R1, noisy subset): +0.002 to -0.009, CIs include 0 -> not successful on any seed (dev).
+  Open rule: PREREGISTRATION does not say how P8.3 / P8.4 combine seeds (per-seed + mean +/- sd reported, no pooled
+  verdict). P8.1 (XAI subsets) and KAR wait for the lead ranking.
+
 ### IG baseline (superseded by D-030: the rule decides; the a-priori note below has no weight)
 Proposal: choose the default IG baseline on probe_val with R1 s0 GPU, by this rule (record it as a D-row before
 looking at the numbers): (1) eligible = passes P3.6 completeness (>= 95 % of samples with |delta| < 0.01 |f(x)-f(b)|);

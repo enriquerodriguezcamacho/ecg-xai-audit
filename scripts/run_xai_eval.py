@@ -60,9 +60,10 @@ SEED = 0
 class Battery:
     """Shared state of one evaluation: model, records, stored maps, context builder."""
 
-    def __init__(self, run: str, split: str, methods: list[str], n: int | None) -> None:
+    def __init__(self, run: str, split: str, methods: list[str], n: int | None, store_root=None) -> None:
         check_split_allowed(run, split)
-        self.run, self.split, self.store = run, split, AttributionStore()
+        self.run, self.split = run, split
+        self.store = AttributionStore(store_root) if store_root else AttributionStore()
         self.model, self.classes = load_run(run)
         avail = [m for m in methods if self.store.path(run, m, split).is_file()]
         self.missing_methods = sorted(set(methods) - set(avail))
@@ -439,12 +440,18 @@ def main() -> None:
     ap.add_argument("--arch-run")
     ap.add_argument("--sub-run")
     ap.add_argument("--out", type=Path, default=OUT)
+    ap.add_argument(
+        "--store-root",
+        type=lambda v: Path(v).resolve(),
+        default=None,
+        help="attribution store root (default results/xai)",
+    )
     args = ap.parse_args()
     only = set(args.only.split(","))
     unknown = only - set(CORE_CHECKS)
     if unknown:
         raise SystemExit(f"unknown checks {sorted(unknown)}; choose from {CORE_CHECKS}")
-    b = Battery(args.run, args.split, resolve_methods(args.methods), args.n)
+    b = Battery(args.run, args.split, resolve_methods(args.methods), args.n, args.store_root)
     tables, not_run = run_checks(b, only, args)
     summary, verdicts = aggregate(tables, C.load_prereg())
     out = args.out / args.run / (args.split + (f"_n{args.n}" if args.n else ""))
