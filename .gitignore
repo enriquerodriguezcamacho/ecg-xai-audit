@@ -22,3 +22,9 @@ __pycache__/
 /.worktrees/
 /report/build/
 /report/main.pdf
+# archives and credentials (never commit)
+*.zip
+*.tar.gz
+*.tgz
+kaggle.json
+.kaggle/
