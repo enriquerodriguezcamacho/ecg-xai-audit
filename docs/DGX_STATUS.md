@@ -8,7 +8,7 @@ logged deviation allowed by D-035), `torch.cuda.is_available()` True.
 | Stage | Status | Start | End | Wall time | Peak GPU mem | Notes |
 |---|---|---|---|---|---|---|
 | bootstrap | ok | 20:56 | 21:22 | 26 min (try 2: 25 min, mostly PTB-XL download + cache) | — | try 1 failed (Fixes 1); cache matches the manifest |
-| a smoke | **ok** (try 5, code 09a2650) | 21:22 | | | | try 3: battery ran, cut-and-resume identity failed (GPU nondeterminism) |
+| a smoke | **ok** (try 5, code 09a2650) | 21:42 | 21:47 | 6 min (CUDA tests 2 min, 5-pair XAI x4 models, battery plain + cut/resume) | not measured (sampler broken until 21:48) | CUDA tests 38 passed; compare_battery: 12 tables, 0 differences |
 | b r4b | in progress | 21:48 | | | | ~22 s/epoch, 100 epochs -> ~37 min expected |
 | c xai | pending | | | | | |
 | d battery | pending | | | | | |
