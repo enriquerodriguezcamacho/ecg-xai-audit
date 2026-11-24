@@ -133,7 +133,8 @@ INTERVENTION_TABLES = {
             "set_size_F",
             "set_size_M",
         ],
-        "T6 (development): calibration and conformal risk control (CRC calibrated on the conformal half of fold 9, evaluated on val_a)",
+        "T6 (development): calibration and conformal risk control"
+        " (CRC calibrated on the conformal half of fold 9, evaluated on val_a)",
     ),
 }
 

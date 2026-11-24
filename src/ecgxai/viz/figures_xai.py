@@ -26,6 +26,8 @@ WAVE_COLOURS = dict(zip(WAVES, OKABE_ITO[: len(WAVES)], strict=True))
 
 
 def _save(fig: plt.Figure, out: Path, fig_id: str, note: str) -> list[Path]:
+    if not fig.get_constrained_layout():
+        fig.tight_layout(rect=(0, 0.03, 1, 0.96))  # rotated method names must not run into the next row's titles
     if note:
         fig.text(0.01, 0.005, note, fontsize=6, color="0.4", ha="left", va="bottom")
     out.mkdir(parents=True, exist_ok=True)
@@ -201,7 +203,7 @@ def fig_f7(eval_dir: Path, out: Path, note: str = "") -> list[Path]:
     apply()
     d = pd.read_parquet(eval_dir / "localization.parquet")
     subs = sorted(d["class"].unique())
-    fig, axes = plt.subplots(2, (len(subs) + 1) // 2, figsize=(4 * ((len(subs) + 1) // 2), 6.5), squeeze=False)
+    fig, axes = plt.subplots(2, (len(subs) + 1) // 2, figsize=(4 * ((len(subs) + 1) // 2), 8), squeeze=False)
     for k, c in enumerate(subs):
         ax = axes.flat[k]
         g = d[d["class"] == c]
