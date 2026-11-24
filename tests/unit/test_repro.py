@@ -51,3 +51,21 @@ def test_metric_and_flag_diff() -> None:
     assert flag_diff({"ig_zero": {"P3.6": "pass"}}, {"ig_zero": {"P3.6": "fail"}}) == [
         "ig_zero P3.6: cpu pass vs gpu fail"
     ]
+
+
+def test_classify_shas_accepts_docs_only_and_queue_branch() -> None:
+    from ecgxai.xai_eval.repro import classify_shas
+
+    diffs = {"a0f1bdd": "", "01461dd": " scripts/run_reliance.py | 10 +", "deadbee": None, "c0ffee0": " src/x.py | 1 +"}
+    shas = {
+        "09a2650": ["runs/r4b/run.json"],
+        "a0f1bdd": ["xai_eval/R1/probe_val/verdicts.json"],
+        "01461dd": ["reliance/summary.json", "global/R1/status.json"],
+    }
+    rep = classify_shas(shas, "09a2650", lambda r, s: diffs[s], queue_prefixes=("reliance/", "global/"))
+    st = {r["sha"]: r["status"] for r in rep["shas"]}
+    assert rep["ok"] and st == {"09a2650": "reference", "a0f1bdd": "same code", "01461dd": "queue branch"}
+    bad = classify_shas({"c0ffee0": ["xai/R1/saliency/probe_val.npz"]}, "09a2650", lambda r, s: diffs[s], ("global/",))
+    assert not bad["ok"] and bad["shas"][0]["status"] == "code differs"
+    unk = classify_shas({"deadbee": ["xai_eval/v.json"]}, "09a2650", lambda r, s: diffs[s])
+    assert not unk["ok"] and unk["shas"][0]["status"] == "unknown sha"

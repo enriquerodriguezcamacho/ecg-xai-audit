@@ -3,7 +3,11 @@
 uv run python scripts/import_dgx.py <results_dgx.tar.gz> [<results_dgx_extra.tar.gz> <results_q1.tar.gz> ...]
 
 1. every tar: gzip / member check (no absolute or .. paths), extracted to a fresh results/dgx_inbox/<stamp>/;
-2. results/dgx_env.json and every battery verdicts.json must say device cuda;
+2. results/dgx_env.json and every battery verdicts.json must say device cuda; every git sha recorded in the imported
+   outputs is checked against the DGX code sha (--code-sha, default 09a2650): a different sha is accepted only if
+   `git diff --stat <code-sha> <sha> -- src scripts configs` is empty (e.g. the DGX_STATUS commits that landed on master
+   during run_all: stage c / d carry a0f1bdd) or, for queue-stage outputs, if it is the feature-branch code of
+   docs/DGX_QUEUE.md; the result goes to results/repro/import_report.json;
 3. the laptop CPU store results/xai -> results/xai_cpu (once); the GPU store -> results/xai (new run/method dirs only);
    results/xai_eval, xai_eval_r4b, xai_eval_seeds, global, reliance copied without overwriting anything;
 4. R4b (if present) imported with scripts/kaggle/import_runs.py and re-evaluated on CPU (reeval_runs.py);
@@ -27,12 +31,19 @@ import pandas as pd
 
 from ecgxai.data import REPO_ROOT
 from ecgxai.xai.store import AttributionStore
-from ecgxai.xai_eval.repro import attribution_diff, flag_diff, metric_diff
+from ecgxai.xai_eval.repro import attribution_diff, classify_shas, flag_diff, git_code_diff, metric_diff
 
 RES = REPO_ROOT / "results"
 PY = sys.executable
 R1, R1S1 = "resnet1d_wang_superdiag_s0_597f401", "resnet1d_wang_superdiag_s1_597f401"
 R2, R3 = "resnet1d_wang_subdiag_s0_597f401", "xresnet1d50_superdiag_s0_597f401"
+DGX_CODE_SHA = "09a2650"  # master with every DGX fix (TF32 off, deterministic flags; D-037)
+QUEUE_PREFIXES = (  # outputs of docs/DGX_QUEUE.md stages run from the feature-branch worktree
+    "xai_eval_seeds/",
+    "global/",
+    "reliance/",
+    "runs/resnet1d_wang_superdiag_leads_xai_",
+)
 
 
 def log(msg: str) -> None:
@@ -79,6 +90,30 @@ def store_device(root: Path) -> set[str]:
     return devs
 
 
+def recorded_shas(results_dir: Path) -> dict[str, list[str]]:
+    """{git sha: [paths relative to results/]} from the runtime records of an extracted bundle (store .npz meta,
+    run.json, verdicts.json, status.json, summary*.json); ig_baseline_selection.json counts as a queue output."""
+    out: dict[str, list[str]] = {}
+
+    def add(sha, f):
+        if sha:
+            out.setdefault(str(sha), []).append(str(f.relative_to(results_dir)))
+
+    for f in results_dir.rglob("*.npz"):
+        if not f.name.startswith("_"):
+            with np.load(f) as z:
+                add(json.loads(str(z["meta"])).get("params", {}).get("runtime", {}).get("git_sha"), f)
+    for f in results_dir.rglob("*.json"):
+        if f.name in ("run.json", "verdicts.json", "status.json") or f.name.startswith("summary"):
+            try:
+                d = json.loads(f.read_text())
+            except ValueError:
+                continue
+            if isinstance(d, dict):
+                add(d.get("git_sha") or (d.get("runtime") or {}).get("git_sha"), f)
+    return out
+
+
 def compare(inbox_root: Path) -> dict:
     cpu, gpu = AttributionStore(RES / "xai_cpu"), AttributionStore(RES / "xai")
     attr = []
@@ -112,6 +147,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("tars", nargs="+", type=Path)
     ap.add_argument("--skip-figures", action="store_true")
+    ap.add_argument("--code-sha", default=DGX_CODE_SHA, help="code sha the DGX outputs must match (D-037)")
     a = ap.parse_args()
     inbox = RES / "dgx_inbox" / time.strftime("%Y%m%d_%H%M%S")
     inbox.mkdir(parents=True)
@@ -126,6 +162,19 @@ def main() -> None:
     if env and env.get("device") != "cuda":
         raise SystemExit(f"dgx_env.json device {env.get('device')} != cuda")
     log(f"DGX runtime: {env}")
+    (RES / "repro").mkdir(exist_ok=True)
+    prov = classify_shas(
+        recorded_shas(inbox / "results"),
+        a.code_sha,
+        lambda ref, sha: git_code_diff(ref, sha, REPO_ROOT),
+        QUEUE_PREFIXES,
+    )
+    report = {"inbox": str(inbox), "tars": [str(t) for t in a.tars], "dgx_env": env, "provenance": prov}
+    (RES / "repro" / "import_report.json").write_text(json.dumps(report, indent=1) + "\n")
+    for r in prov["shas"]:
+        log(f"sha {r['sha']}: {r['status']} ({r['n_outputs']} outputs){' ' + r['diff'] if r['diff'] else ''}")
+    if not prov["ok"]:
+        raise SystemExit("provenance check failed (results/repro/import_report.json); nothing merged")
     gpu_store = inbox / "results" / "xai"
     if gpu_store.is_dir():
         devs = store_device(gpu_store)
@@ -175,9 +224,10 @@ def main() -> None:
                 R2,
             ]
         )
-    (RES / "repro").mkdir(exist_ok=True)
     rep = compare(inbox)
     (RES / "repro" / "cpu_vs_gpu.json").write_text(json.dumps(rep, indent=1, default=str) + "\n")
+    report["cpu_vs_gpu"] = {k: v for k, v in rep.items() if k != "attributions"}
+    (RES / "repro" / "import_report.json").write_text(json.dumps(report, indent=1, default=str) + "\n")
     log(
         f"CPU vs GPU: {len(rep['attributions'])} store entries compared; outside tolerance: "
         f"{rep['attributions_outside_tolerance']}; metrics: {rep.get('metrics')}"
