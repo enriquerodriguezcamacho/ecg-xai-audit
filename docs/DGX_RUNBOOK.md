@@ -13,6 +13,11 @@ WSL steps at the start and the end. Nothing here touches fold 10 (`probe_test*`,
 | `code.tar.gz` | only if the DGX cannot reach GitHub | `git archive` of SHA (no data, results, checkpoints or credentials) |
 | `cache.tar` | only if the DGX cannot reach PhysioNet | data/processed + the two PTB-XL CSVs, checked against configs/kaggle/cache_manifest.sha256 |
 
+## DGX facts (human, 2026-11-24 20:32)
+NVIDIA H200 MIG slice (1g, 16 GiB, 16 SMs), driver 580.196.07, CUDA 13.0 (-> PyTorch index cu130); PyPI, physionet.org
+and github.com reachable; tmux, uv, gh, git, python3 present; work directory ~/XAI (11 TB free). Paths below use it:
+uploads in `~/XAI/ecgxai-upload`, repo in `~/XAI/ecg-xai-audit`.
+
 ## 1. GitHub token (only if the DGX reaches GitHub)
 GitHub -> Settings -> Developer settings -> Personal access tokens -> Fine-grained tokens -> Generate new token:
 repository access "Only select repositories" = `enriquerodriguezcamacho/ecg-xai-audit`; permissions: Contents =
@@ -21,13 +26,13 @@ bootstrap.sh (hidden), never written to a file, and the cloned repo's remote URL
 DGX work is done.
 
 ## 2. On the DGX: upload and bootstrap
-1. In code-server, create `~/ecgxai-upload/` and drag in `bootstrap.sh`, `SHA.txt`, `ckpt.tar.gz` (and `code.tar.gz`
+1. In code-server, create `~/XAI/ecgxai-upload/` and drag in `bootstrap.sh`, `SHA.txt`, `ckpt.tar.gz` (and `code.tar.gz`
    / `cache.tar` only for the plan-B cases above).
 2. Terminal:
    ```bash
    nvidia-smi                                    # paste the output to Claude
-   curl -sI https://github.com | head -1; curl -sI https://physionet-open.s3.amazonaws.com | head -1; python3 -m pip download --no-deps -d /tmp/x uv -q && echo pypi-ok
-   cd ~/ecgxai-upload && SHA=$(cat SHA.txt) bash bootstrap.sh
+   curl -sI https://physionet-open.s3.amazonaws.com/ptb-xl/1.0.3/RECORDS | head -1   # the download mirror itself
+   cd ~/XAI/ecgxai-upload && SHA=$(cat SHA.txt) UPLOAD=~/XAI/ecgxai-upload REPO_DIR=~/XAI/ecg-xai-audit bash bootstrap.sh
    ```
    bootstrap.sh is idempotent (re-run it after any failure). It clones the repo at SHA (or unpacks code.tar.gz),
    creates the venv from uv.lock, installs torch CUDA wheels for the driver's CUDA (2.15.0 if available, else the
@@ -36,7 +41,7 @@ DGX work is done.
 
 ## 3. Run everything
 ```bash
-cd ~/ecg-xai-audit && bash scripts/dgx/launch.sh       # tmux session "dgx" (nohup if tmux is missing)
+cd ~/XAI/ecg-xai-audit && bash scripts/dgx/launch.sh       # tmux session "dgx" (nohup if tmux is missing)
 tail -f logs/dgx_run_all.log                           # progress (Ctrl-C stops tail only)
 ls results/dgx_stages                                  # smoke.done, r4b.done, xai.done, battery.done
 ```
@@ -47,7 +52,7 @@ is skipped when done and resumes from checkpoints, so if the session ends just r
 in a new session. Rough GPU time: (a) 10-20 min, (b) about 1 h, (c) 20-60 min, (d) 1-3 h (to be measured).
 
 ## 4. Download
-`~/ecg-xai-audit/results_dgx.tar.gz` is rebuilt after every stage (cumulative: maps, battery, R4b run, stage markers,
+`~/XAI/ecg-xai-audit/results_dgx.tar.gz` is rebuilt after every stage (cumulative: maps, battery, R4b run, stage markers,
 environment, logs). In code-server: Explorer -> right-click `results_dgx.tar.gz` -> Download, into
 `C:\Users\pekik\Downloads\`. It can be downloaded after any stage.
 

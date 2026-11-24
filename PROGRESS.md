@@ -112,6 +112,13 @@ Checks and anomalies (dev):
 - Pending after the CPU make xai (~15:30-16:30), without competing with it: real-data checkpoint identity (now in DGX
   stage a), D-033 pooled verdict in the P8.3 / P8.4 tables, P8.1 + KAR after the lead ranking, CPU vs GPU comparison.
 
+- CPU `make xai` finished 19:51 (EXIT 0; logs/xai_full.log): R1 s0 1.0 h, R1 s1 6.7 h, R3 s0 1.3 h, R2 s0 0.4 h.
+  Anomaly: R1 s1 occlusion took 22 735 s vs 2 318 s for R1 s0 (same method, same pairs); the other methods were not
+  slower, so it is machine-side (contention / laptop suspend), not the code; maps are complete. This store is the
+  CPU reproducibility reference (D-035); official maps come from the DGX.
+- DGX facts (20:32): H200 MIG 1g slice, 16 GiB, CUDA 13.0 (cu130), PyPI / PhysioNet / GitHub reachable, tmux / uv /
+  gh / git present; work dir ~/XAI. Runbook updated.
+
 ### IG baseline (superseded by D-030: the rule decides; the a-priori note below has no weight)
 Proposal: choose the default IG baseline on probe_val with R1 s0 GPU, by this rule (record it as a D-row before
 looking at the numbers): (1) eligible = passes P3.6 completeness (>= 95 % of samples with |delta| < 0.01 |f(x)-f(b)|);
