@@ -211,7 +211,7 @@ def _make_input(inp: Path, files: dict[str, bytes], layout: str) -> None:
             (root / name).write_bytes(data)
 
 
-@pytest.mark.parametrize("cell_name", ["interactive_cell", "interactive_cell_s2"])
+@pytest.mark.parametrize("cell_name", ["interactive_cell", "interactive_cell_s2", "interactive_cell_r4b"])
 @pytest.mark.parametrize("layout", ["tar", "extracted"])
 def test_interactive_cells_stage_code_zip_and_resume(tmp_path, monkeypatch, cell_name, layout) -> None:
     import importlib
@@ -219,23 +219,25 @@ def test_interactive_cells_stage_code_zip_and_resume(tmp_path, monkeypatch, cell
 
     work, inp, code = tmp_path / "working", tmp_path / "input", tmp_path / "x" / "code"
     work.mkdir()
-    _make_input(inp, _fake_code(work), layout)
+    sha = "60e5fa0" if cell_name.endswith("r4b") else "597f401"
+    _make_input(inp, _fake_code(work, sha=sha), layout)
     monkeypatch.setenv("ECGXAI_KAGGLE_WORK", str(work))
     monkeypatch.setenv("ECGXAI_KAGGLE_INPUT", str(inp))
     monkeypatch.setenv("ECGXAI_KAGGLE_CODE", str(code))
     cell = importlib.reload(importlib.import_module(cell_name))
     cell.main()
-    zip_path = work / ("results_s2.zip" if cell_name.endswith("s2") else "results_s1.zip")
+    zip_path = cell.ZIP
     with zipfile.ZipFile(zip_path) as z:
         names = set(z.namelist())
     assert {"results/runs/r4_s0_597f401/metrics_val.json", "results/runs/r1_s1_597f401/metrics_val.json"} <= names
     assert not zip_path.with_name(zip_path.name + ".tmp").exists()
     cfg = json.loads((work / "seen_config.json").read_text())
-    if cell_name.endswith("s2"):  # queue written into the staged code tree after copying the code
+    if hasattr(cell, "QUEUE_TEXT"):  # queue written into the staged code tree after copying the code
         q = (code / cfg["queue"]).read_text()
-        assert q == cell.QUEUE_TEXT and sum(1 for x in q.splitlines() if x and not x.startswith("#")) == 37
+        n_lines = sum(1 for x in q.splitlines() if x and not x.startswith("#"))
+        assert q == cell.QUEUE_TEXT and n_lines == {"interactive_cell_s2": 37, "interactive_cell_r4b": 1}[cell_name]
     cell.main()  # re-run in the same session: code staged again, working dir kept
-    assert (code / "CODE_SHA").read_text().strip() == "597f401"
+    assert (code / "CODE_SHA").read_text().strip() == sha
 
 
 def test_cell_refuses_two_code_trees_and_wrong_sha(tmp_path, monkeypatch) -> None:

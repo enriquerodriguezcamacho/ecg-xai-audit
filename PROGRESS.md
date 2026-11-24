@@ -91,6 +91,11 @@ Checks and anomalies (dev):
   after 3 blocks and resumed equals the uncheckpointed run (tests/unit/test_run_xai_eval.py). The same check on the
   real 5-pair smoke (cut half-way) is done AFTER make xai (one compute job at a time).
 
+- R4b prepared for Kaggle (D-031; not launched): code dataset of 60e5fa0 in results/kaggle_push/code_60e5fa0/
+  (code.tar.gz: code only, no data / results / checkpoints / credentials; contains the R4b config, rule and queue),
+  copy in C:\\Users\\pekik\\Downloads\\ecgxai-r4b\\ with the cell (scripts/kaggle/interactive_cell_r4b.py); import later with
+  `import_runs.py --inbox results/kaggle_inbox/r4b --sha 60e5fa0` + reeval_runs.
+
 ### IG baseline (superseded by D-030: the rule decides; the a-priori note below has no weight)
 Proposal: choose the default IG baseline on probe_val with R1 s0 GPU, by this rule (record it as a D-row before
 looking at the numbers): (1) eligible = passes P3.6 completeness (>= 95 % of samples with |delta| < 0.01 |f(x)-f(b)|);
