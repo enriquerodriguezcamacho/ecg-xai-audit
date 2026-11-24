@@ -1,0 +1,72 @@
+"""CPU vs GPU reproducibility check with the tolerances fixed in D-035 (before any GPU result).
+
+(1) Attributions, per run x method: r_i = max |A_gpu - A_cpu| / max |A_cpu| per sample over the (7, T) map; reproducible
+if the 99th percentile of r is <= 1e-3 (saliency, ixg, gradcam1d, occlusion, controls) or <= 1e-2 (IG baselines,
+SmoothGrad); IG samples whose retry decision differs between devices are counted separately and excluded.
+(2) Store-only metrics: |median_gpu - median_cpu| <= 0.01 per (check, method, metric, level / subclass); the P3.6 and
+P4.2 flags must coincide. Violations are reported, never fixed by re-running.
+"""
+
+import numpy as np
+import pandas as pd
+
+TOL_DETERMINISTIC, TOL_STOCHASTIC, TOL_METRIC = 1e-3, 1e-2, 0.01
+STOCHASTIC_PREFIX = ("ig_", "smoothgrad")
+STORE_ONLY = ("completeness", "agreement", "complexity", "amplitude", "localization", "seed", "arch")
+
+
+def attribution_diff(cpu: dict, gpu: dict, method: str) -> dict:
+    """Compare two AttributionStore entries of the same run, method and split."""
+    if not np.array_equal(cpu["ids"], gpu["ids"]) or not np.array_equal(cpu["targets"], gpu["targets"]):
+        raise ValueError(f"{method}: CPU and GPU stores hold different pairs")
+    a, b = cpu["group_time"].astype(np.float64), gpu["group_time"].astype(np.float64)
+    keep = np.ones(len(a), bool)
+    n_retry_diff = 0
+    if "extra_n_steps" in cpu and "extra_n_steps" in gpu:
+        keep = cpu["extra_n_steps"] == gpu["extra_n_steps"]
+        n_retry_diff = int((~keep).sum())
+    scale = np.abs(a).reshape(len(a), -1).max(1)
+    r = np.abs(a - b).reshape(len(a), -1).max(1) / np.maximum(scale, 1e-12)
+    r = r[keep]
+    tol = TOL_STOCHASTIC if method.startswith(STOCHASTIC_PREFIX) else TOL_DETERMINISTIC
+    p99 = float(np.quantile(r, 0.99)) if len(r) else float("nan")
+    return {
+        "method": method,
+        "n": int(len(a)),
+        "n_retry_decision_differs": n_retry_diff,
+        "p99_rel_diff": p99,
+        "max_rel_diff": float(r.max()) if len(r) else float("nan"),
+        "tolerance": tol,
+        "reproducible": bool(np.isfinite(p99) and p99 <= tol),
+    }
+
+
+def metric_diff(summary_cpu: pd.DataFrame, summary_gpu: pd.DataFrame) -> pd.DataFrame:
+    """Median differences of the store-only checks; key = check, method, metric and the optional level / subclass /
+    strategy / step columns present in both summaries."""
+    keys = [
+        k
+        for k in ("check", "method", "metric", "level", "subclass", "strategy", "step")
+        if k in summary_cpu.columns and k in summary_gpu.columns
+    ]
+    c = summary_cpu[summary_cpu["check"].isin(STORE_ONLY)][keys + ["median"]]
+    g = summary_gpu[summary_gpu["check"].isin(STORE_ONLY)][keys + ["median"]]
+    m = c.merge(g, on=keys, suffixes=("_cpu", "_gpu"), how="inner")
+    m["abs_diff"] = (m["median_cpu"] - m["median_gpu"]).abs()
+    m["within_tolerance"] = m["abs_diff"].fillna(0) <= TOL_METRIC
+    return m
+
+
+def flag_diff(verdicts_cpu: dict, verdicts_gpu: dict) -> list[str]:
+    """Methods whose P3.6 or P4.2 flag differs between devices."""
+    out = []
+    for m in sorted(set(verdicts_cpu) & set(verdicts_gpu)):
+        if m.startswith("_"):
+            continue
+        for k in ("P3.6", "P4.2_amplitude_tracking"):
+            if k in verdicts_cpu[m] and k in verdicts_gpu[m] and verdicts_cpu[m][k] != verdicts_gpu[m][k]:
+                out.append(f"{m} {k}: cpu {verdicts_cpu[m][k]} vs gpu {verdicts_gpu[m][k]}")
+    return out
+
+
+__all__ = ["attribution_diff", "metric_diff", "flag_diff", "STORE_ONLY"]
