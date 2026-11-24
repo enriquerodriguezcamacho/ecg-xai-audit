@@ -11,7 +11,9 @@ logged deviation allowed by D-035), `torch.cuda.is_available()` True.
 | a smoke | **ok** (try 5, code 09a2650) | 21:42 | 21:47 | 6 min (CUDA tests 2 min, 5-pair XAI x4 models, battery plain + cut/resume) | not measured (sampler broken until 21:48) | CUDA tests 38 passed; compare_battery: 12 tables, 0 differences |
 | b r4b | **ok** | 21:48 | 22:24 | 36 min (22 s/epoch x 100) | 2.2 GiB (nvidia-smi, 10 s samples) | run resnet1d_wang_superdiag_shuffled_memorize_s0_09a2650; last ckpt epoch 100; train loss 0.58 -> 0.11 (memorises; R4 stayed at 0.54); val_a macro AUROC 0.466 [0.441, 0.492] (exploratory, D-031) |
 | c xai | **ok** | 22:24 | 22:31 | 7 min (R1 s0 1.4 min, R1 s1 1.4 min, R3 s0 3.0 min, R2 s0 1.0 min) | 1.9 GiB | 45 stores (4 runs x 11 methods + check); check_outputs: 41 PASS, 4 FAIL = P3.6 completeness results, not errors: ig_zero on R1 s0 (7/125 samples >= 0.01), R2 s0 (5/90), R3 s0 (22/125); ig_lowpass on R3 s0 (23/125). ig_normbeat passes on all 4 runs |
-| d battery | in progress | 22:31 | | | | |
+| d battery | **ok** | 22:31 | 22:50 | 19 min (core 16 min, R4b label randomisation 3 min) | 2.1 GiB | core: 12 checks, 0 not run -> results/xai_eval/<R1 s0>/probe_val; exploratory R4b label check: 1 check -> results/xai_eval_r4b/ |
+| **run_all.sh** | **ALL STAGES DONE, EXIT 0** | 21:42 | 22:50 | 68 min (final launch) | 2.2 GiB | markers smoke, r4b, xai, battery |
+| Q2 IG-baseline selection | **ok** (worktree, branch 01461dd) | 22:52 | 22:52 | 2 s | — | see Queue below |
 
 ## Fixes / incidents
 - 20:56 bootstrap try 1 failed (`ModuleNotFoundError: torch._compile`): while bootstrap.sh installed the cu130
@@ -66,8 +68,27 @@ logged deviation allowed by D-035), `torch.cuda.is_available()` True.
 - Pre-existing, not touched: `make lint` fails at f915f36 on tests/unit/test_electrode_noise.py (I001 import order);
   the changed files pass ruff check / format.
 
+## Provenance notes
+- Runs record `git_sha` from HEAD when each script starts: stage b R4b carries 09a2650; stage c / d outputs carry
+  later master shas (e.g. the battery a0f1bdd) because DGX_STATUS commits landed on master while run_all ran. Those
+  commits touch only docs/DGX_STATUS.md (`git diff --stat 09a2650 a0f1bdd -- src scripts tests configs` empty), so
+  the code is identical to 09a2650.
+- Queue stages run from the worktree ~/XAI/wt-feat (detached at origin/feat/m10-m12-analysis) with
+  `PYTHONPATH=~/XAI/wt-feat/src .venv/bin/python` (overrides the editable install of master); data/, results/ and
+  .venv are symlinks to the main repo, logs/ is the worktree's own (logs/q2_select_ig_baseline.log). The branch
+  contains every DGX fix (merged master up to 742d450). The master checkout was not changed.
+
+## Queue (docs/DGX_QUEUE.md on origin/feat/m10-m12-analysis, read 22:51)
+- Q2 done: `{"winner": "ig_lowpass", "passes_P3.6": true, "winner_changes_with_mean_only": false}`. P3.1 scores
+  ({interp, mean}): ig_zero 4.420 (P3.6 fail -> not eligible), ig_lowpass 4.314 (pass), ig_normbeat 3.011 (pass);
+  mean-only: 7.278 / 6.964 / 5.042, same winner. Output results/xai_eval/<R1 s0>/probe_val/ig_baseline_selection.json.
+- Q1, Q3, Q4, Q5: blocked, see Blockers.
+
 ## Blockers
-None.
+- **ckpt2.tar.gz not uploaded** (queue Q0, human): ~/XAI/ecgxai-upload/ holds only bootstrap.sh, SHA.txt,
+  ckpt.tar.gz. Q1 (R1 s2-s4 maps + seed stability) and Q5 (R9 reliance) need it; Q3 (global + lead ranking) needs Q1's
+  R1 s2 maps; Q4 (R5 XAI subsets) needs Q3's lead_ranking.json. Upload ckpt2.tar.gz to ~/XAI/ecgxai-upload/ and the
+  DGX session continues with Q0 -> Q1 -> Q3 -> Q4 -> Q5.
 
 ## Result bundles
 | Bundle | Path | Size |
