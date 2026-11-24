@@ -14,6 +14,9 @@ logged deviation allowed by D-035), `torch.cuda.is_available()` True.
 | d battery | **ok** | 22:31 | 22:50 | 19 min (core 16 min, R4b label randomisation 3 min) | 2.1 GiB | core: 12 checks, 0 not run -> results/xai_eval/<R1 s0>/probe_val; exploratory R4b label check: 1 check -> results/xai_eval_r4b/ |
 | **run_all.sh** | **ALL STAGES DONE, EXIT 0** | 21:42 | 22:50 | 68 min (final launch) | 2.2 GiB | markers smoke, r4b, xai, battery |
 | Q2 IG-baseline selection | **ok** (worktree, branch 01461dd) | 22:52 | 22:52 | 2 s | — | see Queue below |
+| Q0 ckpt2 | **ok** | 23:45 | 23:45 | seconds | — | uploaded by the human; 72 files, `sha256sum -c results/ckpt2_manifest.sha256` OK |
+| Q1 R1 s2-s4 maps + P5.2 seeds | **ok** (master 87cc72f) | 23:45 | 23:50 | 4.4 min (80 s per run + 12 s seed check) | 1.7 GiB | EXIT 0; logs/q1.log |
+| Q3 global + lead ranking | in progress (worktree, branch 1f5de3d) | 23:52 | | | | IG baseline lowpass (Q2); ~/XAI/wt-feat/logs/q3.log |
 
 ## Fixes / incidents
 - 20:56 bootstrap try 1 failed (`ModuleNotFoundError: torch._compile`): while bootstrap.sh installed the cu130
@@ -82,13 +85,12 @@ logged deviation allowed by D-035), `torch.cuda.is_available()` True.
 - Q2 done: `{"winner": "ig_lowpass", "passes_P3.6": true, "winner_changes_with_mean_only": false}`. P3.1 scores
   ({interp, mean}): ig_zero 4.420 (P3.6 fail -> not eligible), ig_lowpass 4.314 (pass), ig_normbeat 3.011 (pass);
   mean-only: 7.278 / 6.964 / 5.042, same winner. Output results/xai_eval/<R1 s0>/probe_val/ig_baseline_selection.json.
-- Q1, Q3, Q4, Q5: blocked, see Blockers.
+- Q1 done: P5.2 (seed stability over R1 s0-s4) — stable: saliency, smoothgrad, occlusion, ig_lowpass, random,
+  input, edge; not stable: ixg, ig_zero, ig_normbeat, gradcam1d (results/xai_eval_seeds/<R1 s0>/probe_val/verdicts.json).
+- Worktree moved to the branch head 1f5de3d before Q3 (queue file unchanged; contains master up to 87cc72f).
 
 ## Blockers
-- **ckpt2.tar.gz not uploaded** (queue Q0, human): ~/XAI/ecgxai-upload/ holds only bootstrap.sh, SHA.txt,
-  ckpt.tar.gz. Q1 (R1 s2-s4 maps + seed stability) and Q5 (R9 reliance) need it; Q3 (global + lead ranking) needs Q1's
-  R1 s2 maps; Q4 (R5 XAI subsets) needs Q3's lead_ranking.json. Upload ckpt2.tar.gz to ~/XAI/ecgxai-upload/ and the
-  DGX session continues with Q0 -> Q1 -> Q3 -> Q4 -> Q5.
+None (ckpt2.tar.gz arrived ~23:44; Q0 -> Q1 -> Q3 -> Q4 -> Q5 continue).
 
 ## Result bundles
 | Bundle | Path | Size |
