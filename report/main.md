@@ -7,10 +7,16 @@ Rules while filling it in:
 - every claim about what the model uses goes through the xai-critic subagent first; its verdict is logged in PROGRESS.md;
 - attributions are discussed at lead-group level (limb, V1..V6), never for a single limb lead;
 - failed pre-registered criteria are reported as failed (docs/PREREGISTRATION.md); deviations are listed (§2.6).
-[TBD] marks content that needs a result; [CRITIC] marks a claim that must be checked before it is written.
+[TBD-XAI] = needs the M9-M12 explanation results; [TBD-FINAL] = a fold-10 number from results/final (M14);
+[CRITIC] = a claim that must pass the xai-critic subagent before it is written. Cards: docs/model_card.md, docs/data_card.md.
 -->
 
 # Introduction
+
+Deep 12-lead ECG classifiers reach high AUROC on public benchmarks, and their heatmaps look convincing. A cardiology
+service that receives such a heatmap, and a manufacturer that cites it in its technical documentation, need to know
+whether it reflects what the model actually uses. We audit the explanations of a 1D ResNet trained on PTB-XL end to
+end, with every pass / fail criterion fixed before the first explanation was computed.
 <!-- budget 0.6 pages -->
 - Question: can a cardiologist trust the explanations that come with a deep 12-lead ECG classifier's prediction?
 - Stakeholders: the cardiology service that reads explanations next to predictions; the regulatory team of a
@@ -25,6 +31,8 @@ Rules while filling it in:
 <!-- budget 1.4 pages -->
 
 ## Data
+
+Data card: docs/data_card.md. Numbers below are the fixed dataset facts (no model result).
 - PTB-XL 1.0.3 [@wagner2022ptbxl; @wagner2020ptbxl] at 100 Hz, 10 s; superdiagnostic multi-label task (NORM, MI, STTC, CD, HYP) and diagnostic subclasses
   for localisation; PTB-XL+ 1.0.1 [@strodthoff2023ptbxlplus_data; @strodthoff2023ptbxlplus] features (glass-box) and ECGDeli fiducials (wave segments).
 - Splits: folds 1-8 train; fold 9 split by patient into val_a (development) and val_b (conformal calibration);
@@ -68,6 +76,9 @@ segments (skeleton figure F1 from M7). \label{fig:f1}](F1.pdf){width=95%}
 <!-- budget 2.2 pages -->
 
 ## Model performance [T1]
+
+[TBD-FINAL] Macro AUROC of the main model on fold 10 with patient-bootstrap CI, next to the glass-box baselines (EBM,
+elastic-net LR) and the trivial baselines.
 - [TBD] macro AUROC with patient-bootstrap CI vs glass-box and trivial baselines; price of opacity.
 
 ## What the model uses [F2, F3]
@@ -75,6 +86,10 @@ segments (skeleton figure F1 from M7). \label{fig:f1}](F1.pdf){width=95%}
   glass-box importance that maps to no cell).
 
 ## Do the explanations deserve trust? [F4, F5, F6, F7, T2]
+
+[TBD-XAI] Randomisation (P2), faithfulness with the random floor and the informative-strategy flag (P3), IG
+completeness on the relative pre-registered criterion with the absolute error as a non-pre-registered complement
+(D-032), stability (P5), localisation (P6), labels (P9, D-021). The R4 caveat (D-031) is stated with P2.2.
 - [TBD] randomisation, faithfulness (with the random floor and the informative-strategy flag), stability, localisation
   (plausibility is not faithfulness, P6.3); the T2 scorecard with the P9 labels.
 

@@ -100,6 +100,10 @@ Checks and anomalies (dev):
   temperature per class on val_a (1.11-1.21), CRC (MAPIE, D-034) on val_b; val_a recall 0.924 for target 0.9, mean set
   size 1.82 (F 1.81 / M 1.82); ECE 0.0284 -> 0.0249 (4/5 classes lower; in-sample). 10 largest sets listed with flags.
 
+- Report draft (report/main.md, 5 sections, budget <= 8 pages; `make report` -> 3 pages, exit 0) with [TBD-XAI] /
+  [TBD-FINAL] / [CRITIC] markers and no development numbers; drafts docs/model_card.md and docs/data_card.md
+  (dataset facts verified: 21 799 records, 18 869 patients).
+
 ### IG baseline (superseded by D-030: the rule decides; the a-priori note below has no weight)
 Proposal: choose the default IG baseline on probe_val with R1 s0 GPU, by this rule (record it as a D-row before
 looking at the numbers): (1) eligible = passes P3.6 completeness (>= 95 % of samples with |delta| < 0.01 |f(x)-f(b)|);
