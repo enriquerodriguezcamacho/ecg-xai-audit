@@ -46,12 +46,24 @@ def seed_everything(seed: int) -> None:
 
 
 def resolve_device(device: str) -> torch.device:
-    """ "cpu" | "cuda" -> torch.device; refuses "cuda" when CUDA is not available (no silent CPU fallback)."""
+    """ "cpu" | "cuda" -> torch.device; refuses "cuda" when CUDA is not available (no silent CPU fallback).
+
+    For "cuda" it also switches on the SPEC §6 deterministic flags (CUBLAS workspace, deterministic algorithms,
+    cuDNN deterministic, no benchmark); TF32 is always off (``disable_tf32``).
+    """
     if device not in ("cpu", "cuda"):
         raise ValueError(f"device must be 'cpu' or 'cuda', got {device!r}")
     if device == "cuda" and not torch.cuda.is_available():
         raise RuntimeError("device='cuda' but CUDA is not available")
     disable_tf32()
+    if device == "cuda":
+        # SPEC §6 deterministic flags for the XAI / evaluation scripts (training gets them from seed_everything):
+        # without them CUDA backward passes are not bit-reproducible run to run (~1e-10 on the maps), which breaks
+        # the D-035 cut-and-resume identity check. Must run before cuBLAS is initialised (before any model.to).
+        os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
+        torch.use_deterministic_algorithms(True)
+        torch.backends.cudnn.benchmark = False
+        torch.backends.cudnn.deterministic = True
     return torch.device(device)
 
 

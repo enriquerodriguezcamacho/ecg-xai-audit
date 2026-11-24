@@ -106,3 +106,13 @@ def test_cuda_random_logit_matches_cpu() -> None:
     cpu = random_logit(_model(), saliency, _x(), t, y, ctx=_ctx(), seed=0)
     gpu = random_logit(_model("cuda"), saliency, _x(device="cuda"), t.cuda(), y, ctx=_ctx(), seed=0)
     np.testing.assert_allclose(gpu, cpu, atol=1e-3)
+
+
+@pytest.mark.skipif(not CUDA, reason="CUDA tests run on the DGX")
+@pytest.mark.parametrize("method", sorted(EXPLAINERS))
+def test_cuda_explainers_are_bit_reproducible(method) -> None:
+    resolve_device("cuda")
+    m, x, t = _model("cuda"), _x(device="cuda"), torch.tensor([0, 1, 2], device="cuda")
+    a = EXPLAINERS[method](m, x, t, _ctx()).group_time
+    b = EXPLAINERS[method](m, x, t, _ctx()).group_time
+    assert torch.equal(a, b), method
