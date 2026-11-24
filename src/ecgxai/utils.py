@@ -7,6 +7,19 @@ import numpy as np
 import torch
 
 
+def disable_tf32() -> None:
+    """Keep every CUDA convolution and matmul in full fp32 (no TF32).
+
+    cuDNN allows TF32 by default on Ampere and later (H200 on the DGX); it changed gradient maps by up to 6e-2
+    relative to CPU fp32, outside the D-035 tolerances. The models were trained in fp32 (T4, no TF32).
+    """
+    torch.backends.cudnn.allow_tf32 = False
+    torch.backends.cuda.matmul.allow_tf32 = False
+
+
+disable_tf32()  # on import: every script and test that uses ecgxai runs CUDA in fp32
+
+
 def seed_everything(seed: int) -> None:
     """Seed Python, NumPy and torch, and switch on deterministic algorithms.
 
@@ -29,6 +42,7 @@ def seed_everything(seed: int) -> None:
     torch.use_deterministic_algorithms(True)
     torch.backends.cudnn.benchmark = False
     torch.backends.cudnn.deterministic = True
+    disable_tf32()
 
 
 def resolve_device(device: str) -> torch.device:
@@ -37,6 +51,7 @@ def resolve_device(device: str) -> torch.device:
         raise ValueError(f"device must be 'cpu' or 'cuda', got {device!r}")
     if device == "cuda" and not torch.cuda.is_available():
         raise RuntimeError("device='cuda' but CUDA is not available")
+    disable_tf32()
     return torch.device(device)
 
 

@@ -45,6 +45,12 @@ def test_resolve_device_and_runtime_info() -> None:
     assert {"git_sha", "device", "torch", "cuda", "cudnn"} <= set(info) and info["device"] == "cpu"
 
 
+def test_tf32_is_off_after_import_and_resolve() -> None:
+    torch.backends.cudnn.allow_tf32 = True
+    resolve_device("cpu")
+    assert not torch.backends.cudnn.allow_tf32 and not torch.backends.cuda.matmul.allow_tf32
+
+
 @pytest.mark.parametrize("method", sorted(EXPLAINERS))
 def test_explainer_outputs_follow_input_device(method) -> None:
     m, x = _model(), _x()
