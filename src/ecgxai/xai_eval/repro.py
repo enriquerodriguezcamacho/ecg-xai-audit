@@ -7,6 +7,10 @@ SmoothGrad); IG samples whose retry decision differs between devices are counted
 P4.2 flags must coincide. Violations are reported, never fixed by re-running.
 """
 
+import subprocess
+from collections.abc import Callable
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
@@ -69,4 +73,40 @@ def flag_diff(verdicts_cpu: dict, verdicts_gpu: dict) -> list[str]:
     return out
 
 
-__all__ = ["attribution_diff", "metric_diff", "flag_diff", "STORE_ONLY"]
+CODE_PATHS = ("src", "scripts", "configs")
+
+
+def git_code_diff(ref: str, sha: str, repo: Path) -> str | None:
+    """``git diff --stat ref sha -- src scripts configs`` ("" = same code); None if a sha is unknown locally."""
+    r = subprocess.run(["git", "diff", "--stat", ref, sha, "--", *CODE_PATHS], capture_output=True, text=True, cwd=repo)
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+def classify_shas(
+    shas: dict[str, list[str]], ref: str, diff_fn: Callable[[str, str], str | None], queue_prefixes: tuple = ()
+) -> dict:
+    """Provenance of the recorded git shas {sha: [output paths]} against the DGX code sha ``ref``.
+
+    "reference": sha == ref; "same code": only files outside src / scripts / configs changed (e.g. the DGX_STATUS
+    commits that landed on master while run_all ran); "queue branch": different code, but every output is a queue
+    stage (paths starting with one of ``queue_prefixes``, run from the feature-branch worktree, docs/DGX_QUEUE.md);
+    "code differs" / "unknown sha" otherwise -> ``ok`` False."""
+    rows, ok = [], True
+    for sha, paths in sorted(shas.items()):
+        d = "" if sha == ref else diff_fn(ref, sha)
+        if sha == ref:
+            status = "reference"
+        elif d is None:
+            status = "unknown sha"
+        elif d == "":
+            status = "same code"
+        elif queue_prefixes and all(p.startswith(queue_prefixes) for p in paths):
+            status = "queue branch"
+        else:
+            status = "code differs"
+        ok &= status in ("reference", "same code", "queue branch")
+        rows.append({"sha": sha, "status": status, "n_outputs": len(paths), "examples": sorted(paths)[:3], "diff": d})
+    return {"reference_sha": ref, "ok": bool(ok), "shas": rows}
+
+
+__all__ = ["attribution_diff", "metric_diff", "flag_diff", "classify_shas", "git_code_diff", "STORE_ONLY"]
