@@ -9,7 +9,30 @@
 - Tier status: Tier 0 [ ] Tier 1 [ ] Tier 2 [ ] Tier 3 [ ]
 - INTV_ARCH: resnet1d_wang (fixed by D-007/D-008; main model R1)
 
-## HANDOFF 2026-11-24 (night) — read this first
+## HANDOFF 2026-11-25 (00:20, branch feat/m10-m12-analysis, draft PR #9) — read this first
+**Nothing runs locally.** DGX (docs/DGX_STATUS.md 87cc72f on master): run_all.sh done (stages a-d ok, exit 0), Q2 IG
+selection done (winner ig_lowpass, same with mean only); **Q0/Q1/Q3/Q4/Q5 blocked on the human uploading
+ckpt2.tar.gz** (C:\Users\pekik\Downloads\ecgxai-dgx\ckpt2.tar.gz, 17.6 MB, R1 s2-s4 + six R9 runs + manifest).
+Done in this block (all on the branch, `make lint && make test` exit 0 before each commit, 278 passed):
+- D-036 (P7 seeds conjunctive, before any R9 result; `reliance.p7_pooled` + test) and D-037 (GPU numerics:
+  TF32 off, deterministic flags with warn_only for AdaptiveMaxPool1d, torch 2.14.1+cu130).
+- import_dgx.py: provenance check of every recorded sha (09a2650 / docs-only diff / queue-branch outputs, else stop
+  before merging), results/repro/import_report.json, `--results` for dry runs. Dry run on a synthetic bundle in the
+  scratchpad: good bundle exit 0 (3 store entries, 401 metric rows, 0 outside tolerance); a foreign code sha stops.
+- CPU store-only battery -> results/xai_eval_cpu (the CPU side of the D-035 metric comparison; import skips it).
+- Provisional figures (CPU store, NOT for the report): results/figures_dev/cpu/F2, F6, F7 (F3-F5 need the GPU
+  battery / global outputs). Tables: results/tables/T1_dev (5 R1 seeds + R3 + glass-box), T3-T6_dev (new
+  `make_tables.py --table T3..T6`).
+- Lint: explicit isort first-party (`ecgxai`) -> the DGX I001 on test_electrode_noise.py.
+- Report: Introduction, Data and Methods (with deviations table D-007..D-037), IG / R4b paragraphs with [NUM]
+  markers; reviewed by xai-critic and its corrections applied (scope "four runs, development probe sets", R4b
+  "fits its shuffled labels" pending its train AUROC on shuffled labels, CPU-vs-GPU outcome as [NUM], intro wording
+  on what was pre-registered). Method references added without DOIs (check before M15).
+Next: after ckpt2 -> DGX Q0..Q5 -> `uv run python scripts/import_dgx.py results_dgx.tar.gz results_dgx_extra.tar.gz`;
+then fill [NUM], re-run xai-critic on the two [CRITIC after import] items (R4b train AUROC on shuffled labels;
+R4 vs R4b P2.2 similarities).
+
+## HANDOFF 2026-11-24 (night) — superseded by the one above
 **Nothing is running** (no local training / XAI jobs; Kaggle sessions 1 and 2 finished). No push.
 
 ### GPU grid: imported and validated
