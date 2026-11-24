@@ -6,7 +6,8 @@ Writes results/interventions/<name>/table_val_dev.csv for name in lead_reduction
 P8.2; clinical vs random per k), fairness_reweight (R6 vs R1, matched seeds; P8.3 per seed), noise_aug (R7 vs R1 on
 the clean / noisy / paced subsets; P8.4 per seed) and bandpass (R8 vs R1, level 2). val_a only; thresholds and TPRs
 are in-sample development numbers. PREREGISTRATION does not say how P8.3 / P8.4 combine seeds, so they are reported
-per seed pair plus mean +/- sd and no pooled verdict is issued (human decision before M14). XAI-chosen ROAR subsets
+per seed pair plus mean +/- sd, and with the D-033 pooled verdict (seed mean + one pooled patient-bootstrap CI;
+fixed after the per-seed results, so it cannot change them). XAI-chosen ROAR subsets
 (P8.1 "XAI beats random") need the lead ranking and are not trained yet: those rows are absent by design.
 """
 
@@ -18,7 +19,14 @@ import pandas as pd
 
 from ecgxai.data import REPO_ROOT
 from ecgxai.data.cache import load_meta
-from ecgxai.interventions.dev_tables import diff_vs_reference, fairness_summary, macro_ci, subset_auroc
+from ecgxai.interventions.dev_tables import (
+    diff_vs_reference,
+    fairness_summary,
+    macro_ci,
+    pooled_p83,
+    pooled_p84,
+    subset_auroc,
+)
 from ecgxai.xai_eval.criteria import load_prereg
 
 RUNS, OUT = REPO_ROOT / "results" / "runs", REPO_ROOT / "results" / "interventions"
@@ -137,11 +145,18 @@ def main() -> None:
                 ),
             },
         ]
-    df = pd.DataFrame(rows)
-    _write(
-        _with_seed_summary(df, "R6", ["tpr_gap_rel_drop", "macro_auroc_drop", "max_tpr_gap_FM", "macro_auroc"]),
-        "fairness_reweight",
+    df = _with_seed_summary(
+        pd.DataFrame(rows), "R6", ["tpr_gap_rel_drop", "macro_auroc_drop", "max_tpr_gap_FM", "macro_auroc"]
     )
+    pairs = [(R1[s]["p"], load(rid("resnet1d_wang_superdiag_reweight", s))["p"]) for s in range(3)]
+    pool = pooled_p83(y, pairs, ids, meta, pts, nb, seed)
+    pool["P8.3_success_pooled_D033"] = bool(
+        pool["mean_rel_tpr_gap_drop"] >= c3["min_rel_drop_max_tpr_gap"]
+        and pool["drop_ci_low"] > 0
+        and pool["mean_macro_auroc_drop"] <= c3["max_macro_auroc_drop"]
+    )
+    pooled = {"model": "R6 vs R1, 3 matched seeds (D-033 pooled)", "mitigation": "pooled", **pool}
+    _write(pd.concat([df, pd.DataFrame([pooled])], ignore_index=True), "fairness_reweight")
 
     # --- R7 noise augmentation and R8 band-pass: clean / noisy / paced subsets (SPEC §11.3), P8.4 per seed ---
     q = meta.loc[ids, ["noisy", "paced"]].astype(bool)  # quality flags stored in the cache (M2, quality_flags)
@@ -189,6 +204,15 @@ def main() -> None:
                         "P8.4_success_this_seed": bool(dn["ci_low"] > 0 and dc <= c4["max_clean_auroc_drop"]),
                     }
                 )
+        if name == "noise_aug":
+            pairs = [(R1[s]["p"], load(rid(grid, s))["p"]) for s in range(3)]
+            pool = pooled_p84(y, pairs, subsets["noisy"], subsets["clean"], pts, nb, seed)
+            pool["P8.4_success_pooled_D033"] = bool(
+                pool["mean_noisy_gain"] > 0
+                and pool["gain_ci_low"] > 0
+                and pool["mean_clean_auroc_drop"] <= c4["max_clean_auroc_drop"]
+            )
+            rows.append({"model": "R7 vs R1, 3 matched seeds (D-033 pooled)", "subset": "P8.4 pooled", **pool})
         _write(pd.DataFrame(rows), name)
 
 
