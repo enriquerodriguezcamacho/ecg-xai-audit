@@ -1,0 +1,49 @@
+# PROPOSAL for results/frozen_models.yaml (M14 step 1; written by Claude, to be reviewed by the human).
+# Every run_id the report uses (GPU runs only, D-028; R4b and the R5 XAI-subset runs were trained on the DGX).
+# After the human's OK this file is copied byte for byte to results/frozen_models.yaml (laptop and DGX);
+# scripts/dgx/run_m14.sh refuses to start if the two differ. XAI on the fold-10 probe sets is allowed only for these
+# run_ids (ecgxai.xai.registry.check_split_allowed). Glass-box baselines: results/glassbox (fitted on train, chosen on
+# val_a), frozen with their chosen.json.
+runs:
+  - resnet1d_wang_superdiag_s0_597f401
+  - resnet1d_wang_superdiag_s1_597f401
+  - resnet1d_wang_superdiag_s2_597f401
+  - resnet1d_wang_superdiag_s3_597f401
+  - resnet1d_wang_superdiag_s4_597f401
+  - resnet1d_wang_subdiag_s0_597f401
+  - resnet1d_wang_subdiag_s1_597f401
+  - resnet1d_wang_subdiag_s2_597f401
+  - xresnet1d50_superdiag_s0_597f401
+  - xresnet1d50_superdiag_s1_597f401
+  - xresnet1d50_superdiag_s2_597f401
+  - resnet1d_wang_superdiag_shuffled_s0_597f401
+  - resnet1d_wang_superdiag_shuffled_memorize_s0_09a2650
+  - resnet1d_wang_superdiag_leads_clin_k1_s0_597f401
+  - resnet1d_wang_superdiag_leads_clin_k2_s0_597f401
+  - resnet1d_wang_superdiag_leads_clin_k3_s0_597f401
+  - resnet1d_wang_superdiag_leads_k8_s0_597f401
+  - resnet1d_wang_superdiag_leads_rand_k1_1_s0_597f401
+  - resnet1d_wang_superdiag_leads_rand_k1_2_s0_597f401
+  - resnet1d_wang_superdiag_leads_rand_k2_1_s0_597f401
+  - resnet1d_wang_superdiag_leads_rand_k2_2_s0_597f401
+  - resnet1d_wang_superdiag_leads_rand_k3_1_s0_597f401
+  - resnet1d_wang_superdiag_leads_rand_k3_2_s0_597f401
+  - resnet1d_wang_superdiag_leads_rand_k6_1_s0_597f401
+  - resnet1d_wang_superdiag_leads_rand_k6_2_s0_597f401
+  - resnet1d_wang_superdiag_leads_xai_k1_s0_1f5de3d
+  - resnet1d_wang_superdiag_leads_xai_k6_s0_1f5de3d
+  - resnet1d_wang_superdiag_reweight_s0_597f401
+  - resnet1d_wang_superdiag_reweight_s1_597f401
+  - resnet1d_wang_superdiag_reweight_s2_597f401
+  - resnet1d_wang_superdiag_noiseaug_s0_597f401
+  - resnet1d_wang_superdiag_noiseaug_s1_597f401
+  - resnet1d_wang_superdiag_noiseaug_s2_597f401
+  - resnet1d_wang_superdiag_bandpass_s0_597f401
+  - resnet1d_wang_superdiag_bandpass_s1_597f401
+  - resnet1d_wang_superdiag_bandpass_s2_597f401
+  - resnet1d_wang_superdiag_artifact_rho0.0_s0_597f401
+  - resnet1d_wang_superdiag_artifact_rho0.0_s1_597f401
+  - resnet1d_wang_superdiag_artifact_rho0.5_s0_597f401
+  - resnet1d_wang_superdiag_artifact_rho0.5_s1_597f401
+  - resnet1d_wang_superdiag_artifact_rho0.9_s0_597f401
+  - resnet1d_wang_superdiag_artifact_rho0.9_s1_597f401

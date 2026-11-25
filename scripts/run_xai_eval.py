@@ -341,7 +341,7 @@ def localization(b: Battery, args) -> tuple[pd.DataFrame | None, str]:
     """P6 on the subclass model's probe_val_sub maps; masks from the probe class names (LAFB = SCP code, D-016)."""
     if not args.sub_run:
         return None, "no --sub-run (R2)"
-    split = "probe_val_sub" if b.split == "probe_val" else b.split
+    split = b.split if b.split.endswith("_sub") else b.split + "_sub"  # probe_val -> probe_val_sub, M14 set likewise
     probes = json.loads((REPO_ROOT / "results" / "probe_ids.json").read_text())[split]
     cls_by_id = {int(i): c for i, c in probes}
     cfg, store, dfs = load_mask_config(), b.store, []
