@@ -68,5 +68,23 @@ Output: results/reliance/<R9 run>/probe_val.parquet (resumes per run), results/r
 per-seed P7 verdicts and the D-036 conjunctive pooled verdict; use the branch code at or after the D-036 commit). Estimate: 8
 course methods on 125 records for 6 models, about 6x stage (c) for one run minus Grad-CAM-free savings (1-3 h).
 
+## Q6. Core battery v2 on probe_val: P4.1 robustness + infill strategy (D-039) — needs: nothing new; code: branch feat/m14-final
+```bash
+cd ~/XAI/wt-feat && git fetch origin && git checkout --detach origin/feat/m14-final
+R1=resnet1d_wang_superdiag_s0_597f401
+PYTHONPATH=$PWD/src ~/XAI/ecg-xai-audit/.venv/bin/python scripts/run_xai_eval.py --run $R1 --split probe_val --suite core \
+  --shuffled-run resnet1d_wang_superdiag_shuffled_s0_597f401 --seed-runs resnet1d_wang_superdiag_s1_597f401 \
+  --arch-run xresnet1d50_superdiag_s0_597f401 --sub-run resnet1d_wang_subdiag_s0_597f401 --device cuda \
+  --out results/xai_eval_v2 2>&1 | tee logs/q6.log
+tar -czf results_q6.tar.gz results/xai_eval_v2 logs/q6.log
+```
+Input: the GPU store of stage (c) (results/xai). Output: results/xai_eval_v2/<R1 s0>/probe_val/ (the stage-d checks plus
+`robustness` = LLE and average sensitivity, P4.1, and the `infill` strategy in deletion / insertion, P3.1-P3.3); the
+stage-d output in results/xai_eval stays untouched. Measure and record in DGX_STATUS: wall time of the infill blocks
+(deletion + insertion, all methods) and of the robustness check separately (D-039: infill stays only if < 30 min GPU).
+Estimate: stage (d) 16 min + infill ~5-10 min + robustness (20 noisy copies x 11 methods x 125 records, ~3x the MPRT
+cost) ~30-60 min.
+
 ## Download
-`results_dgx_extra.tar.gz` (repo root), rebuilt by bundle_extra.sh after Q3-Q5; Q1 has its own results_q1.tar.gz.
+`results_dgx_extra.tar.gz` (repo root), rebuilt by bundle_extra.sh after Q3-Q5; Q1 has its own results_q1.tar.gz; Q6
+writes results_q6.tar.gz.

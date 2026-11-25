@@ -25,7 +25,10 @@ import torch
 from ecgxai.data import REPO_ROOT
 from ecgxai.data.cache import load_meta, load_segments, load_signals, rows_of
 from ecgxai.data.labels import SUPERCLASSES
+from ecgxai.data.splits import make_splits
+from ecgxai.eval.metrics import choose_thresholds
 from ecgxai.models.io import load_run
+from ecgxai.perturb import donor_bank, rr_features
 from ecgxai.utils import resolve_device, runtime_info
 from ecgxai.xai.context import build_context, train_stats
 from ecgxai.xai.registry import EXPLAINERS, METHOD_SETS, check_split_allowed, resolve_methods
@@ -34,10 +37,12 @@ from ecgxai.xai_eval import criteria as C
 from ecgxai.xai_eval.agreement import rank_agreement
 from ecgxai.xai_eval.amplitude import amplitude_tracking
 from ecgxai.xai_eval.complexity import entropy, gini
+from ecgxai.xai_eval.criteria import load_prereg
 from ecgxai.xai_eval.faithfulness import curve_auc, deletion_curve, random_floor
 from ecgxai.xai_eval.levels import LEVELS
 from ecgxai.xai_eval.localization import clinical_mask, coverage_ratio, load_mask_config, relevance_mass, relevance_rank
 from ecgxai.xai_eval.randomization import cascading_mprt, label_randomization, random_logit
+from ecgxai.xai_eval.robustness import p41_verdict, robustness
 from ecgxai.xai_eval.stats import median_ci, paired_diff_ci, summarize, worst_class
 
 OUT = REPO_ROOT / "results" / "xai_eval"
@@ -54,8 +59,9 @@ CORE_CHECKS = (
     "localization",
     "complexity",
     "amplitude",
+    "robustness",
 )
-CORE_STRATEGIES = ("zero", "mean", "interp")  # infill is M12 (MILESTONES M9 out of scope)
+CORE_STRATEGIES = ("zero", "mean", "interp", "infill")  # PREREGISTRATION P3.1; infill added by D-039
 CONTROLS = set(METHOD_SETS["controls"])
 SEED = 0
 
@@ -238,6 +244,9 @@ def run_checks(b: Battery, only: set[str], args) -> tuple[dict[str, pd.DataFrame
                     dfs.append(ck.get(f"random_logit/{m}/{_bkey(idx)}", rl_block))
             tables["random_logit"] = pd.concat(dfs, ignore_index=True)
     mu = b.model.mu[:, 0].detach().cpu().numpy()
+    donors = None
+    if {"deletion", "insertion"} & only and "infill" in CORE_STRATEGIES:
+        donors = infill_donors(b)  # (N, 12, T): NORM-only train donors, closest median RR, R peaks aligned
     for mode in ("deletion", "insertion"):
         if mode not in only:
             continue
@@ -248,7 +257,16 @@ def run_checks(b: Battery, only: set[str], args) -> tuple[dict[str, pd.DataFrame
                 def floor_block(s=s, idx=idx, mode=mode):
                     x, tt, _ = b.part(idx)
                     fl = random_floor(
-                        b.model, x, tt, s, train_mean_mv=mu, n_rankings=10, seed=SEED, mode=mode, ids=b.ids[idx]
+                        b.model,
+                        x,
+                        tt,
+                        s,
+                        train_mean_mv=mu,
+                        n_rankings=10,
+                        seed=SEED,
+                        mode=mode,
+                        ids=b.ids[idx],
+                        donors=_donors(donors, idx, s, x),
                     )
                     return pd.DataFrame(
                         {"sample": idx, "auc_rand": np.nanmean(np.stack([curve_auc(c) for c in fl]), axis=0)}
@@ -259,7 +277,16 @@ def run_checks(b: Battery, only: set[str], args) -> tuple[dict[str, pd.DataFrame
 
                     def curve_block(s=s, idx=idx, m=m, mode=mode, floor=floor):
                         x, tt, _ = b.part(idx)
-                        curves, valid = deletion_curve(b.model, x, b.maps[m][idx], tt, s, train_mean_mv=mu, mode=mode)
+                        curves, valid = deletion_curve(
+                            b.model,
+                            x,
+                            b.maps[m][idx],
+                            tt,
+                            s,
+                            train_mean_mv=mu,
+                            mode=mode,
+                            donors=_donors(donors, idx, s, x),
+                        )
                         return b.frame_idx(
                             mode,
                             m,
@@ -334,7 +361,38 @@ def run_checks(b: Battery, only: set[str], args) -> tuple[dict[str, pd.DataFrame
             b.frame("amplitude", m, spearman=amplitude_tracking(b.maps[m], b.x, temporal=b.temporal(m)))
             for m in b.methods
         )
+    if "robustness" in only:  # P4.1: recomputes maps on noisy copies (SPEC §9), so it is checkpointed per block
+        thr = run_thresholds(b.run)
+        sigma = load_prereg()["criteria"]["P4.1"]["noise_frac"] * b.stats["median_lead1_std_mv"]
+        dfs = []
+        for m in b.methods:
+            for idx in blocks:
+
+                def rob_block(m=m, idx=idx):
+                    x, tt, ctx = b.part(idx)
+                    r = robustness(b.model, EXPLAINERS[m], x, tt, ctx, thr, sigma, seed=SEED, temporal=b.temporal(m))
+                    return b.frame_idx("robustness", m, idx, **r)
+
+                dfs.append(ck.get(f"robustness/{m}/{_bkey(idx)}", rob_block))
+        tables["robustness"] = pd.concat(dfs, ignore_index=True)
     return tables, not_run
+
+
+def infill_donors(b: Battery) -> torch.Tensor:
+    """Infill donors of the battery's records from the NORM-only train bank (never the record itself)."""
+    bank = donor_bank(make_splits(b.meta)["train"], b.meta, b.segs, load_signals())
+    rr = np.array([rr_features(b.segs["rpeaks"][r]) for r in b.rows])
+    return bank.donors(rr[:, 0], rr[:, 1].astype(int), exclude_ids=b.ids)
+
+
+def _donors(donors, idx, strategy, x):
+    return donors[idx].to(x.device) if strategy == "infill" else None
+
+
+def run_thresholds(run: str) -> np.ndarray:
+    """(C,) per-class thresholds of the run, chosen on its stored val_a predictions (P4.1 label-set rule)."""
+    z = np.load(REPO_ROOT / "results" / "runs" / run / "preds_val_a.npz")
+    return choose_thresholds(z["y"].astype(int), 1 / (1 + np.exp(-z["logits"])), ids=z["ids"])
 
 
 def localization(b: Battery, args) -> tuple[pd.DataFrame | None, str]:
@@ -510,6 +568,14 @@ def aggregate(tables: dict[str, pd.DataFrame], prereg: dict) -> tuple[pd.DataFra
                 if check == "amplitude":
                     flag = med > prereg["criteria"]["P4.2"]["flag_median_above"]
                     verdicts.setdefault(m, {})["P4.2_amplitude_tracking"] = bool(flag)
+    if "robustness" in tables:
+        for m, df in tables["robustness"].groupby("method"):
+            add("robustness", m, "lle", df, False)
+            add("robustness", m, "avg_sensitivity", df, False)
+            rows[-1]["n_without_kept_copy"] = int((df["n_kept"] == 0).sum())
+            verdicts.setdefault(m, {})["P4.1"] = p41_verdict(
+                df["avg_sensitivity"].to_numpy(), prereg["criteria"]["P4.1"]["robust_median_below"]
+            )
     return pd.DataFrame(rows), verdicts
 
 
