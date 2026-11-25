@@ -9,7 +9,28 @@
 - Tier status: Tier 0 [ ] Tier 1 [ ] Tier 2 [ ] Tier 3 [ ]
 - INTV_ARCH: resnet1d_wang (fixed by D-007/D-008; main model R1)
 
-## HANDOFF 2026-11-25 (00:20, branch feat/m10-m12-analysis, draft PR #9) — read this first
+## HANDOFF 2026-11-25 (evening, branch feat/m10-m12-analysis, PR #9 ready for review) — read this first
+**Nothing runs locally or on the DGX.** DGX results imported (`scripts/import_dgx.py`, exit 0; log logs/import_dgx.log;
+results/repro/import_report.json): provenance ok (09a2650 reference; 5306c09 / 742d450 / 87cc72f / a0f1bdd same code;
+1f5de3d queue branch; smoke diagnostics c154379 not imported), R4b and R5 xai k1/k6 imported and re-evaluated on CPU
+(identical AUROC), Q4 configs in configs/train/grid, laptop CPU store moved to results/xai_cpu, GPU store in results/xai.
+- D-035 CPU vs GPU (development probe sets): 38/44 stored maps within tolerance; Saliency (R1 s0, R1 s1, R2 s0, R3 s0)
+  and IxG (R1 s1, R2 s0) exceed 1e-3 (p99 rel. diff 1.1e-3 to 6.9e-3) = reported reproducibility failure; 401
+  store-only metric medians within 0.01 (max 6e-4); no P3.6 / P4.2 flag differs.
+- R4 vs R4b train macro AUROC on their own shuffled labels (CPU forward): 0.555 vs 0.982 (results/repro/r4_r4b_train_auroc.json).
+- Official (GPU, development probe_val) figures F2-F7 in results/figures/; tables results/tables/T1-T6_dev.
+- Dev intervention tables regenerated with the shared module (identical numbers) + P8.1 XAI ROAR rows (dev: XAI does
+  not beat random at any k; k2/k3 identical to clinical by construction).
+- Report [NUM] filled with labelled development numbers; xai-critic on R4b / P2.2 applied (4 P2.2 verdicts change with R4b).
+- M14 prepared, NOT started: docs/M14_frozen_models.yaml (42 runs, all present, sha and cuda checked),
+  scripts/dgx/run_m14.sh, the frozen final evaluation script + tests/integration/test_frozen_eval_logic.py (12 tests,
+  fake folds), make_tables --final, check_outputs --area final; leakage-auditor CLEAN (2 guard gaps fixed);
+  spec-reviewer findings 1-5, 7-9 fixed; open: see the M14 checklist in the PR / session answer (human decisions on
+  random_logit label read on the DGX, P4.1 and P3.1-infill not evaluated, KAR cpu_ms / extra tables, SPEC §11.2-11.3
+  columns).
+Cleanup done (authorised): bundles in ~/dgx_inbox and Downloads, empty files and .venv / caches of the old Windows kit.
+
+## HANDOFF 2026-11-25 (00:20, superseded; branch feat/m10-m12-analysis, draft PR #9) — read this first
 **Nothing runs locally.** DGX (docs/DGX_STATUS.md d741b7e on master): run_all.sh done (stages a-d), and the whole
 queue Q0-Q5 done by 00:12 (ckpt2 uploaded 23:44). Code provenance: Q1 at master 87cc72f (no src/scripts/configs
 diff vs 09a2650); Q2 at branch 01461dd; Q3-Q5 at branch 1f5de3d, which contains the D-036 commit (Q5 started 00:04,
