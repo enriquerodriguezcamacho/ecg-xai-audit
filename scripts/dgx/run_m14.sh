@@ -6,7 +6,9 @@
 # final evaluation on the laptop, after the human creates the unlock flag. Nothing here needs that flag.
 # Stages (marker results/dgx_stages/m14_<stage>.done; inner steps resume because existing stores are skipped):
 #   e1 xai      : course + controls maps on probe_test for R1 s0-s4, R3 s0, R4, R4b; R2 s0 on probe_test_sub
-#   e2 battery  : core battery on R1 s0 (R4 label, seeds s1-s4, R3 arch, R2 localisation) + exploratory R4b label
+#   e2 battery  : core battery on R1 s0 (R4 label, seeds s1-s4, R3 arch, R2 localisation, P4.1 robustness, P3.1 with
+#                 infill) WITHOUT random_logit, which reads fold-10 labels and runs only after the unlock
+#                 (scripts/dgx/run_m14_post_unlock.sh, D-038) + exploratory R4b label
 #   e3 reliance : per-sample artefact coverage ratio and dlogit on probe_test for the six R9 models
 # Bundle after every stage: results_m14.tar.gz in the repo root. Log: logs/dgx_run_m14.log (launch via tmux/nohup).
 set -euo pipefail
@@ -19,6 +21,8 @@ R1=resnet1d_wang_superdiag_s0_$G; R3=xresnet1d50_superdiag_s0_$G; R2=resnet1d_wa
 R4=resnet1d_wang_superdiag_shuffled_s0_$G; R4B=resnet1d_wang_superdiag_shuffled_memorize_s0_09a2650
 SEEDS=resnet1d_wang_superdiag_s1_$G,resnet1d_wang_superdiag_s2_$G,resnet1d_wang_superdiag_s3_$G,resnet1d_wang_superdiag_s4_$G
 TS=probe_test   # fold-10 probe set (frozen run_ids only)
+# every core check except random_logit (D-038: it draws c' among the record's negative classes = fold-10 labels)
+PRE_UNLOCK_CHECKS=completeness,mprt,label,deletion,insertion,agreement,seed,arch,localization,complexity,amplitude,robustness
 mkdir -p results/dgx_stages logs
 log() { echo "[run_m14] $(date -Iseconds) $*"; }
 cmp -s results/frozen_models.yaml docs/M14_frozen_models.yaml \
@@ -50,8 +54,8 @@ fi
 # ---- e2. battery (core suite, same checks as stage d on probe_val, plus seeds s1-s4 for P5.2) ----
 if ! done_stage battery; then
   log "stage e2: core battery on $TS"
-  $PY scripts/run_xai_eval.py --run $R1 --split $TS --suite core --shuffled-run $R4 --seed-runs $SEEDS \
-    --arch-run $R3 --sub-run $R2 --device cuda --out results/xai_eval_m14
+  $PY scripts/run_xai_eval.py --run $R1 --split $TS --suite core --only "$PRE_UNLOCK_CHECKS" --shuffled-run $R4 \
+    --seed-runs $SEEDS --arch-run $R3 --sub-run $R2 --device cuda --out results/xai_eval_m14
   log "stage e2: exploratory label randomisation against $R4B (D-031)"
   $PY scripts/run_xai_eval.py --run $R1 --split $TS --suite core --only label --shuffled-run $R4B \
     --device cuda --out results/xai_eval_m14_r4b

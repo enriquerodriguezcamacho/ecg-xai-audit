@@ -171,6 +171,7 @@ def test_kar_rows_mark_identical_subsets_and_the_k8_control() -> None:
     )
     assert (1, "clinical") in sel.index and (1, "xai") in sel.index  # {II} != {I}
     assert df["selection"].str.contains("control, not evidence").sum() == 1
+    assert df["cpu_ms_per_record"].notna().all() and (df["cpu_ms_per_record"] >= 0).all()
     assert len(df[(df.k == 6) & df.selection.str.startswith("random")]) == c1["kar_random_per_k"]
 
 
@@ -185,6 +186,11 @@ def test_scorecard_inputs_require_complete_verdicts_and_merge_p7(tmp_path) -> No
     sc = FE.scorecard_inputs(f, {"P7.1_valid": True, "saliency": {"P7.2": "not flagged", "P7.3": "tracks"}})
     v = sc["verdicts"]["saliency"]
     assert v["P7.2"] == "not flagged" and v["P4.1"] == "not evaluated" and "_notes" not in sc["verdicts"]
+    post = tmp_path / "post.json"
+    post.write_text(json.dumps({"partial": False, "verdicts": {"saliency": {"P2.3": "fail"}}}))
+    f.write_text(json.dumps({"partial": False, "verdicts": {"saliency": {"P2.1": "pass", "P4.1": "robust"}}}))
+    sc = FE.scorecard_inputs(f, {"P7.1_valid": True}, post)
+    assert sc["verdicts"]["saliency"]["P2.3"] == "fail" and sc["verdicts"]["saliency"]["P4.1"] == "robust"
 
 
 def test_reliance_verdicts_on_fake_r9_tables(tmp_path) -> None:
@@ -235,6 +241,9 @@ def test_final_tables_and_output_check_on_a_fake_results_final(tmp_path, monkeyp
             final / f"{f}.csv", index=False
         )
     pd.DataFrame([{"model": "R6 s0", "macro_auroc": 0.9}]).to_csv(final / "fairness_reweight.csv", index=False)
+    pd.DataFrame([{"model": "R1 s0", "mitigation": "ThresholdOptimizer", "macro_auroc": 0.9}]).to_csv(
+        final / "fairness_threshold_optimizer.csv", index=False
+    )
     for f in ("noise_aug", "bandpass"):
         pd.DataFrame([{"model": "R1 s0", "subset": "all", "macro_auroc": 0.9}]).to_csv(final / f"{f}.csv", index=False)
     pd.DataFrame([{"model": "m", "empirical_recall": 0.9}]).to_csv(final / "conformal.csv", index=False)

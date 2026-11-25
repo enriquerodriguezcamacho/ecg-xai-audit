@@ -16,7 +16,10 @@ Sections (results/final/):
 - model_metrics.csv        T1: macro AUROC (patient-bootstrap CI), AUPRC, Fmax, per-class AUROC; seed means (P1.2)
 - lead_reduction_roar.csv  P8.1 (ROAR: XAI-ranked vs random, vs clinical) and P8.2 (k = 8 vs 12)
 - lead_reduction_kar.csv   P8.1 (KAR: removed independent leads replaced by the train mean on R1 s0)
-- fairness_reweight.csv    P8.3 per seed + D-033 pooled; noise_aug.csv / bandpass.csv: P8.4 per seed + pooled
+- fairness_reweight.csv    P8.3 per seed + D-033 pooled; noise_aug.csv / bandpass.csv: P8.4 per seed + pooled, with
+                           the drift / static / burst subsets (D-041)
+- fairness_threshold_optimizer.csv, fairness_long.csv   ThresholdOptimizer (fitted on val_a, applied unchanged) vs R6;
+                           SPEC §11.2 long table by sex and age bin (D-041)
 - conformal.csv            P8.5 / P8.6 (R1 s0)
 - pfi.csv, wave_ablation.csv, group_wave_ablation.csv   global importance of R1 s0 on fold 10
 - reliance.json / .csv     P7 per seed and D-036 pooled: per-sample terms on the fold-10 probe set (DGX), population
@@ -50,7 +53,12 @@ from ecgxai.interventions.calibration_conformal import required_files as conform
 from ecgxai.interventions.calibration_conformal import run as conformal_run
 from ecgxai.interventions.calibration_conformal import summary_row
 from ecgxai.interventions.dev_tables import diff_vs_reference, macro_ci
-from ecgxai.interventions.tables import fairness_reweight, lead_reduction_roar, noise_tables
+from ecgxai.interventions.tables import (
+    fairness_postprocessing,
+    fairness_reweight,
+    lead_reduction_roar,
+    noise_tables,
+)
 from ecgxai.leads import INDEPENDENT
 from ecgxai.models.io import load_run
 from ecgxai.perturb import replace_u
@@ -175,6 +183,7 @@ def required_inputs(runs: list[str], res: Path = RES) -> list[Path]:
         REPO_ROOT / "configs/train/grid/queues/r5_xai_identical.json",
         *(res / "glassbox" / "models" / f"{n}.joblib" for n in GLASSBOX),
         res / "xai_eval_m14" / MAIN / "probe_test" / "verdicts.json",
+        res / "xai_eval_m14_post" / MAIN / "probe_test" / "verdicts.json",  # P2.3 after the unlock (D-038)
         *(res / "reliance_m14" / r / "probe_test.parquet" for r in r9),
         *(res / "reliance" / r / "population.json" for r in r9),
     ]
@@ -204,12 +213,23 @@ def seed_summary_rows(rows: list[dict], c12: dict) -> list[dict]:
 def kar_rows(predict_fn, ranking, rand, y, patients, c1: dict, nb: int, seed: int) -> list[dict]:
     """SPEC §11.1 KAR rows on one 12-lead model: 12-lead reference, per k the XAI-ranked, clinical and seeded random
     subsets with P8.1, and the k = 8 control (identical to the 12-lead model by construction, not evidence).
-    ``predict_fn(keep) -> (N, C)`` probabilities with the other independent leads replaced by the train mean."""
+    ``predict_fn(keep) -> (N, C)`` probabilities with the other independent leads replaced by the train mean.
+    cpu_ms_per_record: wall time of ``predict_fn`` per record (lead replacement + forward pass, D-040)."""
+    ms: dict[tuple, float] = {}
+    predict_raw = predict_fn
+
+    def predict_fn(keep):  # noqa: F811 - timed wrapper
+        t = time.perf_counter()
+        p = predict_raw(keep)
+        ms[tuple(keep)] = 1000 * (time.perf_counter() - t) / len(p)
+        return p
+
     p12 = predict_fn(list(INDEPENDENT))
 
     def base(k, sel, keep, p):
         auc = macro_ci(y, p, patients, nb, seed)
         return {
+            "cpu_ms_per_record": ms.get(tuple(keep)),
             "k": k,
             "selection": sel,
             "leads": ",".join(keep),
@@ -308,22 +328,29 @@ def reliance_table(rel: dict) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def scorecard_inputs(verdicts_file: Path, p7: dict) -> dict:
-    """Battery verdicts (must exist and be complete) with the pooled P7.2 / P7.3 per method; P4.1 and the infill
-    strategy of P3.1 are not run by the core battery and are marked "not evaluated" (D-021 caps the label)."""
-    if not verdicts_file.is_file():
-        raise SystemExit(f"{verdicts_file} missing")
-    info = json.loads(verdicts_file.read_text())
+def _complete_verdicts(f: Path) -> dict:
+    if not f.is_file():
+        raise SystemExit(f"{f} missing")
+    info = json.loads(f.read_text())
     if info.get("partial"):
-        raise SystemExit(f"{verdicts_file} comes from a partial (--n) battery")
+        raise SystemExit(f"{f} comes from a partial (--n) battery")
+    return info
+
+
+def scorecard_inputs(verdicts_file: Path, p7: dict, post_unlock_file: Path | None = None) -> dict:
+    """Battery verdicts (must exist and be complete, D-039 adds P4.1 and the infill strategy) with the pooled P7.2 /
+    P7.3 per method and P2.3 from the post-unlock random-logit run (D-038). A check without a verdict is marked
+    "not evaluated", so T2 applies the D-021 cap."""
+    info = _complete_verdicts(verdicts_file)
+    post = _complete_verdicts(post_unlock_file)["verdicts"] if post_unlock_file is not None else {}
     out = {"runtime": info.get("runtime"), "P7.1_valid_pooled": p7["P7.1_valid"], "verdicts": {}}
     for m, v in info["verdicts"].items():
         if m.startswith("_"):
             continue
         out["verdicts"][m] = {
             **v,
-            "P4.1": "not evaluated",
-            "P3.1_infill": "not evaluated",
+            "P4.1": v.get("P4.1", "not evaluated"),
+            "P2.3": post.get(m, {}).get("P2.3", v.get("P2.3", "not evaluated")),
             "P7.2": p7.get(m, {}).get("P7.2", "not evaluated"),
             "P7.3": p7.get(m, {}).get("P7.3", "not evaluated"),
         }
@@ -406,6 +433,7 @@ def main() -> None:
             "n_params": o["n_params"],
             "leads": o["leads"],
             "patients": patients,
+            "classes": o["classes"],
         }
 
     def load_thr(run: str) -> dict:
@@ -424,6 +452,9 @@ def main() -> None:
         )
     lead_reduction_roar(load, rid, MAIN, pr, xai, nb, bseed).to_csv(PARTIAL / "lead_reduction_roar.csv", index=False)
     fairness_reweight(load, load_thr, rid, meta, pr, nb, bseed).to_csv(PARTIAL / "fairness_reweight.csv", index=False)
+    summ, long = fairness_postprocessing(load, load_thr, rid, meta, pr)  # ThresholdOptimizer fitted on val_a (D-041)
+    summ.to_csv(PARTIAL / "fairness_threshold_optimizer.csv", index=False)
+    long.to_csv(PARTIAL / "fairness_long.csv", index=False)
     for name, df in noise_tables(load, rid, meta, pr, nb, bseed).items():
         df.to_csv(PARTIAL / f"{name}.csv", index=False)
     log("ROAR, fairness, noise tables written")
@@ -490,7 +521,11 @@ def main() -> None:
 
     # 7. scorecard inputs: DGX battery verdicts on the fold-10 probe set + P7; checks this audit does not run are
     #    marked "not evaluated" so T2 applies the D-021 cap
-    sc = scorecard_inputs(RES / "xai_eval_m14" / MAIN / "probe_test" / "verdicts.json", rel["P7"])
+    sc = scorecard_inputs(
+        RES / "xai_eval_m14" / MAIN / "probe_test" / "verdicts.json",
+        rel["P7"],
+        RES / "xai_eval_m14_post" / MAIN / "probe_test" / "verdicts.json",
+    )
     r4b = RES / "xai_eval_m14_r4b" / MAIN / "probe_test" / "verdicts.json"
     sc["_exploratory_R4b_label"] = json.loads(r4b.read_text()).get("verdicts") if r4b.is_file() else "not run"
     (PARTIAL / "scorecard_inputs.json").write_text(json.dumps(sc, indent=1, default=_json) + "\n")
