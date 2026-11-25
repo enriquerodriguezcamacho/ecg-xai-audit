@@ -50,11 +50,18 @@ def tpr_fpr(y: np.ndarray, p: np.ndarray, thr: np.ndarray) -> tuple[np.ndarray, 
 
 
 def fairness_summary(
-    y: np.ndarray, p: np.ndarray, ids: np.ndarray, meta: pd.DataFrame, allowed: np.ndarray | None = None
+    y: np.ndarray,
+    p: np.ndarray,
+    ids: np.ndarray,
+    meta: pd.DataFrame,
+    allowed: np.ndarray | None = None,
+    thr: np.ndarray | None = None,
 ) -> dict:
     """SPEC §11.2 summary columns on val_a: macro AUROC overall, by sex and age, max TPR gap F-M and max equalised-odds
-    difference over classes, at the run's val_a thresholds (in-sample, development)."""
-    thr = choose_thresholds(y, p, ids=ids, allowed=allowed)  # val_a ids only (allowed defaults to make_splits)
+    difference over classes, at the run's val_a thresholds (in-sample, development). ``thr`` (C,): thresholds already
+    chosen on val_a (frozen final evaluation); None -> chosen here on (y, p), which must be val_a."""
+    if thr is None:
+        thr = choose_thresholds(y, p, ids=ids, allowed=allowed)  # val_a ids only (allowed defaults to make_splits)
     sex = meta.loc[ids, "sex_label"].to_numpy()
     age = meta.loc[ids, "age_clipped"].to_numpy(float)
     f, m = sex == "female", sex == "male"
@@ -97,12 +104,12 @@ def _tpr_gap(y: np.ndarray, p: np.ndarray, thr: np.ndarray, female: np.ndarray, 
     return float(np.nanmax(np.abs(tf - tm)))
 
 
-def pooled_p83(y, pairs, ids, meta, patients, n, seed, allowed=None) -> dict:
+def pooled_p83(y, pairs, ids, meta, patients, n, seed, allowed=None, thresholds=None) -> dict:
     """D-033 pooled P8.3 statistic over seed pairs [(p_base, p_mitigated), ...] on val_a: mean relative max-TPR-gap
     drop and mean macro-AUROC drop, with one patient-bootstrap CI that reuses the same resample for every pair.
     Thresholds are each model's F1-optimal val_a thresholds, fixed across resamples."""
     sex = meta.loc[ids, "sex_label"].to_numpy()
-    thr = [
+    thr = thresholds or [
         (choose_thresholds(y, b, ids=ids, allowed=allowed), choose_thresholds(y, m, ids=ids, allowed=allowed))
         for b, m in pairs
     ]
