@@ -130,8 +130,12 @@ median CR exceeds 1, i.e. it highlights a spike the model ignores (P7.2), and tr
 
 Models were trained on Kaggle GPUs (R4b on the DGX); the official explanations, the battery and the remaining
 compute run on one GPU of a DGX with TF32 off and deterministic kernels; they are compared with an independent CPU
-computation under tolerances fixed before the GPU results existed (D-035, D-037), with the outcome in [NUM]. Development results (val_a,
-probe_val) only fix the choices of \cref{tab:deviations}; reported numbers come from fold 10 unless a caption
+computation under tolerances fixed before the GPU results existed (D-035, D-037). On the development probe sets,
+38 of 44 stored maps (run $\times$ method) are within tolerance; Saliency on all four runs and Input $\times$
+Gradient on two exceed the deterministic bound (99th percentile of the relative difference up to
+$6.9 \times 10^{-3}$ against $10^{-3}$), which we report as a reproducibility failure; all 401 store-only metric
+medians agree within 0.01 (largest difference $6 \times 10^{-4}$) and no P3.6 or P4.2 flag differs. Development
+results (val_a, probe_val) only fix the choices of \cref{tab:deviations}; reported numbers come from fold 10 unless a caption
 says otherwise.
 
 ## Deviations and clarifications
@@ -180,21 +184,27 @@ elastic-net LR) and the trivial baselines.
 
 ## Do the explanations deserve trust? [F4, F5, F6, F7, T2]
 
-**Label randomisation.** The pre-registered control R4 did not fit its shuffled labels (train macro AUROC on them
-[NUM]), so a P2.2 pass against R4 is weak evidence that a method depends on the learned labels; a P2.2 failure would
-still count (D-031). P2.2 is reported on R4, as pre-registered, with this caveat. The exploratory R4b fits its
-shuffled labels (train macro AUROC on the shuffled labels [NUM]; train loss [NUM] vs [NUM] for R4) and gives a
-stronger, exploratory contrast; it also differs from R1 in input length (full records), regularisation (no weight
-decay), epochs (100), device and seed count, which the comparison cannot separate from the labels. Its P2.2
-similarities are [NUM]. [CRITIC after import: requires R4b's train AUROC on shuffled labels]
+**Label randomisation** (development, probe_val, $n = 125$; to be replaced by probe_test in M14). The
+pre-registered control R4 barely fitted its shuffled labels (train macro AUROC on them 0.555, $n = 17\,084$), so a P2.2 pass against R4 is weak evidence that a method
+depends on the learned labels; a P2.2 failure would still count (D-031). P2.2 is reported on R4, as pre-registered,
+with this caveat. The exploratory R4b memorised its shuffled labels (train macro AUROC on them 0.982, train loss 0.11 after
+100 epochs, 0.479 on the true labels) and gives a stronger, exploratory contrast; it also differs from R1 in input length (full records),
+regularisation (no weight decay), epochs (100), device and seed count, which the comparison cannot separate from the
+labels. Against R4b the median map similarity (Spearman of $|A|$) changes little for most methods ($-0.03$ to
+$+0.07$; e.g. Saliency 0.24 $\to$ 0.30, IG-low-pass 0.50 $\to$ 0.56), but Grad-CAM-1D rises from $-0.01$ to 0.22
+(paired patient-bootstrap CI of the change [0.19, 0.28]). Its P2.2 pass against R4 becomes inconclusive against
+R4b, and IG-zero, IG-NORM-beat and Input $\times$ Gradient move from inconclusive to fail (changes of $+0.02$ to
+$+0.07$ that cross the 0.5 fail bound). The Grad-CAM-1D rise is in the similarity of $|A|$ only; its signed
+similarity stays near 0 ($-0.03$).
 
 **IG completeness and the default baseline** (development probe sets, where the baseline was chosen). On the four
-evaluated runs, P3.6 fails for IG-zero on R1 s0, R2 and R3 ([NUM] of [NUM] samples above the bound; on R1 s0 and R2
-one sample over the 5 % allowance) but passes on R1 s1; it fails for IG-low-pass on R3 ([NUM]); IG-NORM-beat passes
-on all four. The failing samples have a small logit gap $|f(x) - f(b)|$ ([NUM] vs [NUM] overall), where the relative
-criterion is ill-conditioned; the absolute completeness error (D-032) is [NUM]. On R1 s0, IG-zero has the highest
-P3.1 score ([NUM]) but is ineligible under D-030 because it fails P3.6; IG-low-pass is the default IG (P3.1 [NUM]
-vs [NUM] for IG-NORM-beat), and the mean-only robustness check selects the same baseline. The other two baselines
+evaluated runs, P3.6 fails for IG-zero on R1 s0, R2 and R3 (7 of 125, 5 of 90 and 22 of 125 samples above the
+bound; on R1 s0 and R2 one sample over the 5 % allowance) but passes on R1 s1 (4 of 125); it fails for IG-low-pass on
+R3 (23 of 125); IG-NORM-beat passes on all four. The failing samples have a small logit gap $|f(x) - f(b)|$ (on R1 s0,
+median 0.38 against 2.23 for all samples), where the relative criterion is ill-conditioned; the absolute completeness
+error (D-032) of IG-zero on R1 s0 has median 0.004 and 95th percentile 0.015 logit. On R1 s0, IG-zero has the
+highest P3.1 score (4.42) but is ineligible under D-030 because it fails P3.6; IG-low-pass is the default IG (P3.1
+4.31 vs 3.01 for IG-NORM-beat), and the mean-only robustness check selects the same baseline. The other two baselines
 are reported as a sensitivity analysis.
 
 [TBD-XAI] Randomisation (P2.1), faithfulness with the random floor and the informative-strategy flag (P3), stability
@@ -214,9 +224,11 @@ are reported as a sensitivity analysis.
 - On the main model, the baseline with the best faithfulness score narrowly failed the pre-registered completeness
   check and the pre-declared rule chose another; the outcome depends on a few samples with a small logit gap and on
   the seed, so a faithfulness ranking alone should not fix an IG baseline.
-- A shuffled-label control that does not fit its labels can make a label-randomisation pass uninformative; whether it
-  did here depends on R4 vs R4b similarities. [CRITIC after import: falsified if R4b's similarities are not clearly
-  higher than R4's]
+- A shuffled-label control that does not fit its labels can make a label-randomisation pass uninformative. Here the
+  memorising R4b changed the similarities of most methods little, but it turned the only P2.2 pass (Grad-CAM-1D) into
+  inconclusive and three inconclusive verdicts into fails. With one seed per control and differences in input length,
+  regularisation and epochs, this shows that the P2.2 verdicts depend on the control model; it does not show that
+  Grad-CAM-1D in particular depends on the learned labels.
 - Where explanations mislead (cases from the gallery), stakeholder misinterpretation risks, regulation (MDR, AI Act),
   limitations (algorithmic segmentation, combined LAFB/LPFB output, label noise, single dataset), ethics.
 
