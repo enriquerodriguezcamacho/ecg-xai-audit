@@ -9,7 +9,24 @@
 - Tier status: Tier 0 [ ] Tier 1 [ ] Tier 2 [ ] Tier 3 [ ]
 - INTV_ARCH: resnet1d_wang (fixed by D-007/D-008; main model R1)
 
-## HANDOFF 2026-11-25 (evening, branch feat/m10-m12-analysis, PR #9 ready for review) — read this first
+## HANDOFF 2026-11-25 (night, branch feat/m14-final, draft PR #10) — read this first
+PR #9 merged by the human's authorisation (merge commit baf78a3; queue shas kept by tags dgx-queue-01461dd /
+dgx-queue-1f5de3d). `uv cache prune` freed 4.8 GiB. Nothing runs locally or on the DGX.
+Done on feat/m14-final (`make lint && make test` exit 0 before each commit):
+- D-038..D-042 recorded (before any fold-10 result).
+- D-038: random_logit out of run_m14.sh; scripts/dgx/run_m14_post_unlock.sh (needs the unlock flag); run_xai_eval
+  refuses label-reading checks on fold-10 probe sets before the unlock (registry.check_label_checks_allowed, tested).
+- D-039: P4.1 robustness (ecgxai.xai_eval.robustness, 6 tests) and infill in the battery; `--strategies` +
+  M14_STRATEGIES in run_m14.sh set from the Q6 infill GPU time; DGX queue Q6 (probe_val battery v2). CPU smoke ok.
+- D-040: KAR cpu_ms_per_record. D-041: fairness long table, ThresholdOptimizer (val_a fit) vs R6 with SPEC §11.2 columns,
+  drift/static/burst subsets (dev tables regenerated; dev ThresholdOptimizer is in-sample on val_a).
+- D-042: results/repro/cpu_vs_gpu_failures.csv + report paragraph (tolerance unchanged).
+- Frozen evaluation: P7.1 per method in the scorecard (an all-pass method now reaches "trustworthy"; tested end to end
+  through T2), post-unlock P2.3 merge, random control's P4.1 marked "by construction, not evidence".
+- Reviews: leakage-auditor CLEAN (guard gap fixed); spec-reviewer blocker + 3 should-fix applied.
+Next: DGX Q6 -> import -> set M14_STRATEGIES; then the freeze steps in PR #10.
+
+## HANDOFF 2026-11-25 (evening, superseded; branch feat/m10-m12-analysis, PR #9 ready for review) — read this first
 **Nothing runs locally or on the DGX.** DGX results imported (`scripts/import_dgx.py`, exit 0; log logs/import_dgx.log;
 results/repro/import_report.json): provenance ok (09a2650 reference; 5306c09 / 742d450 / 87cc72f / a0f1bdd same code;
 1f5de3d queue branch; smoke diagnostics c154379 not imported), R4b and R5 xai k1/k6 imported and re-evaluated on CPU
