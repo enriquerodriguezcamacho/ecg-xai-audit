@@ -73,6 +73,45 @@ def flag_diff(verdicts_cpu: dict, verdicts_gpu: dict) -> list[str]:
     return out
 
 
+def failure_detail(a_cpu: np.ndarray, a_gpu: np.ndarray, top: float = 0.1, near_zero: float = 0.01) -> dict:
+    """Complementary, NOT pre-registered description of a CPU-vs-GPU map difference (D-042), per sample over the
+    flattened (7, T) map: max / median absolute difference, Spearman of the two maps, overlap of the top-``top``
+    elements by abs(A), and whether the elements that differ by more than 1e-3 of the sample max sit on near-zero
+    attributions (abs(A_cpu) < ``near_zero`` x the sample max). Returns medians over samples plus the per-sample
+    arrays."""
+    from scipy.stats import spearmanr
+
+    a = a_cpu.reshape(len(a_cpu), -1).astype(np.float64)
+    b = a_gpu.reshape(len(a_gpu), -1).astype(np.float64)
+    scale = np.maximum(np.abs(a).max(1, keepdims=True), 1e-12)
+    d = np.abs(a - b)
+    k = max(1, int(round(top * a.shape[1])))
+    rho, overlap, share_nz_diff, share_nz_all = [], [], [], []
+    for i in range(len(a)):
+        rho.append(spearmanr(a[i], b[i]).statistic)
+        ta, tb = set(np.argsort(-np.abs(a[i]))[:k]), set(np.argsort(-np.abs(b[i]))[:k])
+        overlap.append(len(ta & tb) / k)
+        nz = np.abs(a[i]) < near_zero * scale[i, 0]
+        big = d[i] > 1e-3 * scale[i, 0]
+        share_nz_all.append(nz.mean())
+        share_nz_diff.append(nz[big].mean() if big.any() else np.nan)
+    per = {
+        "max_abs_diff": d.max(1),
+        "median_abs_diff": np.median(d, 1),
+        "max_abs_diff_rel_to_sample_max": (d / scale).max(1),
+        "spearman": np.array(rho),
+        "top_overlap": np.array(overlap),
+        "share_near_zero_among_differing": np.array(share_nz_diff),
+        "share_near_zero_overall": np.array(share_nz_all),
+    }
+    return {
+        **{f"median_{k_}": float(np.nanmedian(v)) for k_, v in per.items()},
+        "min_spearman": float(np.nanmin(rho)),
+        "min_top_overlap": float(np.min(overlap)),
+        "per_sample": per,
+    }
+
+
 CODE_PATHS = ("src", "scripts", "configs")
 
 
@@ -109,4 +148,12 @@ def classify_shas(
     return {"reference_sha": ref, "ok": bool(ok), "shas": rows}
 
 
-__all__ = ["attribution_diff", "metric_diff", "flag_diff", "classify_shas", "git_code_diff", "STORE_ONLY"]
+__all__ = [
+    "failure_detail",
+    "attribution_diff",
+    "metric_diff",
+    "flag_diff",
+    "classify_shas",
+    "git_code_diff",
+    "STORE_ONLY",
+]
