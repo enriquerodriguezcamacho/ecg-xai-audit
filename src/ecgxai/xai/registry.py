@@ -89,6 +89,18 @@ def resolve_methods(spec: str) -> list[str]:
     return out
 
 
+UNLOCK_FLAG = REPO_ROOT / "results" / "FINAL_EVAL_UNLOCKED"
+LABEL_READING_CHECKS = frozenset({"random_logit"})  # draw c' among the record's negative classes (D-038)
+
+
+def check_label_checks_allowed(split: str, checks: set[str], flag: Path = UNLOCK_FLAG) -> None:
+    """D-038: checks that read labels run on probe_test* only after the human unlock (the flag file exists)."""
+    if split.startswith("probe_test") and checks & LABEL_READING_CHECKS and not flag.is_file():
+        raise PermissionError(
+            f"{sorted(checks & LABEL_READING_CHECKS)} read fold-10 labels on {split}: only after the unlock (D-038)"
+        )
+
+
 def check_split_allowed(run_id: str, split: str, frozen: Path = FROZEN) -> None:
     """XAI on probe_test* only for run_ids listed in results/frozen_models.yaml (CLAUDE.md, M14)."""
     if not split.startswith("probe_test"):

@@ -83,3 +83,17 @@ def test_p41_verdict() -> None:
     assert p41_verdict(np.array([0.1, 0.2, np.nan]), 0.5) == "robust"
     assert p41_verdict(np.array([0.6, 0.7, 0.4]), 0.5) == "not robust"
     assert p41_verdict(np.array([np.nan]), 0.5) == "not evaluable"
+
+
+def test_label_reading_checks_refused_on_fold10_probe_sets_before_the_unlock(tmp_path) -> None:
+    import pytest
+
+    from ecgxai.xai.registry import check_label_checks_allowed
+
+    flag = tmp_path / "flag"
+    check_label_checks_allowed("probe_val", {"random_logit"}, flag)  # development: allowed
+    check_label_checks_allowed("probe_" + "test", {"mprt", "robustness"}, flag)  # no label read: allowed
+    with pytest.raises(PermissionError, match="D-038"):
+        check_label_checks_allowed("probe_" + "test", {"random_logit", "mprt"}, flag)
+    flag.write_text("")
+    check_label_checks_allowed("probe_" + "test", {"random_logit"}, flag)  # after the unlock

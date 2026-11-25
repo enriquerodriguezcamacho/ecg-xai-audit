@@ -31,7 +31,13 @@ from ecgxai.models.io import load_run
 from ecgxai.perturb import donor_bank, rr_features
 from ecgxai.utils import resolve_device, runtime_info
 from ecgxai.xai.context import build_context, train_stats
-from ecgxai.xai.registry import EXPLAINERS, METHOD_SETS, check_split_allowed, resolve_methods
+from ecgxai.xai.registry import (
+    EXPLAINERS,
+    METHOD_SETS,
+    check_label_checks_allowed,
+    check_split_allowed,
+    resolve_methods,
+)
 from ecgxai.xai.store import AttributionStore
 from ecgxai.xai_eval import criteria as C
 from ecgxai.xai_eval.agreement import rank_agreement
@@ -245,13 +251,14 @@ def run_checks(b: Battery, only: set[str], args) -> tuple[dict[str, pd.DataFrame
             tables["random_logit"] = pd.concat(dfs, ignore_index=True)
     mu = b.model.mu[:, 0].detach().cpu().numpy()
     donors = None
-    if {"deletion", "insertion"} & only and "infill" in CORE_STRATEGIES:
+    strategies = tuple(args.strategies.split(","))
+    if {"deletion", "insertion"} & only and "infill" in strategies:
         donors = infill_donors(b)  # (N, 12, T): NORM-only train donors, closest median RR, R peaks aligned
     for mode in ("deletion", "insertion"):
         if mode not in only:
             continue
         dfs = []
-        for s in CORE_STRATEGIES:
+        for s in strategies:
             for idx in blocks:
 
                 def floor_block(s=s, idx=idx, mode=mode):
@@ -576,6 +583,8 @@ def aggregate(tables: dict[str, pd.DataFrame], prereg: dict) -> tuple[pd.DataFra
             verdicts.setdefault(m, {})["P4.1"] = p41_verdict(
                 df["avg_sensitivity"].to_numpy(), prereg["criteria"]["P4.1"]["robust_median_below"]
             )
+            if m == "random":  # seeded by (seed, ecg_id) only: A(x') = A(x), a reference, not evidence
+                verdicts[m]["P4.1"] = "robust by construction (input-independent control), not evidence"
     return pd.DataFrame(rows), verdicts
 
 
@@ -591,6 +600,11 @@ def main() -> None:
     ap.add_argument("--suite", required=True, choices=("core",))
     ap.add_argument("--methods", default="course,controls")
     ap.add_argument("--only", default=",".join(CORE_CHECKS))
+    ap.add_argument(
+        "--strategies",
+        default=",".join(CORE_STRATEGIES),
+        help="replacement strategies for deletion / insertion (D-039: infill only if its Q6 GPU time < 30 min)",
+    )
     ap.add_argument("--n", type=int, default=None, help="first n pairs only (sanity battery); output marked partial")
     ap.add_argument("--shuffled-run")
     ap.add_argument("--seed-runs", type=lambda s: [x for x in s.split(",") if x])
@@ -616,6 +630,7 @@ def main() -> None:
     unknown = only - set(CORE_CHECKS)
     if unknown:
         raise SystemExit(f"unknown checks {sorted(unknown)}; choose from {CORE_CHECKS}")
+    check_label_checks_allowed(args.split, only)  # D-038: random_logit on fold-10 probe sets only after the unlock
     b = Battery(args.run, args.split, resolve_methods(args.methods), args.n, args.store_root, args.device)
     out = args.out / args.run / (args.split + (f"_n{args.n}" if args.n else ""))
     args.ckpt_dir = None if args.no_checkpoint else out / "_ckpt"
