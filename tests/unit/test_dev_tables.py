@@ -55,7 +55,7 @@ def test_fairness_summary_refuses_non_val_a_ids() -> None:
     yy, good, _, _ = _toy(40, 2)
     meta = pd.DataFrame({"sex_label": ["female", "male"] * 20, "age_clipped": [50.0] * 40}, index=np.arange(40))
     with pytest.raises(ValueError):  # choose_thresholds only accepts val_a ids
-        fairness_summary(yy, good, np.arange(40), meta)
+        fairness_summary(yy, good, np.arange(40), meta, allowed=np.arange(100, 200))
 
 
 def test_pooled_p83_p84_shapes_and_signs() -> None:
