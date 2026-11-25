@@ -4,7 +4,8 @@ uv run python scripts/make_dev_figures.py --store results/xai_cpu --eval <batter
 uv run python scripts/make_dev_figures.py --official                                               (GPU store)
 
 Provisional mode writes results/figures_dev/<tag>/ with a "provisional" note (never the report). --official writes
-report/figures/ and refuses unless the battery was computed on cuda (D-035: official XAI = DGX GPU). A figure whose
+results/figures/ (development probe_val, official GPU store; fold-10 versions in M14) and refuses unless the
+battery was computed on cuda (D-035: official XAI = DGX GPU). A figure whose
 inputs do not exist yet is skipped and listed.
 """
 
@@ -34,7 +35,7 @@ def main() -> None:
     if a.official:
         if (meta.get("runtime") or {}).get("device") != "cuda" or meta.get("partial"):
             raise SystemExit("--official needs the full GPU battery (runtime.device == cuda, not partial; D-035)")
-        out, note = REPO_ROOT / "report" / "figures", ""
+        out, note = REPO_ROOT / "results" / "figures", "development (probe_val), official GPU store"
     else:
         out = REPO_ROOT / "results" / "figures_dev" / a.tag
         note = f"PROVISIONAL ({a.tag} store, development probe_val) - not for the report"

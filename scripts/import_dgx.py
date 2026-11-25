@@ -92,19 +92,22 @@ def store_device(root: Path) -> set[str]:
     return devs
 
 
-def recorded_shas(results_dir: Path) -> dict[str, list[str]]:
+def recorded_shas(results_dir: Path, diagnostics: bool = False) -> dict[str, list[str]]:
     """{git sha: [paths relative to results/]} from the runtime records of an extracted bundle (store .npz meta,
-    run.json, verdicts.json, status.json, summary*.json); ig_baseline_selection.json counts as a queue output."""
+    run.json, verdicts.json, status.json, summary*.json). Top-level directories starting with "_" (smoke tests) are
+    diagnostics that are never imported: they are returned only with ``diagnostics=True`` (and only them)."""
     out: dict[str, list[str]] = {}
 
     def add(sha, f):
-        if sha:
-            out.setdefault(str(sha), []).append(str(f.relative_to(results_dir)))
+        rel = f.relative_to(results_dir)
+        if sha and rel.parts[0].startswith("_") == diagnostics:
+            out.setdefault(str(sha), []).append(str(rel))
 
     for f in results_dir.rglob("*.npz"):
         if not f.name.startswith("_"):
             with np.load(f) as z:
-                add(json.loads(str(z["meta"])).get("params", {}).get("runtime", {}).get("git_sha"), f)
+                if "meta" in z.files:  # AttributionStore entries; other arrays (profiles, checkpoints) carry no meta
+                    add(json.loads(str(z["meta"])).get("params", {}).get("runtime", {}).get("git_sha"), f)
     for f in results_dir.rglob("*.json"):
         if f.name in ("run.json", "verdicts.json", "status.json") or f.name.startswith("summary"):
             try:
@@ -177,7 +180,13 @@ def main() -> None:
         lambda ref, sha: git_code_diff(ref, sha, REPO_ROOT),
         QUEUE_PREFIXES,
     )
-    report = {"inbox": str(inbox), "tars": [str(t) for t in a.tars], "dgx_env": env, "provenance": prov}
+    report = {
+        "inbox": str(inbox),
+        "tars": [str(t) for t in a.tars],
+        "dgx_env": env,
+        "provenance": prov,
+        "diagnostics_not_imported": {k: len(v) for k, v in recorded_shas(inbox / "results", diagnostics=True).items()},
+    }
     (RES / "repro" / "import_report.json").write_text(json.dumps(report, indent=1) + "\n")
     for r in prov["shas"]:
         log(f"sha {r['sha']}: {r['status']} ({r['n_outputs']} outputs){' ' + r['diff'] if r['diff'] else ''}")
@@ -205,11 +214,19 @@ def main() -> None:
         for v in (RES / sub).rglob("verdicts.json") if (RES / sub).is_dir() else []:
             if "_ckpt" not in v.parts and json.loads(v.read_text()).get("runtime", {}).get("device") != "cuda":
                 raise SystemExit(f"{v}: battery not computed on cuda")
-    r4b = sorted((inbox / "results" / "runs").glob("resnet1d_wang_superdiag_shuffled_memorize_s0_*"))
-    if r4b:
-        sha = json.loads((r4b[0] / "run.json").read_text())["git_sha"]
-        run([PY, "scripts/kaggle/import_runs.py", "--inbox", str(inbox / "results" / "runs"), "--sha", sha])
-        run([PY, "scripts/kaggle/reeval_runs.py", "--runs", r4b[0].name])
+    # DGX-trained runs (R4b at 09a2650, R5 XAI subsets at the queue-branch sha): one import_runs call per code sha
+    # (it checks sha / device / checkpoint and moves each run into results/runs), then a CPU re-evaluation
+    by_sha: dict[str, list[Path]] = {}
+    for d in sorted((inbox / "results" / "runs").glob("*")) if (inbox / "results" / "runs").is_dir() else []:
+        by_sha.setdefault(json.loads((d / "run.json").read_text())["git_sha"], []).append(d)
+    for sha, dirs in by_sha.items():
+        staging = inbox / "runs_by_sha" / sha
+        staging.mkdir(parents=True)
+        for d in dirs:
+            d.rename(staging / d.name)
+        run([PY, "scripts/kaggle/import_runs.py", "--inbox", str(staging), "--sha", sha])
+        run([PY, "scripts/kaggle/reeval_runs.py", "--runs", ",".join(d.name for d in dirs)])
+        report.setdefault("runs_imported", []).extend(d.name for d in dirs)
     if (RES / "xai_cpu").is_dir() and not (RES / "xai_eval_cpu" / R1 / "probe_val" / "summary.csv").is_file():
         run(
             [

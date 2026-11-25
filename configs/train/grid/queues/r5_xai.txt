@@ -1,0 +1,3 @@
+# R5 XAI-subset ROAR runs (D-035 DGX queue Q4). <config> <seed>
+configs/train/grid/resnet1d_wang_superdiag_leads_xai_k1.yaml 0
+configs/train/grid/resnet1d_wang_superdiag_leads_xai_k6.yaml 0
