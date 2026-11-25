@@ -4,6 +4,7 @@ uv run python scripts/make_tables.py --table T1 --runs <run_id>,<run_id>,... [--
 uv run python scripts/make_tables.py --table T2 [--run <main run>]          (reads results/xai_eval/<run>/probe_val)
 uv run python scripts/make_tables.py --table T3|T4|T5|T6                     (compact view of the development
                                                                              intervention tables, results/interventions)
+uv run python scripts/make_tables.py --final                                (T1-T6 from results/final, M14)
 uv run python scripts/make_tables.py --all                                  (T1 from the GPU runs listed in
                                                                              results/t1_runs.txt, T2 for main_run)
 """
@@ -26,7 +27,7 @@ def _write(df: pd.DataFrame, name: str, title: str) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     df.to_csv(OUT / f"{name}.csv", index=False)
     (OUT / f"{name}.md").write_text(to_markdown(df, title))
-    print(f"[tables] {name}: {len(df)} rows -> {(OUT / name).relative_to(REPO_ROOT)}.csv/.md")
+    print(f"[tables] {name}: {len(df)} rows -> {OUT / name}.csv/.md")
 
 
 def make_t1(runs: list[str], roles: dict[str, str]) -> None:
@@ -74,6 +75,9 @@ INTERVENTION_TABLES = {
             "delta_vs_random",
             "delta_ci_low",
             "delta_ci_high",
+            "P8.1_xai_beats_random",
+            "delta_vs_clinical",
+            "P8.1_xai_matches_clinical",
             "P8.2_equivalent",
         ],
         "T3 (development, val_a): lead reduction (ROAR retraining)",
@@ -155,15 +159,46 @@ def make_intervention_table(name: str) -> None:
     _write(df[keep], f"{name}_dev", title)
 
 
+FINAL = RES / "final"
+FINAL_SOURCES = {  # T<k>_final from results/final only (M14); columns as the development views
+    "T3": ["lead_reduction_roar", "lead_reduction_kar"],
+    "T4": ["fairness_reweight"],
+    "T5": ["noise_aug", "bandpass"],
+    "T6": ["conformal"],
+}
+
+
+def make_final_tables() -> None:
+    """T1-T6 from results/final (written once by the frozen final evaluation); nothing else is read."""
+    if not (FINAL / "MANIFEST.json").is_file():
+        raise SystemExit(f"{FINAL}/MANIFEST.json missing: the frozen final evaluation has not run")
+    _write(pd.read_csv(FINAL / "model_metrics.csv"), "T1_final", "T1 (fold 10, frozen): model performance")
+    sc = json.loads((FINAL / "scorecard_inputs.json").read_text())
+    methods = [m for m in METHOD_SETS["course"] + METHOD_SETS["controls"] if m in sc["verdicts"]]
+    _write(t2(sc["verdicts"], load_prereg(), methods), "T2_final", "T2 (fold-10 probe set, frozen): trust scorecard")
+    for name, files in FINAL_SOURCES.items():
+        frames = [pd.read_csv(FINAL / f"{f}.csv").assign(source=f) for f in files]
+        df = pd.concat(frames, ignore_index=True)
+        cols = INTERVENTION_TABLES[name][1]
+        keep = ["source"] + [c for c in dict.fromkeys(cols + ["eval", "macro_auprc", "p_value"]) if c in df.columns]
+        title = INTERVENTION_TABLES[name][2].replace("(development, val_a)", "(fold 10, frozen)")
+        title = title.replace("(development)", "(fold 10, frozen)")
+        _write(df[keep], f"{name}_final", title)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--table", choices=("T1", "T2", *INTERVENTION_TABLES))
     g.add_argument("--all", action="store_true")
+    g.add_argument("--final", action="store_true", help="T1-T6 from results/final only (after M14)")
     ap.add_argument("--runs", type=lambda s: [x for x in s.split(",") if x])
     ap.add_argument("--roles", type=lambda s: dict(kv.split("=", 1)[::-1] for kv in s.split(",") if kv), default={})
     ap.add_argument("--run")
     a = ap.parse_args()
+    if a.final:
+        make_final_tables()
+        return
     main_run = (RES / "main_run.txt").read_text().strip() if (RES / "main_run.txt").is_file() else None
     if a.all or a.table == "T1":
         runs = a.runs or ((RES / "t1_runs.txt").read_text().split() if (RES / "t1_runs.txt").is_file() else None)

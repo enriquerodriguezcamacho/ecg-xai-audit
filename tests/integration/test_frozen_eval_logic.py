@@ -15,6 +15,7 @@ import torch
 from ecgxai.data import REPO_ROOT
 from ecgxai.interventions.calibration_conformal import calibrate_and_control
 from ecgxai.interventions.tables import lead_reduction_roar
+from ecgxai.leads import INDEPENDENT as INDEPENDENT_ORDER
 from ecgxai.leads import LEADS, from_independent, limb_residual_uv
 from ecgxai.xai_eval.criteria import load_prereg
 
@@ -136,3 +137,121 @@ def test_conformal_evaluates_on_the_held_out_set_with_val_a_temperature() -> Non
     held = calibrate_and_control(za, y, ids, zb, y, 0.9, allowed_a=ids, logits_eval=ze, y_eval=ye)
     np.testing.assert_allclose(base["temperature"], held["temperature"])  # fitted on val_a only
     assert held["sets_a"].shape == (200, 5) and len(held["recall"]) == 200
+
+
+def test_check_inputs_stops_before_writing(tmp_path) -> None:
+    (tmp_path / "a.json").write_text("{}")
+    FE.check_inputs([tmp_path / "a.json"])
+    with pytest.raises(SystemExit, match="b.parquet"):
+        FE.check_inputs([tmp_path / "a.json", tmp_path / "b.parquet"])
+
+
+def test_seed_summary_rows_p12() -> None:
+    rows = [{"model": f"resnet1d_wang_superdiag_s{s}_{FE.SHA}", "macro_auroc": 0.92 + 0.002 * s} for s in range(5)]
+    out = {r["model"]: r for r in FE.seed_summary_rows(rows, load_prereg()["criteria"]["P1.2"])}
+    p12 = out["R1 seeds 0-2 (P1.2)"]
+    assert p12["n_seeds"] == 3 and abs(p12["macro_auroc"] - 0.922) < 1e-9 and p12["P1.2_within_test_reference"]
+    assert out["R1 seeds 0-4"]["n_seeds"] == 5 and "R3 seeds 0-2" not in out
+
+
+def test_kar_rows_mark_identical_subsets_and_the_k8_control() -> None:
+    y, pts, rng = _fake_fold(n=300)
+    noise = {lead: rng.random(y.shape) for lead in INDEPENDENT_ORDER}
+
+    def predict_fn(keep):  # more kept leads -> more signal
+        return np.clip(y * 0.1 * len(keep) + np.mean([noise[k] for k in keep], axis=0) * 0.5, 0, 1)
+
+    ranking = ["II", "I", "V2", "V1", "V3", "V5", "V4", "V6"]
+    rand = {f"rand_k{k}_{j}": INDEPENDENT_ORDER[j : j + k] for k in (1, 2, 3, 6) for j in (1, 2, 3)}
+    c1 = load_prereg()["criteria"]["P8.1"]
+    df = __import__("pandas").DataFrame(FE.kar_rows(predict_fn, ranking, rand, y, pts, c1, nb=30, seed=0))
+    sel = df.set_index(["k", "selection"])
+    assert sel.loc[(2, "xai = clinical (identical subset)"), "P8.1_xai_matches_clinical"] == (
+        "identical subset (by construction)"
+    )
+    assert (1, "clinical") in sel.index and (1, "xai") in sel.index  # {II} != {I}
+    assert df["selection"].str.contains("control, not evidence").sum() == 1
+    assert len(df[(df.k == 6) & df.selection.str.startswith("random")]) == c1["kar_random_per_k"]
+
+
+def test_scorecard_inputs_require_complete_verdicts_and_merge_p7(tmp_path) -> None:
+    with pytest.raises(SystemExit, match="missing"):
+        FE.scorecard_inputs(tmp_path / "none.json", {})
+    f = tmp_path / "v.json"
+    f.write_text(json.dumps({"partial": True, "verdicts": {}}))
+    with pytest.raises(SystemExit, match="partial"):
+        FE.scorecard_inputs(f, {})
+    f.write_text(json.dumps({"partial": False, "verdicts": {"saliency": {"P2.1": "pass"}, "_notes": {}}}))
+    sc = FE.scorecard_inputs(f, {"P7.1_valid": True, "saliency": {"P7.2": "not flagged", "P7.3": "tracks"}})
+    v = sc["verdicts"]["saliency"]
+    assert v["P7.2"] == "not flagged" and v["P4.1"] == "not evaluated" and "_notes" not in sc["verdicts"]
+
+
+def test_reliance_verdicts_on_fake_r9_tables(tmp_path) -> None:
+    import pandas as pd
+
+    pr = load_prereg()
+    rng = np.random.default_rng(0)
+    m14, dev = tmp_path / "m14", tmp_path / "dev"
+    for s in (0, 1):
+        for r, dl, cr in ((0.0, 0.02, 0.8), (0.5, 1.0, 2.0), (0.9, 3.0, 5.0)):
+            run = f"resnet1d_wang_superdiag_artifact_rho{r}_s{s}_x"
+            (m14 / run).mkdir(parents=True)
+            (dev / run).mkdir(parents=True)
+            n = 40
+            d = dl + 0.01 * rng.standard_normal(n)
+            pd.DataFrame(
+                {
+                    "method": "ig",
+                    "ecg_id": np.arange(n),
+                    "patient_id": np.arange(n),
+                    "cr": cr * (1 + 0.1 * rng.random(n)),
+                    "dlogit": d,
+                    "abs_dlogit": np.abs(d),
+                }
+            ).to_parquet(m14 / run / "probe_test.parquet")
+            (dev / run / "population.json").write_text(json.dumps({"cd_auroc_change": 0.001 if r == 0 else 0.05}))
+    ci = lambda v, p: (float(np.median(v)), float(np.quantile(v, 0.1)), float(np.quantile(v, 0.9)))  # noqa: E731
+    rel = FE.reliance_verdicts(m14, dev, "x", pr, ci)
+    assert rel["P7"]["P7.1_valid"] is True and rel["P7"]["ig"]["P7.2"] == "not flagged"
+    assert len(FE.reliance_table(rel)) == 6
+
+
+def _load_script(name):
+    spec = importlib.util.spec_from_file_location(name, REPO_ROOT / "scripts" / f"{name}.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_final_tables_and_output_check_on_a_fake_results_final(tmp_path, monkeypatch) -> None:
+    import pandas as pd
+
+    final = tmp_path / "final"
+    final.mkdir()
+    pd.DataFrame([{"model": "m", "n": 3, "macro_auroc": 0.9}]).to_csv(final / "model_metrics.csv", index=False)
+    for f in ("lead_reduction_roar", "lead_reduction_kar"):
+        pd.DataFrame([{"k": 1, "selection": "xai", "macro_auroc": 0.8, "eval": f[-4:]}]).to_csv(
+            final / f"{f}.csv", index=False
+        )
+    pd.DataFrame([{"model": "R6 s0", "macro_auroc": 0.9}]).to_csv(final / "fairness_reweight.csv", index=False)
+    for f in ("noise_aug", "bandpass"):
+        pd.DataFrame([{"model": "R1 s0", "subset": "all", "macro_auroc": 0.9}]).to_csv(final / f"{f}.csv", index=False)
+    pd.DataFrame([{"model": "m", "empirical_recall": 0.9}]).to_csv(final / "conformal.csv", index=False)
+    (final / "scorecard_inputs.json").write_text(json.dumps({"verdicts": {"saliency": {"P2.1": "pass"}}}))
+    frozen = tmp_path / "frozen.yaml"
+    frozen.write_text("runs:\n  - m\n")
+    FE.write_manifest(final, ["m"], {})
+    mt = _load_script("make_tables")
+    monkeypatch.setattr(mt, "FINAL", final)
+    monkeypatch.setattr(mt, "OUT", tmp_path / "tables")
+    mt.make_final_tables()
+    t3 = pd.read_csv(tmp_path / "tables" / "T3_final.csv")
+    assert set(t3["source"]) == {"lead_reduction_roar", "lead_reduction_kar"}
+    assert (tmp_path / "tables" / "T2_final.md").is_file() and (tmp_path / "tables" / "T6_final.csv").is_file()
+    co = _load_script("check_outputs")
+    res = {name: ok for name, ok, _ in co.check_final(final, frozen)}
+    assert res["MANIFEST hashes match"] and res["MANIFEST runs == frozen_models.yaml"]
+    assert not res["final/pfi.csv"]  # missing outputs are reported as FAIL
+    (final / "model_metrics.csv").write_text("tampered\n")
+    assert not {n: ok for n, ok, _ in co.check_final(final, frozen)}["MANIFEST hashes match"]

@@ -1,6 +1,6 @@
 """Check that the outputs of each area exist and satisfy their acceptance rules; exit 1 on any FAIL.
 
-Areas: data (M2). Later milestones register more areas in ``AREAS``.
+Areas: data (M2), xai, xai_eval, global (M7-M9), final (M14). Later milestones register more areas in ``AREAS``.
 """
 
 import argparse
@@ -183,7 +183,54 @@ def check_global() -> list[Check]:
     return out
 
 
+FINAL_FILES = (
+    "model_metrics.csv",
+    "lead_reduction_roar.csv",
+    "lead_reduction_kar.csv",
+    "fairness_reweight.csv",
+    "noise_aug.csv",
+    "bandpass.csv",
+    "conformal.csv",
+    "pfi.csv",
+    "wave_ablation.csv",
+    "group_wave_ablation.csv",
+    "reliance.json",
+    "reliance.csv",
+    "scorecard_inputs.json",
+    "MANIFEST.json",
+)
+
+
+def check_final(final=None, frozen=None) -> list[Check]:
+    """M14: every results/final output exists and is non-empty, MANIFEST hashes match the files, MANIFEST runs equal
+    results/frozen_models.yaml."""
+    import hashlib
+
+    import yaml
+
+    final = final or REPO_ROOT / "results" / "final"
+    frozen = frozen or REPO_ROOT / "results" / "frozen_models.yaml"
+    out: list[Check] = []
+    for name in FINAL_FILES:
+        p = final / name
+        out.append((f"final/{name}", p.is_file() and p.stat().st_size > 0, "" if p.is_file() else "missing"))
+    mf = final / "MANIFEST.json"
+    if not mf.is_file():
+        return out
+    m = json.loads(mf.read_text())
+    bad = [
+        f
+        for f, h in m["files"].items()
+        if not (final / f).is_file() or hashlib.sha256((final / f).read_bytes()).hexdigest() != h
+    ]
+    out.append(("MANIFEST hashes match", not bad, f"{len(bad)} mismatches: {bad[:5]}"))
+    runs = (yaml.safe_load(frozen.read_text()) or {}).get("runs", []) if frozen.is_file() else None
+    out.append(("MANIFEST runs == frozen_models.yaml", runs == m["runs"], "" if runs == m["runs"] else "differ"))
+    return out
+
+
 AREAS: dict[str, Callable[[], list[Check]]] = {
+    "final": check_final,
     "data": check_data,
     "xai": check_xai,
     "xai_eval": check_xai_eval,
@@ -195,7 +242,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--area", required=True, choices=[*AREAS, "all"])
     args = ap.parse_args()
-    areas = list(AREAS) if args.area == "all" else [args.area]
+    areas = [a for a in AREAS if a != "final"] if args.area == "all" else [args.area]  # final: M14 only
     failed = 0
     for area in areas:
         for name, ok, detail in AREAS[area]():

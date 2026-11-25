@@ -86,7 +86,9 @@ def lead_reduction_roar(load: Loader, rid, ref_run: str, pr: dict, xai: dict[int
                 }
             if sel == "xai":
                 row["P8.1_xai_beats_random"] = bool(d["ci_low"] > 0)
-                if clin is not None:
+                if clin is not None and r["run"] == clin["run"]:  # same trained run: no evidence either way
+                    row["P8.1_xai_matches_clinical"] = "identical subset (by construction)"
+                elif clin is not None:
                     dc = diff_vs_reference(y, r["p"], [clin["p"]], pts, nb, seed)
                     row |= {
                         "delta_vs_clinical": dc["diff"],

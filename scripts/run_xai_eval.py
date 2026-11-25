@@ -541,6 +541,11 @@ def main() -> None:
         help="attribution store root (default results/xai)",
     )
     args = ap.parse_args()
+    for r in [args.shuffled_run, args.arch_run, args.sub_run, *(args.seed_runs or [])]:
+        if r:  # comparison models are explained / read on the same split: frozen-only on fold-10 probe sets too
+            check_split_allowed(
+                r, args.split + ("_sub" if r == args.sub_run and not args.split.endswith("_sub") else "")
+            )
     only = set(args.only.split(","))
     unknown = only - set(CORE_CHECKS)
     if unknown:
