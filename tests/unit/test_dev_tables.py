@@ -55,4 +55,17 @@ def test_fairness_summary_refuses_non_val_a_ids() -> None:
     yy, good, _, _ = _toy(40, 2)
     meta = pd.DataFrame({"sex_label": ["female", "male"] * 20, "age_clipped": [50.0] * 40}, index=np.arange(40))
     with pytest.raises(ValueError):  # choose_thresholds only accepts val_a ids
-        fairness_summary(yy, good, np.arange(40), meta)
+        fairness_summary(yy, good, np.arange(40), meta, allowed=np.arange(100, 200))
+
+
+def test_pooled_p83_p84_shapes_and_signs() -> None:
+    from ecgxai.interventions.dev_tables import pooled_p83, pooled_p84
+
+    yy, good, noise, pts = _toy(400, 3)
+    ids = np.arange(2000, 2400)
+    meta = pd.DataFrame({"sex_label": np.where(np.arange(400) % 2, "female", "male"), "age_clipped": 50.0}, index=ids)
+    same = pooled_p83(yy, [(noise, noise)] * 3, ids, meta, pts, n=100, seed=0, allowed=ids)  # gap > 0
+    assert same["mean_rel_tpr_gap_drop"] == 0 and same["mean_macro_auroc_drop"] == 0
+    noisy = np.arange(400) < 200
+    r = pooled_p84(yy, [(noise, good)] * 3, noisy, ~noisy, pts, n=100, seed=0)
+    assert r["mean_noisy_gain"] > 0.3 and r["gain_ci_low"] > 0 and r["mean_clean_auroc_drop"] < 0

@@ -1,0 +1,17 @@
+{
+ "resnet1d_wang_superdiag_leads_xai_k2": {
+  "leads": [
+   "I",
+   "II"
+  ],
+  "equals": "resnet1d_wang_superdiag_leads_clin_k2"
+ },
+ "resnet1d_wang_superdiag_leads_xai_k3": {
+  "leads": [
+   "I",
+   "II",
+   "V2"
+  ],
+  "equals": "resnet1d_wang_superdiag_leads_clin_k3"
+ }
+}

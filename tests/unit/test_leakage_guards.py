@@ -45,7 +45,7 @@ def test_no_fold10_metrics_outside_final_eval() -> None:
 
 def test_val_b_usage() -> None:
     """val_b (and indirect reads of saved predictions) only where allowed; no metric next to val_b in the writer."""
-    indirect = re.compile(r"preds_val_b|preds_\{|preds_\*")
+    indirect = re.compile(r"preds_val_b|preds_\{|preds_\*|preds_val_\{|preds_val_\[")
     offenders = [
         _rel(p)
         for p in CODE

@@ -28,8 +28,11 @@ def calibrate_and_control(
     y_b: np.ndarray,
     target_recall: float,
     allowed_a: np.ndarray | None = None,
+    logits_eval: np.ndarray | None = None,
+    y_eval: np.ndarray | None = None,
 ) -> dict:
-    """Temperature on val_a, CRC calibrated on val_b, evaluated on val_a.
+    """Temperature on val_a, CRC calibrated on val_b, evaluated on val_a (development) or on (logits_eval, y_eval)
+    (frozen final evaluation: temperature and CRC stay fitted on val_a / val_b).
 
     Parameters
     ----------
@@ -44,6 +47,8 @@ def calibrate_and_control(
     per-sample recall (Na,) (NaN for records without labels), set_size (Na,).
     """
     t = fit_temperature(logits_a, y_a, ids=ids_a, allowed=allowed_a)
+    if logits_eval is not None:
+        logits_a, y_a = logits_eval, y_eval
     p_before, p_after = _sigmoid(logits_a), _sigmoid(logits_a / t)
     ctrl = MultiLabelClassificationController(
         predict_function=lambda x: _sigmoid(np.asarray(x) / t), risk="recall", method="crc", target_level=target_recall
@@ -70,12 +75,18 @@ def calibrate_and_control(
     }
 
 
-def summary_row(model: str, res: dict, sex: np.ndarray, target_recall: float) -> dict:
+def summary_row(
+    model: str,
+    res: dict,
+    sex: np.ndarray,
+    target_recall: float,
+    split_label: str = "val_a (dev; temperature in-sample)",
+) -> dict:
     """SPEC §11.4 columns (per-class ECE as means, with the P8.6 class count)."""
     better = int((res["ece_after"] < res["ece_before"]).sum())
     return {
         "model": model,
-        "split": "val_a (dev; temperature in-sample)",
+        "split": split_label,
         "ece_before": float(np.mean(res["ece_before"])),
         "ece_after": float(np.mean(res["ece_after"])),
         "classes_ece_improved": better,
@@ -105,16 +116,37 @@ def largest_sets(res: dict, ids: np.ndarray, classes: list[str], meta: pd.DataFr
     return pd.DataFrame(rows)
 
 
-def run(run_dir: Path, meta: pd.DataFrame, target_recall: float) -> tuple[dict, pd.DataFrame, dict]:
-    """Load the run's stored val_a / val_b predictions and apply ``calibrate_and_control``."""
+def run(
+    run_dir: Path,
+    meta: pd.DataFrame,
+    target_recall: float,
+    logits_eval: np.ndarray | None = None,
+    y_eval: np.ndarray | None = None,
+) -> tuple[dict, pd.DataFrame, dict]:
+    """Load the run's stored val_a / val_b predictions and apply ``calibrate_and_control`` (evaluated on val_a, or on
+    (logits_eval, y_eval) in the frozen final evaluation). This module is the only reader of val_b."""
     za, zb = np.load(run_dir / "preds_val_a.npz"), np.load(run_dir / "preds_val_b.npz")
     classes = [str(c) for c in za["classes"]]
     res = calibrate_and_control(
-        za["logits"], za["y"].astype(int), za["ids"], zb["logits"], zb["y"].astype(int), target_recall
+        za["logits"],
+        za["y"].astype(int),
+        za["ids"],
+        zb["logits"],
+        zb["y"].astype(int),
+        target_recall,
+        logits_eval=logits_eval,
+        y_eval=y_eval,
     )
+    if logits_eval is not None:
+        return {}, pd.DataFrame(), res
     sex = meta.loc[za["ids"], "sex_label"].to_numpy()
     row = summary_row(run_dir.name, res, sex, target_recall)
     return row, largest_sets(res, za["ids"], classes, meta), res
 
 
 __all__ = ["calibrate_and_control", "summary_row", "largest_sets", "run"]
+
+
+def required_files(run_dir: Path) -> list[Path]:
+    """Stored predictions ``run`` reads (val_a for the temperature, val_b for the CRC calibration)."""
+    return [run_dir / "preds_val_a.npz", run_dir / "preds_val_b.npz"]

@@ -341,7 +341,7 @@ def localization(b: Battery, args) -> tuple[pd.DataFrame | None, str]:
     """P6 on the subclass model's probe_val_sub maps; masks from the probe class names (LAFB = SCP code, D-016)."""
     if not args.sub_run:
         return None, "no --sub-run (R2)"
-    split = "probe_val_sub" if b.split == "probe_val" else b.split
+    split = b.split if b.split.endswith("_sub") else b.split + "_sub"  # probe_val -> probe_val_sub, M14 set likewise
     probes = json.loads((REPO_ROOT / "results" / "probe_ids.json").read_text())[split]
     cls_by_id = {int(i): c for i, c in probes}
     cfg, store, dfs = load_mask_config(), b.store, []
@@ -541,6 +541,11 @@ def main() -> None:
         help="attribution store root (default results/xai)",
     )
     args = ap.parse_args()
+    for r in [args.shuffled_run, args.arch_run, args.sub_run, *(args.seed_runs or [])]:
+        if r:  # comparison models are explained / read on the same split: frozen-only on fold-10 probe sets too
+            check_split_allowed(
+                r, args.split + ("_sub" if r == args.sub_run and not args.split.endswith("_sub") else "")
+            )
     only = set(args.only.split(","))
     unknown = only - set(CORE_CHECKS)
     if unknown:

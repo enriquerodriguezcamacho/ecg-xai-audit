@@ -2,13 +2,13 @@
 
 import numpy as np
 import torch
+
 from ecgxai.data.electrode_noise import (
     ELECTRODES,
     ElectrodeNoise,
     electrodes_to_leads,
     gaussian_electrode_noise,
 )
-
 from ecgxai.leads import LEADS, from_independent, limb_residual_uv, to_independent
 
 
