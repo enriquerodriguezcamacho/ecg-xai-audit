@@ -19,7 +19,7 @@ import pandas as pd
 
 from ecgxai.data import REPO_ROOT
 from ecgxai.data.cache import load_meta
-from ecgxai.interventions.tables import fairness_reweight, lead_reduction_roar, noise_tables
+from ecgxai.interventions.tables import fairness_postprocessing, fairness_reweight, lead_reduction_roar, noise_tables
 from ecgxai.xai_eval.criteria import load_prereg
 
 RUNS, OUT = REPO_ROOT / "results" / "runs", REPO_ROOT / "results" / "interventions"
@@ -37,6 +37,7 @@ def load(run: str) -> dict:
         "n_params": r["n_params"],
         "leads": r.get("leads", "all"),
         "patients": META.loc[z["ids"], "patient_id"].to_numpy(),
+        "classes": [str(c) for c in z["classes"]],
     }
 
 
@@ -70,6 +71,9 @@ def main() -> None:
         "lead_reduction_roar",
     )
     _write(fairness_reweight(load, load, rid, META, pr, nb, seed), "fairness_reweight")
+    summ, long = fairness_postprocessing(load, load, rid, META, pr)  # in-sample on val_a (development)
+    _write(summ, "fairness_threshold_optimizer")
+    _write(long, "fairness_long")
     for name, df in noise_tables(load, rid, META, pr, nb, seed).items():
         _write(df, name)
 

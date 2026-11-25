@@ -12,7 +12,7 @@ from collections.abc import Callable
 import numpy as np
 import pandas as pd
 
-from ecgxai.eval.metrics import choose_thresholds
+from ecgxai.eval.metrics import choose_thresholds, macro_auroc
 from ecgxai.interventions.dev_tables import (
     diff_vs_reference,
     fairness_summary,
@@ -20,6 +20,13 @@ from ecgxai.interventions.dev_tables import (
     pooled_p83,
     pooled_p84,
     subset_auroc,
+)
+from ecgxai.interventions.fairness import (
+    apply_threshold_optimizers,
+    fit_threshold_optimizers,
+    groups,
+    long_table,
+    max_tpr_gap,
 )
 
 Loader = Callable[[str], dict]
@@ -163,14 +170,19 @@ def fairness_reweight(load: Loader, load_thr: Loader, rid, meta, pr: dict, nb: i
 
 
 def noise_tables(load: Loader, rid, meta, pr: dict, nb: int, seed: int) -> dict[str, pd.DataFrame]:
-    """R7 (noise augmentation, P8.4 per seed + D-033 pooled) and R8 (band-pass) vs R1 on all / clean / noisy / paced."""
+    """R7 (noise augmentation, P8.4 per seed + D-033 pooled) and R8 (band-pass) vs R1 on all / clean / noisy / drift /
+    static / burst / paced (SPEC §11.3; drift, static, burst = PTB-XL baseline_drift, static_noise, burst_noise, D-041).
+    P8.4 stays defined on the pre-registered noisy subset."""
     ref = load(rid("resnet1d_wang_superdiag", 0))
     ids, y, pts = ref["ids"], ref["y"], ref["patients"]
-    q = meta.loc[ids, ["noisy", "paced"]].astype(bool)
+    q = meta.loc[ids, ["noisy", "drift", "static", "burst", "paced"]].astype(bool)
     subsets = {
         "all": np.ones(len(ids), bool),
         "clean": ~(q["noisy"] | q["paced"]).to_numpy(),
         "noisy": q["noisy"].to_numpy(),
+        "drift": q["drift"].to_numpy(),
+        "static": q["static"].to_numpy(),
+        "burst": q["burst"].to_numpy(),
         "paced": q["paced"].to_numpy(),
     }
     c4 = pr["criteria"]["P8.4"]
@@ -219,6 +231,49 @@ def noise_tables(load: Loader, rid, meta, pr: dict, nb: int, seed: int) -> dict[
     return out
 
 
+def fairness_postprocessing(load: Loader, load_thr: Loader, rid, meta, pr: dict, allowed=None):
+    """SPEC §11.2 ThresholdOptimizer mitigation (fitted on each R1 seed's val_a predictions, applied unchanged to the
+    evaluated set) next to R6 reweighting, with P8.3 applied per seed, and the long table (sex and age groups) of R1
+    (val_a thresholds), R1 + ThresholdOptimizer and R6. Returns (summary, long)."""
+    c3 = pr["criteria"]["P8.3"]
+    summ, longs = [], []
+    for s in range(3):
+        b_run, m_run = rid("resnet1d_wang_superdiag", s), rid("resnet1d_wang_superdiag_reweight", s)
+        base, rw, va = load(b_run), load(m_run), load_thr(b_run)
+        ids, y = base["ids"], base["y"]
+        sex = meta.loc[ids, "sex_label"].to_numpy()
+        f, m = sex == "female", sex == "male"
+        grp = groups(meta, ids)
+        classes = base.get("classes") or [f"c{k}" for k in range(y.shape[1])]
+        tb = _thr(load_thr, b_run, allowed)
+        tos = fit_threshold_optimizers(
+            va["y"], va["p"], meta.loc[va["ids"], "sex_label"].to_numpy(), ids=va["ids"], allowed=allowed
+        )
+        pred_none, pred_to = base["p"] >= tb[None, :], apply_threshold_optimizers(tos, base["p"], sex, seed=0)
+        pred_rw = rw["p"] >= _thr(load_thr, m_run, allowed)[None, :]
+        g0 = max_tpr_gap(y, pred_none, f, m)
+        for label, mit, p, pred in (
+            (f"R1 s{s}", "none (val_a thresholds)", base["p"], pred_none),
+            (f"R1 s{s}", "ThresholdOptimizer (TPR parity, fitted on val_a)", base["p"], pred_to),
+            (f"R6 s{s}", "sex x age reweighting", rw["p"], pred_rw),
+        ):
+            gap = max_tpr_gap(y, pred, f, m)
+            row = {"model": label, "mitigation": mit, "macro_auroc": macro_auroc(y, p), "max_tpr_gap_FM": gap}
+            if mit != "none (val_a thresholds)":
+                drop = 1 - gap / g0 if g0 > 0 else np.nan
+                auc_drop = macro_auroc(y, base["p"]) - row["macro_auroc"]
+                row |= {
+                    "tpr_gap_rel_drop": drop,
+                    "macro_auroc_drop": auc_drop,
+                    "P8.3_success_this_seed": bool(
+                        drop >= c3["min_rel_drop_max_tpr_gap"] and auc_drop <= c3["max_macro_auroc_drop"]
+                    ),
+                }
+            summ.append(row)
+            longs.append(long_table(label, mit, y, p, pred, grp, classes))
+    return pd.DataFrame(summ), pd.concat(longs, ignore_index=True)
+
+
 def _with_seed_summary(df: pd.DataFrame, prefix: str, cols: list[str]) -> pd.DataFrame:
     sel = df[df["model"].str.startswith(prefix)]
     summary = {"model": f"{prefix} mean +/- sd (3 seeds)", "mitigation": "summary"}
@@ -227,4 +282,4 @@ def _with_seed_summary(df: pd.DataFrame, prefix: str, cols: list[str]) -> pd.Dat
     return pd.concat([df, pd.DataFrame([summary])], ignore_index=True)
 
 
-__all__ = ["lead_reduction_roar", "fairness_reweight", "noise_tables"]
+__all__ = ["lead_reduction_roar", "fairness_reweight", "fairness_postprocessing", "noise_tables"]
