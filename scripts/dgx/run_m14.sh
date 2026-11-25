@@ -23,6 +23,8 @@ SEEDS=resnet1d_wang_superdiag_s1_$G,resnet1d_wang_superdiag_s2_$G,resnet1d_wang_
 TS=probe_test   # fold-10 probe set (frozen run_ids only)
 # every core check except random_logit (D-038: it draws c' among the record's negative classes = fold-10 labels)
 PRE_UNLOCK_CHECKS=completeness,mprt,label,deletion,insertion,agreement,seed,arch,localization,complexity,amplitude,robustness
+# D-039: zero,mean,interp,infill if the Q6 infill blocks took < 30 min on the GPU, else zero,mean,interp; set it explicitly
+STRATEGIES=${M14_STRATEGIES:?set M14_STRATEGIES from the Q6 infill wall time recorded in docs/DGX_STATUS.md (D-039)}
 mkdir -p results/dgx_stages logs
 log() { echo "[run_m14] $(date -Iseconds) $*"; }
 cmp -s results/frozen_models.yaml docs/M14_frozen_models.yaml \
@@ -54,7 +56,7 @@ fi
 # ---- e2. battery (core suite, same checks as stage d on probe_val, plus seeds s1-s4 for P5.2) ----
 if ! done_stage battery; then
   log "stage e2: core battery on $TS"
-  $PY scripts/run_xai_eval.py --run $R1 --split $TS --suite core --only "$PRE_UNLOCK_CHECKS" --shuffled-run $R4 \
+  $PY scripts/run_xai_eval.py --run $R1 --split $TS --suite core --only "$PRE_UNLOCK_CHECKS" --strategies "$STRATEGIES" --shuffled-run $R4 \
     --seed-runs $SEEDS --arch-run $R3 --sub-run $R2 --device cuda --out results/xai_eval_m14
   log "stage e2: exploratory label randomisation against $R4B (D-031)"
   $PY scripts/run_xai_eval.py --run $R1 --split $TS --suite core --only label --shuffled-run $R4B \

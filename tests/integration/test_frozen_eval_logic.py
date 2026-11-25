@@ -264,3 +264,21 @@ def test_final_tables_and_output_check_on_a_fake_results_final(tmp_path, monkeyp
     assert not res["final/pfi.csv"]  # missing outputs are reported as FAIL
     (final / "model_metrics.csv").write_text("tampered\n")
     assert not {n: ok for n, ok, _ in co.check_final(final, frozen)}["MANIFEST hashes match"]
+
+
+def test_an_all_pass_method_reaches_trustworthy_through_the_scorecard(tmp_path) -> None:
+    from ecgxai.viz.tables import t2
+
+    f = tmp_path / "v.json"
+    v = {"P2.1": "pass", "P2.2": "pass", "P3.3": "faithful", "P4.1": "robust"}
+    f.write_text(json.dumps({"partial": False, "verdicts": {"saliency": v, "random": dict(v)}}))
+    post = tmp_path / "post.json"
+    post.write_text(json.dumps({"partial": False, "verdicts": {"saliency": {"P2.3": "pass"}}}))
+    p7 = {"P7.1_valid": True, "saliency": {"P7.2": "not flagged", "P7.3": "tracks"}}
+    sc = FE.scorecard_inputs(f, p7, post)
+    df = t2(sc["verdicts"], load_prereg(), ["saliency", "random"]).set_index("method")
+    assert df.loc["saliency", "label"] == "trustworthy"
+    assert df.loc["random", "label"].startswith("reference")
+    p7_bad = {"P7.1_valid": "inconclusive", "saliency": {"P7.2": "inconclusive", "P7.3": "inconclusive"}}
+    df = t2(FE.scorecard_inputs(f, p7_bad, post)["verdicts"], load_prereg(), ["saliency"]).set_index("method")
+    assert df.loc["saliency", "label"] == "use_with_caution"

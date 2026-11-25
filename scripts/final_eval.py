@@ -24,8 +24,8 @@ Sections (results/final/):
 - pfi.csv, wave_ablation.csv, group_wave_ablation.csv   global importance of R1 s0 on fold 10
 - reliance.json / .csv     P7 per seed and D-036 pooled: per-sample terms on the fold-10 probe set (DGX), population
                            CD AUROC change on val_a as SPEC §10 defines it
-- scorecard_inputs.json    DGX battery verdicts on the fold-10 probe set + P7 (T2 input; P4.1 / P3.1-infill "not
-                           evaluated", so the D-021 cap applies)
+- scorecard_inputs.json    DGX battery verdicts on the fold-10 probe set (with P4.1 and the infill strategy, D-039),
+                           P2.3 from the post-unlock run (D-038) and P7 per method (T2 input)
 - MANIFEST.json            git sha, run_ids, sha256 of every output, timestamps, runtime, sections
 Every consumed input is checked first (``check_inputs``); a missing DGX output stops the run before anything is written.
 """
@@ -351,6 +351,7 @@ def scorecard_inputs(verdicts_file: Path, p7: dict, post_unlock_file: Path | Non
             **v,
             "P4.1": v.get("P4.1", "not evaluated"),
             "P2.3": post.get(m, {}).get("P2.3", v.get("P2.3", "not evaluated")),
+            "P7.1_valid": p7["P7.1_valid"],  # read per method by the P9 rule (criteria.p9_label)
             "P7.2": p7.get(m, {}).get("P7.2", "not evaluated"),
             "P7.3": p7.get(m, {}).get("P7.3", "not evaluated"),
         }

@@ -257,8 +257,8 @@ def fairness_postprocessing(load: Loader, load_thr: Loader, rid, meta, pr: dict,
             (f"R1 s{s}", "ThresholdOptimizer (TPR parity, fitted on val_a)", base["p"], pred_to),
             (f"R6 s{s}", "sex x age reweighting", rw["p"], pred_rw),
         ):
-            gap = max_tpr_gap(y, pred, f, m)
-            row = {"model": label, "mitigation": mit, "macro_auroc": macro_auroc(y, p), "max_tpr_gap_FM": gap}
+            row = {"model": label, "mitigation": mit, **fairness_summary(y, p, ids, meta, pred=pred)}
+            gap = row["max_tpr_gap_FM"]
             if mit != "none (val_a thresholds)":
                 drop = 1 - gap / g0 if g0 > 0 else np.nan
                 auc_drop = macro_auroc(y, base["p"]) - row["macro_auroc"]

@@ -81,7 +81,9 @@ tar -czf results_q6.tar.gz results/xai_eval_v2 logs/q6.log
 Input: the GPU store of stage (c) (results/xai). Output: results/xai_eval_v2/<R1 s0>/probe_val/ (the stage-d checks plus
 `robustness` = LLE and average sensitivity, P4.1, and the `infill` strategy in deletion / insertion, P3.1-P3.3); the
 stage-d output in results/xai_eval stays untouched. Measure and record in DGX_STATUS: wall time of the infill blocks
-(deletion + insertion, all methods) and of the robustness check separately (D-039: infill stays only if < 30 min GPU).
+(deletion + insertion, all methods; e.g. from the mtimes of the checkpoint blocks under the battery's _ckpt
+directory, paths deletion/*/infill and insertion/*/infill) and of the robustness check separately (D-039: infill
+stays only if < 30 min GPU). That time sets M14_STRATEGIES for run_m14.sh (zero,mean,interp,infill or zero,mean,interp).
 Estimate: stage (d) 16 min + infill ~5-10 min + robustness (20 noisy copies x 11 methods x 125 records, ~3x the MPRT
 cost) ~30-60 min.
 
