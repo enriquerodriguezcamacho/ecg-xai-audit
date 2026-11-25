@@ -13,7 +13,9 @@ uv run python scripts/import_dgx.py <results_dgx.tar.gz> [<results_dgx_extra.tar
 4. R4b (if present) imported with scripts/kaggle/import_runs.py and re-evaluated on CPU (reeval_runs.py);
 5. CPU side of the D-035 metric comparison: store-only checks on results/xai_cpu -> results/xai_eval_cpu; then the
    attribution and metric comparison -> results/repro/cpu_vs_gpu.json (+ .csv);
-6. official figures F2-F7 (make_dev_figures.py --official), T1 / T2 (make_tables.py) and the dev intervention tables.
+6. configs/ from the bundles (Q4 R5 XAI-subset configs and queue) merged into the repo's configs/ the same way
+   (new files copied, existing ones must be byte-identical, else stop); commit them afterwards;
+7. official figures F2-F7 (make_dev_figures.py --official), T1 / T2 (make_tables.py) and the dev intervention tables.
 Stops at the first failed step; nothing already in results/ is overwritten (a clash stops the import).
 """
 
@@ -195,6 +197,10 @@ def main() -> None:
     for sub in ("xai_eval", "xai_eval_r4b", "xai_eval_seeds", "global", "reliance", "dgx_stages"):
         if (inbox / "results" / sub).is_dir():
             log(f"{sub}: {len(merge_tree(inbox / 'results' / sub, RES / sub))} new files")
+    if (inbox / "configs").is_dir():  # Q4: R5 XAI-subset configs and queue files written on the DGX
+        new_cfg = merge_tree(inbox / "configs", REPO_ROOT / "configs")
+        report["configs_imported"] = new_cfg
+        log(f"configs: {len(new_cfg)} new files (byte-identical existing files kept): {new_cfg}")
     for sub in ("xai_eval", "xai_eval_r4b", "xai_eval_seeds"):
         for v in (RES / sub).rglob("verdicts.json") if (RES / sub).is_dir() else []:
             if "_ckpt" not in v.parts and json.loads(v.read_text()).get("runtime", {}).get("device") != "cuda":
