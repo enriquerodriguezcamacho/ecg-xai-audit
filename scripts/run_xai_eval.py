@@ -16,6 +16,7 @@ import argparse
 import hashlib
 import json
 import os
+import time
 from pathlib import Path
 
 import numpy as np
@@ -170,7 +171,10 @@ class Checkpoint:
         path = self.root / f"{key}.parquet"
         if path.is_file():
             return pd.read_parquet(path)
+        t0 = time.perf_counter()
         df = fn()
+        with open(self.root / "timings.jsonl", "a") as f:  # wall time per computed block (D-039 infill rule, M14)
+            f.write(json.dumps({"key": key, "seconds": round(time.perf_counter() - t0, 3)}) + "\n")
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_name(path.name + ".tmp")
         df.to_parquet(tmp, index=False)

@@ -63,7 +63,7 @@ from ecgxai.leads import INDEPENDENT
 from ecgxai.models.io import load_run
 from ecgxai.perturb import replace_u
 from ecgxai.train.loop import _record_transforms, predict, targets
-from ecgxai.utils import runtime_info
+from ecgxai.utils import resolve_device, runtime_info
 from ecgxai.xai.global_ import group_wave_ablation, grouped_pfi, wave_ablation_importance
 from ecgxai.xai_eval.criteria import load_prereg
 from ecgxai.xai_eval.reliance import p7_pooled, p7_verdicts, summarize_rho
@@ -83,6 +83,7 @@ GLASSBOX = ("prevalence", "lr_age_sex", "lr_features", "ebm_features")
 MAIN = "resnet1d_wang_superdiag_s0_597f401"
 SHA = "597f401"
 CLINICAL = {1: ["I"], 2: ["I", "II"], 3: ["I", "II", "V2"]}
+CPU_TIMING_RECORDS = 256  # KAR cpu_ms_per_record measured on the first records of the evaluated set (D-040)
 
 
 # ---------------------------------------------------------------- guards and output handling (tested on fakes)
@@ -210,18 +211,19 @@ def seed_summary_rows(rows: list[dict], c12: dict) -> list[dict]:
     return out
 
 
-def kar_rows(predict_fn, ranking, rand, y, patients, c1: dict, nb: int, seed: int) -> list[dict]:
+def kar_rows(predict_fn, ranking, rand, y, patients, c1: dict, nb: int, seed: int, cpu_ms_fn=None) -> list[dict]:
     """SPEC §11.1 KAR rows on one 12-lead model: 12-lead reference, per k the XAI-ranked, clinical and seeded random
     subsets with P8.1, and the k = 8 control (identical to the 12-lead model by construction, not evidence).
     ``predict_fn(keep) -> (N, C)`` probabilities with the other independent leads replaced by the train mean.
-    cpu_ms_per_record: wall time of ``predict_fn`` per record (lead replacement + forward pass, D-040)."""
+    cpu_ms_per_record (D-040): ``cpu_ms_fn(keep)`` (lead replacement + forward pass timed on the CPU, whatever device
+    ``predict_fn`` uses); without it, the wall time of ``predict_fn`` per record."""
     ms: dict[tuple, float] = {}
     predict_raw = predict_fn
 
     def predict_fn(keep):  # noqa: F811 - timed wrapper
         t = time.perf_counter()
         p = predict_raw(keep)
-        ms[tuple(keep)] = 1000 * (time.perf_counter() - t) / len(p)
+        ms[tuple(keep)] = cpu_ms_fn(keep) if cpu_ms_fn else 1000 * (time.perf_counter() - t) / len(p)
         return p
 
     p12 = predict_fn(list(INDEPENDENT))
@@ -359,7 +361,7 @@ def scorecard_inputs(verdicts_file: Path, p7: dict, post_unlock_file: Path | Non
 
 
 # ---------------------------------------------------------------- sections (real data)
-def predict_run(run: str, ids: np.ndarray, meta: pd.DataFrame, y_all_cache: dict) -> dict:
+def predict_run(run: str, ids: np.ndarray, meta: pd.DataFrame, y_all_cache: dict, device: str = "cpu") -> dict:
     d = RES / "runs" / run
     cfg = load_config(d / "config.yaml")
     key = (cfg.task, cfg.data.min_likelihood)
@@ -372,8 +374,11 @@ def predict_run(run: str, ids: np.ndarray, meta: pd.DataFrame, y_all_cache: dict
         cfg, meta, {"train": split["train"], "eval": ids}, y_all, Normalizer.load(PROCESSED / "normalizer.json"), seed
     )
     model, _ = load_run(run)
+    model = model.to(device)
     y = y_all[rows_of(meta, ids)]
-    logits = predict(model, ECGDataset(ids, y.astype(np.float32), None, augment=None, record_transform=tfs["eval"]))
+    logits = predict(
+        model, ECGDataset(ids, y.astype(np.float32), None, augment=None, record_transform=tfs["eval"]), device=device
+    )
     r = json.loads((d / "run.json").read_text())
     return {
         "logits": logits,
@@ -386,8 +391,12 @@ def predict_run(run: str, ids: np.ndarray, meta: pd.DataFrame, y_all_cache: dict
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.parse_args()
+    ap.add_argument(
+        "--device", default="cpu", choices=("cpu", "cuda"), help="forward passes only (D-043: DGX GPU allowed)"
+    )
+    a = ap.parse_args()
     runs = check_preconditions(FLAG, FROZEN, FROZEN_REF, FINAL, PARTIAL)
+    dev = str(resolve_device(a.device))  # TF32 off and deterministic flags on CUDA (D-037)
     check_inputs(required_inputs(runs))  # every DGX output this run consumes exists, before anything is written
     t0 = time.strftime("%Y-%m-%dT%H:%M:%S")
     PARTIAL.mkdir(parents=True)
@@ -403,7 +412,7 @@ def main() -> None:
     # 1. predictions of every frozen run (forward only) + model metrics
     preds, cache, rows = {}, {}, []
     for run in runs:
-        out = predict_run(run, ids, meta, cache)
+        out = predict_run(run, ids, meta, cache, dev)
         preds[run] = out
         np.savez(PARTIAL / "preds" / f"{run}.npz", ids=ids, logits=out["logits"], y=out["y"], classes=out["classes"])
         rows.append(metrics_row(run, out["y"], sigmoid(out["logits"]), patients, out["classes"], nb, bseed))
@@ -465,14 +474,20 @@ def main() -> None:
     from make_grid_configs import random_subsets  # deterministic, the same subsets as the R5 grid
 
     ranking = json.loads((RES / "global" / "lead_ranking.json").read_text())["ranking"]
-    model, classes = load_run(MAIN)
-    x = torch.from_numpy(np.asarray(load_signals()[rows_of(meta, ids)], dtype=np.float32))
-    mu = (
-        model.mu[:, 0].detach()
-        if hasattr(model, "mu")
-        else torch.as_tensor(Normalizer.load(PROCESSED / "normalizer.json").mu, dtype=torch.float32)
-    )
+    model_cpu, classes = load_run(MAIN)
+    model = load_run(MAIN)[0].to(dev)
+    x_cpu = torch.from_numpy(np.asarray(load_signals()[rows_of(meta, ids)], dtype=np.float32))
+    x = x_cpu.to(dev)
+    mu = model.mu[:, 0].detach()
+    mu_cpu = model_cpu.mu[:, 0].detach()
     rand = random_subsets()
+
+    def cpu_ms(keep, n=CPU_TIMING_RECORDS):  # D-040: CPU cost per record, whatever device runs the evaluation
+        xs = x_cpu[:n]
+        t = time.perf_counter()
+        logits_of(model_cpu, kar_input(xs, keep, mu_cpu))
+        return 1000 * (time.perf_counter() - t) / len(xs)
+
     pd.DataFrame(
         kar_rows(
             lambda keep: sigmoid(logits_of(model, kar_input(x, keep, mu))),
@@ -483,6 +498,7 @@ def main() -> None:
             pr["criteria"]["P8.1"],
             nb,
             bseed,
+            cpu_ms_fn=cpu_ms,
         )
     ).to_csv(PARTIAL / "lead_reduction_kar.csv", index=False)
     log("KAR written")
@@ -497,17 +513,17 @@ def main() -> None:
     log("conformal written")
 
     # 5. grouped PFI and wave ablations of R1 s0 on fold 10 (SPEC §8.3 / §12)
-    seg = torch.from_numpy(np.asarray(load_segments()["seg"][rows_of(meta, ids)]))
+    seg = torch.from_numpy(np.asarray(load_segments()["seg"][rows_of(meta, ids)])).to(dev)
     pd.concat(
         [
             grouped_pfi(model, x, y_super, u, classes, n_repeats=10, seed=0).assign(unit_type=u)
             for u in ("group", "lead")
         ]
     ).to_csv(PARTIAL / "pfi.csv", index=False)
-    wave_ablation_importance(model, x, y_super, seg, classes, mu.numpy()).to_csv(
+    wave_ablation_importance(model, x, y_super, seg, classes, mu.cpu().numpy()).to_csv(
         PARTIAL / "wave_ablation.csv", index=False
     )
-    group_wave_ablation(model, x, y_super, seg, classes, mu.numpy()).to_csv(
+    group_wave_ablation(model, x, y_super, seg, classes, mu.cpu().numpy()).to_csv(
         PARTIAL / "group_wave_ablation.csv", index=False
     )
     log("PFI and ablations written")
@@ -538,7 +554,7 @@ def main() -> None:
             "started": t0,
             "finished": time.strftime("%Y-%m-%dT%H:%M:%S"),
             "frozen_models_sha256": sha256(FROZEN),
-            "runtime": runtime_info("cpu"),
+            "runtime": runtime_info(dev.split(":")[0]),
             "n_records": int(len(ids)),
             "n_patients": int(len(set(patients))),
             "sections": sorted(p.name for p in PARTIAL.iterdir()),
