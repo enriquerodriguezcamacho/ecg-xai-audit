@@ -8,7 +8,9 @@
 # Steps:
 #  a) clean worktree ~/XAI/wt-m14 at origin/feat/m14-final (sha pinned at the first run), results/ assembled from
 #     m14_state.tar.gz (upload) + hard links to the GPU attribution store already on the DGX; every input verified
-#     against docs/m14_inputs_manifest.json (sha256); anything missing or different -> stop;
+#     against docs/m14_inputs_manifest.json (sha256); anything missing or different -> stop; the development parameters
+#     the frozen evaluation recomputes (thresholds, temperature, conformal controller, ThresholdOptimizer with
+#     random_state 0) must equal docs/m14_expected_dev_params.json (discrete exactly, continuous within 1e-6) -> else stop;
 #  b) stop unless results/frozen_models.yaml == docs/M14_frozen_models.yaml (the human copies it by hand);
 #  c) Q6: battery v2 on probe_val (P4.1 + infill), block timings -> the D-039 30-minute rule decides M14_STRATEGIES
 #     mechanically; times, decision and a P4.1 development summary appended to docs/DGX_STATUS.md for the human;
@@ -63,6 +65,11 @@ if ! done_step assemble; then
 fi
 log "a) verifying every input against docs/m14_inputs_manifest.json"
 $PY scripts/dgx/m14_inputs_manifest.py verify "$WT" || die "inputs differ from the manifest"
+# recomputed development parameters (thresholds, temperature, conformal controller, ThresholdOptimizer with its fixed
+# random_state) must equal docs/m14_expected_dev_params.json: discrete exactly, continuous within 1e-6
+log "a) recomputing the development parameters and comparing them with docs/m14_expected_dev_params.json"
+$PY scripts/dgx/m14_dev_params.py check 2>&1 | tee -a logs/m14_dev_params.log \
+  || die "development parameters recomputed on the DGX differ from those fixed on the laptop"
 
 # ---- b) frozen list (copied by the human) ----
 cmp -s results/frozen_models.yaml docs/M14_frozen_models.yaml \

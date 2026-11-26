@@ -30,6 +30,10 @@ This first run:
 - unpacks the upload;
 - hard-links the GPU store;
 - verifies every input against `docs/m14_inputs_manifest.json`;
+- recomputes the development parameters and stops if they differ from `docs/m14_expected_dev_params.json`. These
+  are the val_a thresholds of the 42 runs, the temperature and conformal controller of R1 s0, and the
+  ThresholdOptimizer of R1 s0-s2 with `random_state` 0. Discrete values must match exactly and continuous ones within
+  1e-6. The log is `logs/m14_dev_params.log`;
 - stops with "results/frozen_models.yaml missing".
 
 Log: `~/XAI/m14_chain.log`.
