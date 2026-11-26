@@ -319,3 +319,15 @@ def test_import_final_bundle_round_trip(tmp_path, monkeypatch) -> None:
     (xfer / "SHA256SUMS").write_text("0" * 64 + "  results_final.tar.gz\n")
     with pytest.raises(SystemExit, match="SHA256SUMS"):
         imp.main()
+
+
+def test_import_final_clash_copies_nothing(tmp_path) -> None:
+    imp = _load_script("import_final")
+    src, dst = tmp_path / "src", tmp_path / "dst"
+    (src / "a").mkdir(parents=True)
+    (dst / "a").mkdir(parents=True)
+    (src / "a" / "same.txt").write_text("x")
+    (dst / "a" / "same.txt").write_text("x")
+    (src / "a" / "diff.txt").write_text("new")
+    (dst / "a" / "diff.txt").write_text("old")
+    assert imp.clashes(src, dst) == [dst / "a" / "diff.txt"]

@@ -13,6 +13,7 @@
 # Bundle after every stage: results_m14.tar.gz in the repo root. Log: logs/dgx_run_m14.log (launch via tmux/nohup).
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+export PYTHONPATH=$PWD/src  # this checkout's code and REPO_ROOT, not an editable install elsewhere
 [[ -f .dgx_env ]] && source .dgx_env
 PY=.venv/bin/python
 export DEVICE=cuda

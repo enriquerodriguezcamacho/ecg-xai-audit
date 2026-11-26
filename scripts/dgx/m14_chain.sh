@@ -32,9 +32,6 @@ die() { log "STOP: $*"; exit 2; }
 export UV_NO_SYNC=1 PYTHONPATH=$WT/src DEVICE=cuda   # worktree code wins over the editable install of $MAIN
 PY="$MAIN/.venv/bin/python"
 R1=resnet1d_wang_superdiag_s0_597f401
-GPU_STORE_RUNS="resnet1d_wang_superdiag_s0_597f401 resnet1d_wang_superdiag_s1_597f401 resnet1d_wang_superdiag_s2_597f401
- resnet1d_wang_superdiag_s3_597f401 resnet1d_wang_superdiag_s4_597f401 xresnet1d50_superdiag_s0_597f401
- resnet1d_wang_subdiag_s0_597f401"
 STAGES=$WT/results/dgx_stages
 done_step() { [[ -f "$STAGES/chain_$1.done" ]]; }
 mark() { mkdir -p "$STAGES"; date -Iseconds > "$STAGES/chain_$1.done"; }
@@ -56,13 +53,12 @@ log "code $(cat .m14_chain_sha) ($BRANCH at the first run)"
 mkdir -p logs
 if ! done_step assemble; then
   [[ -f $STATE ]] || die "$STATE missing (upload m14_state.tar.gz first)"
+  [[ ! -e results ]] || die "$WT/results exists before assembly (stale outputs?): the human inspects / moves it away"
   log "a) unpacking $STATE"
   tar -xzf "$STATE" -C "$WT"
-  for r in $GPU_STORE_RUNS; do
-    [[ -d $MAIN/results/xai/$r ]] || die "GPU store $MAIN/results/xai/$r missing"
-    mkdir -p results/xai
-    [[ -e results/xai/$r ]] || cp -al "$MAIN/results/xai/$r" results/xai/$r   # hard links: the store is read-only
-  done
+  # only the manifest's DGX-resident store files (no whole run directories: no other split of the DGX store enters)
+  $PY scripts/dgx/m14_inputs_manifest.py link "$MAIN" "$WT" || die "GPU store files missing on the DGX"
+  $PY scripts/dgx/m14_inputs_manifest.py only-manifest "$WT" || die "results/ holds files that are not on the manifest"
   mark assemble
 fi
 log "a) verifying every input against docs/m14_inputs_manifest.json"

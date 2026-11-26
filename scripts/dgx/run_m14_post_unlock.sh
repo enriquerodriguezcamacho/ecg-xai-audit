@@ -5,6 +5,7 @@
 # Output: results/xai_eval_m14_post/<R1 s0>/probe_test/ and results_m14_post.tar.gz. Log: logs/dgx_run_m14_post.log.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+export PYTHONPATH=$PWD/src  # this checkout's code and REPO_ROOT, not an editable install elsewhere
 [[ -f .dgx_env ]] && source .dgx_env
 PY=.venv/bin/python
 log() { echo "[run_m14_post] $(date -Iseconds) $*"; }

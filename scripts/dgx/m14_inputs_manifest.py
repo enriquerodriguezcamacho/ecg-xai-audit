@@ -4,6 +4,8 @@ make_tables --final and check_outputs --area final.
 uv run python scripts/dgx/m14_inputs_manifest.py write              -> docs/m14_inputs_manifest.json (laptop)
 uv run python scripts/dgx/m14_inputs_manifest.py pack <out.tar.gz>  -> the "upload" files (laptop)
 python scripts/dgx/m14_inputs_manifest.py verify <repo root>        -> exit 1 on any missing / different file (DGX)
+python scripts/dgx/m14_inputs_manifest.py link <main repo> <worktree>   -> hard-link the DGX-resident store files
+python scripts/dgx/m14_inputs_manifest.py only-manifest <worktree>  -> exit 1 if results/ holds unlisted files
 
 Sections (paths relative to results/ unless stated):
 - upload: produced on the laptop, shipped in m14_state.tar.gz: the 42 frozen runs (config, checkpoint, normaliser,
@@ -124,6 +126,35 @@ def pack(out: Path) -> None:
     print(f"[manifest] {out}: {out.stat().st_size / 2**20:.0f} MiB")
 
 
+def link(main: Path, root: Path) -> None:
+    """Hard-link ONLY the manifest's DGX-resident store files from ``main``/results into ``root``/results (never whole
+    run directories, so no other split of the DGX store enters the worktree)."""
+    m = json.loads((root / "docs" / "m14_inputs_manifest.json").read_text())
+    for e in m["dgx_resident"]["results"]:
+        src, dst = main / "results" / e["path"], root / "results" / e["path"]
+        if not src.is_file():
+            raise SystemExit(f"{src} missing on the DGX")
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        if not dst.exists():
+            dst.hardlink_to(src)
+    print(f"[manifest] linked {len(m['dgx_resident']['results'])} store files")
+
+
+def only_manifest(root: Path) -> None:
+    """Exit 1 if results/ holds any file that is not on the manifest (stale outputs, fold-10 maps, a flag file)."""
+    m = json.loads((root / "docs" / "m14_inputs_manifest.json").read_text())
+    listed = {e["path"] for e in m["upload"] + m["dgx_resident"]["results"]}
+    extra = sorted(
+        str(p.relative_to(root / "results"))
+        for p in (root / "results").rglob("*")
+        if p.is_file() and str(p.relative_to(root / "results")) not in listed
+    )
+    for x in extra[:20]:
+        print(f"[manifest] UNEXPECTED {x}")
+    print(f"[manifest] {len(extra)} files in results/ not on the manifest")
+    sys.exit(1 if extra else 0)
+
+
 def verify(root: Path) -> None:
     m = json.loads((root / "docs" / "m14_inputs_manifest.json").read_text())
     checks = [(root / "results" / e["path"], e) for e in m["upload"] + m["dgx_resident"]["results"]]
@@ -147,5 +178,9 @@ if __name__ == "__main__":
         pack(Path(sys.argv[2]))
     elif cmd == "verify":
         verify(Path(sys.argv[2]))
+    elif cmd == "link":
+        link(Path(sys.argv[2]), Path(sys.argv[3]))
+    elif cmd == "only-manifest":
+        only_manifest(Path(sys.argv[2]))
     else:
         raise SystemExit(__doc__)
