@@ -1,0 +1,67 @@
+cff-version: 1.2.0
+message: "If you use this code or its audit protocol, please cite it as below. PTB-XL and PTB-XL+ must be cited separately (see references)."
+title: "Can a cardiologist trust these explanations? An end-to-end audit of the explanations of a 12-lead ECG classifier"
+type: software
+authors:
+  - family-names: "Rodríguez Camacho"
+    given-names: "Enrique"
+license: MIT
+repository-code: "https://github.com/enriquerodriguezcamacho/ecg-xai-audit"
+version: "1.0.0"
+# date-released and doi are added when v1.0 is published (Zenodo DOI if the GitHub-Zenodo integration is enabled)
+keywords:
+  - explainable AI
+  - electrocardiography
+  - PTB-XL
+  - attribution methods
+  - pre-registration
+  - model auditing
+references:
+  - type: dataset
+    title: "PTB-XL, a large publicly available electrocardiography dataset (version 1.0.3)"
+    authors:
+      - family-names: "Wagner"
+        given-names: "Patrick"
+      - family-names: "Strodthoff"
+        given-names: "Nils"
+      - family-names: "Bousseljot"
+        given-names: "Ralf"
+      - family-names: "Samek"
+        given-names: "Wojciech"
+      - family-names: "Schaeffter"
+        given-names: "Tobias"
+    doi: "10.13026/kfzx-aw45"
+    year: 2022
+    publisher:
+      name: "PhysioNet"
+  - type: dataset
+    title: "PTB-XL+, a comprehensive electrocardiographic feature dataset (version 1.0.1)"
+    authors:
+      - family-names: "Strodthoff"
+        given-names: "Nils"
+      - family-names: "Mehari"
+        given-names: "Temesgen"
+      - family-names: "Nagel"
+        given-names: "Claudia"
+      - family-names: "Aston"
+        given-names: "Philip"
+      - family-names: "Sundar"
+        given-names: "Ashish"
+      - family-names: "Graff"
+        given-names: "Claus"
+      - family-names: "Kanters"
+        given-names: "Jørgen"
+      - family-names: "Haverkamp"
+        given-names: "Wilhelm"
+      - family-names: "Doessel"
+        given-names: "Olaf"
+      - family-names: "Loewe"
+        given-names: "Axel"
+      - family-names: "Bär"
+        given-names: "Markus"
+      - family-names: "Schaeffter"
+        given-names: "Tobias"
+    doi: "10.13026/g6h6-7g88"
+    year: 2023
+    publisher:
+      name: "PhysioNet"
