@@ -175,13 +175,13 @@ lead-group x wave level) and across architectures (0.87 and 0.86) [DEV]. IG-low-
 seeds (0.73); IG-zero, IG-NORM-beat, Input x Gradient (0.66-0.69) and Grad-CAM-1D (0.63) are not (P5.2, bound 0.7;
 the IG-zero and IG-NORM-beat CIs straddle it), and Grad-CAM-1D barely agrees across architectures (0.15). These seed
 numbers compare s0 with s1-s4 (n = 500). Methods agree only moderately with each other (mean Spearman 0.55 at
-lead-group x wave level, from 0.40 to 0.997 for Saliency against SmoothGrad), barely more than IG agrees with the
-model-agnostic edge map (0.63-0.64), and coarser lead-group summaries do not agree better (P5.1 not supported) [DEV].
+lead-group x wave level, from 0.40 to 0.997 for Saliency against SmoothGrad), about as much as IG agrees with the
+model-agnostic edge map (0.51-0.64), and coarser lead-group summaries do not agree better (P5.1 not supported) [DEV].
 
 ## Localisation
 
 IG with any baseline puts more relevance inside the clinical mask than a uniform map for all six subclasses
-(coverage ratio CI above 1; up to 25-27 for LAFB; n = 15 per subclass) [DEV]. That looks reassuring until one reads
+(coverage ratio CI above 1; up to 22-27 for LAFB; n = 15 per subclass) [DEV]. That looks reassuring until one reads
 the controls: the random map is "plausible" for CLBBB, IMI and LAFB and the edge detector for five subclasses. The
 cause is in the metric, not the masks. For contribution maps a lead group sums its leads, so the limb group adds six
 leads while each precordial group has one, and the uniform reference does not account for that: a random map gets
