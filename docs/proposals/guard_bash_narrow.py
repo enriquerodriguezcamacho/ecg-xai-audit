@@ -19,8 +19,9 @@ import sys
 FLAG = "FINAL_EVAL_UNLOCKED"
 SEP = r"(?:^|[;&|(]\s*|\$\(\s*|`\s*)"  # start of a (sub)command
 RUN_FINAL = re.compile(
-    SEP + r"(?:env\s+(?:\S+=\S*\s+)*)?(?:\S*/)?(?:python3?|uv\s+run(?:\s+--?\S+(?:\s+\S+)?)*?\s+python3?)\s+(?:-\S+\s+)*"
-    r"(?:\S*/)?final_eval\.py\b"
+    SEP
+    + r"(?:env\s+(?:\S+=\S*\s+)*)?(?:\S*/)?(?:python3?|uv\s+run(?:\s+--?\S+(?:\s+\S+)?)*?\s+python3?)"
+    + r"\s+(?:-\S+\s+)*(?:\S*/)?final_eval\.py\b"
 )
 MAKE_FINAL = re.compile(SEP + r"make\s+(?:-\S+\s+|\S+=\S*\s+)*final-eval\b")
 WRITE_FLAG = re.compile(
