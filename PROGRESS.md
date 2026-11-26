@@ -9,7 +9,16 @@
 - Tier status: Tier 0 [ ] Tier 1 [ ] Tier 2 [ ] Tier 3 [ ]
 - INTV_ARCH: resnet1d_wang (fixed by D-007/D-008; main model R1)
 
-## HANDOFF 2026-11-25 (night, branch feat/m14-final, draft PR #10) — read this first
+## HANDOFF 2026-11-26 (branch feat/m14-final, draft PR #10) — read this first
+D-043: the whole final chain runs on the DGX (scripts/dgx/m14_chain.sh; runbook docs/M14_DGX_RUNBOOK.md). Upload
+ready: C:\Users\pekik\Downloads\m14_state.tar.gz (340 946 157 bytes, sha256 376ba743...6fdb; 355 files from
+docs/m14_inputs_manifest.json; no fold-10 file, no attribution maps). Dry run of step a) on the laptop: tar + hard
+links of the 77 manifest store files -> 440/440 verified, a stray file stops it. leakage-auditor on the chain: CLEAN;
+its 3 integrity items fixed (manifest-only linking + only-manifest check + fresh results/; import pre-checks clashes;
+PYTHONPATH exported in run_m14 / post-unlock). Local import after the download: scripts/import_final.py.
+Nothing launched; the human uploads, copies frozen_models.yaml, launches, reviews Q6 / P4.1, unlocks, downloads.
+
+## HANDOFF 2026-11-25 (night, superseded; branch feat/m14-final, draft PR #10) — read this first
 PR #9 merged by the human's authorisation (merge commit baf78a3; queue shas kept by tags dgx-queue-01461dd /
 dgx-queue-1f5de3d). `uv cache prune` freed 4.8 GiB. Nothing runs locally or on the DGX.
 Done on feat/m14-final (`make lint && make test` exit 0 before each commit):
