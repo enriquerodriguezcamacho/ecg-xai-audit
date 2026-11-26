@@ -186,9 +186,11 @@ the controls: the random map is "plausible" for CLBBB, IMI and LAFB and the edge
 cause is in the metric, not the masks. For contribution maps a lead group sums its leads, so the limb group adds six
 leads while each precordial group has one, and the uniform reference does not account for that: a random map gets
 about twice its share on any mask that contains the limb group, and those are exactly the three where it passes.
-Measured against the random map on the same record (exploratory, no CI), IG still concentrates 1.8-11 times more
-relevance in the mask, so its localisation survives the correction descriptively, but P6 as pre-registered makes
-plausibility cheap whenever the limb group is involved.
+P6 is reported as pre-registered, with this bias. A post-hoc analysis that I did not pre-register (D-044) divides each
+coverage ratio by that of random maps on the same record with the same grouping. IG-low-pass then sits 1.8-12 times
+above random, with CIs above 1 for all six subclasses, but the edge detector is also above random for five of them
+[DEV]. So the localisation survives the correction, yet a model-agnostic map that only finds steep signal does almost
+as well: much of what looks like clinical localisation is the QRS being where the signal changes fastest.
 
 ## Salience vs reliance
 
@@ -269,7 +271,7 @@ interventions; the heatmaps that point the same way fail the randomisation check
 
 **Where the explanations mislead.** In my view the most dangerous output of this audit is a plausible map. IG puts
 its relevance inside the clinical mask for every subclass, yet a random map earns about twice its share on the masks
-that contain the limb group, and a fully randomised network yields maps whose magnitude ranking still correlates
+that contain the limb group, an edge detector localises nearly as well once that is corrected, and a fully randomised network yields maps whose magnitude ranking still correlates
 about 0.5 with the trained model's. A cardiologist who sees the limb group light up for an inferior MI would read that
 as confirmation, when much of the picture would be there anyway. The artefact control adds a second trap: attribution
 on a spurious feature is not proof that the model uses it, and its absence is not proof that it does not. The safe
