@@ -282,3 +282,40 @@ def test_an_all_pass_method_reaches_trustworthy_through_the_scorecard(tmp_path) 
     p7_bad = {"P7.1_valid": "inconclusive", "saliency": {"P7.2": "inconclusive", "P7.3": "inconclusive"}}
     df = t2(FE.scorecard_inputs(f, p7_bad, post)["verdicts"], load_prereg(), ["saliency"]).set_index("method")
     assert df.loc["saliency", "label"] == "use_with_caution"
+
+
+def test_import_final_bundle_round_trip(tmp_path, monkeypatch) -> None:
+    import subprocess
+    import tarfile
+
+    src = tmp_path / "dgx"
+    final = src / "results" / "final"
+    final.mkdir(parents=True)
+    (final / "model_metrics.csv").write_text("model,macro_auroc\nm,0.9\n")
+    runs = [
+        ln.strip()[2:]
+        for ln in (REPO_ROOT / "docs/M14_frozen_models.yaml").read_text().splitlines()
+        if ln.strip().startswith("- ")
+    ]
+    FE.write_manifest(final, runs, {})
+    (src / "results" / "frozen_models.yaml").write_bytes((REPO_ROOT / "docs/M14_frozen_models.yaml").read_bytes())
+    (src / "results" / "tables").mkdir()
+    (src / "results" / "tables" / "T1_final.csv").write_text("x\n1\n")
+    xfer = tmp_path / "xfer"
+    xfer.mkdir()
+    with tarfile.open(xfer / "results_final.tar.gz", "w:gz") as t:
+        t.add(src / "results", arcname="results")
+    sha = subprocess.run(["sha256sum", "results_final.tar.gz"], cwd=xfer, capture_output=True, text=True).stdout
+    (xfer / "SHA256SUMS").write_text(sha)
+    imp = _load_script("import_final")
+    res = tmp_path / "local_results"
+    res.mkdir()
+    monkeypatch.setattr(imp, "RES", res)
+    monkeypatch.setattr("sys.argv", ["import_final", str(xfer)])
+    imp.main()
+    assert (res / "final" / "MANIFEST.json").is_file() and (res / "tables" / "T1_final.csv").is_file()
+    rep = json.loads((res / "repro" / "import_final.json").read_text())
+    assert "final/pfi.csv" in rep["check_final_failures"]  # incomplete fake bundle: reported, not hidden
+    (xfer / "SHA256SUMS").write_text("0" * 64 + "  results_final.tar.gz\n")
+    with pytest.raises(SystemExit, match="SHA256SUMS"):
+        imp.main()
