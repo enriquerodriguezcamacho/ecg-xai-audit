@@ -1,42 +1,54 @@
-# Model card — ECG superdiagnostic classifier audited in ecg-xai-audit (DRAFT)
+# Model card: the ECG classifier audited in ecg-xai-audit
 
-Draft written before the freeze (M14). Numbers marked [TBD-FINAL] come only from results/final/ after the human
-unlocks the final evaluation; development numbers (val_a) are never reported here as performance.
+Draft before the frozen evaluation. [FINAL] marks numbers that come only from results/final; [DEV] marks development
+numbers (val_a), which describe the model but are not its test performance.
 
-## Model details
-- Name: resnet1d_wang (main, R1), 1D residual network after Wang et al. 2017, re-implemented in PyTorch (no GPL code
-  copied; docs/THIRD_PARTY.md); 509 573 parameters; input 12 leads x 10 s at 100 Hz in mV, per-lead z-score inside
-  the model (NormalizedModel, fitted on train ids). Second architecture: xresnet1d50 (R3, 19.0 M parameters).
-- Outputs: logits for 5 PTB-XL superclasses (NORM, MI, STTC, CD, HYP), multi-label; a 23-subclass model (R2) is used
-  only for localisation of explanations.
-- Training: folds 1-8 of PTB-XL 1.0.3, AdamW + OneCycle (max 30 epochs), early stopping on val_a macro AUROC
-  (patience 8 from epoch 12), random 2.5 s crops; 5 seeds; trained on Kaggle GPUs (2x T4, torch 2.11.0+cu130;
-  D-020, D-028); GPU runs are not bit-reproducible (deterministic algorithms in warn-only mode), CPU re-evaluation
-  reproduces the stored validation AUROC within 1e-6.
-- Version: code sha 597f401; run_id resnet1d_wang_superdiag_s0_597f401 (results/main_run.txt).
+## What it is
+
+resnet1d_wang, a 1D residual network after Wang et al. (2017), re-implemented in PyTorch without copying any GPL code
+(docs/THIRD_PARTY.md). It has 509 573 parameters and takes 12 leads x 10 s at 100 Hz in mV; a per-lead z-score fitted
+on the training ids sits inside the model. It outputs logits for the five PTB-XL superclasses (NORM, MI, STTC, CD,
+HYP) as a multi-label task. The main run is resnet1d_wang_superdiag_s0_597f401 (code sha 597f401); four more seeds,
+a second architecture (xresnet1d50, 19.0 M parameters) and a 23-subclass model used only to localise explanations
+come from the same code.
+
+I trained it on folds 1-8 of PTB-XL 1.0.3 with AdamW and one-cycle scheduling (at most 30 epochs), early stopping on
+val_a macro AUROC, and random 2.5 s crops. Training ran on Kaggle T4 GPUs (torch 2.11.0+cu130) and is not
+bit-reproducible; re-evaluating the stored checkpoints on a CPU reproduces the validation AUROC to within 1e-6.
 
 ## Intended use
-- Research and teaching: an object for an audit of explanation methods. **Not a medical device; not for clinical
-  use.** No prospective validation, single-centre data (PTB, Berlin, 1989-1996).
 
-## Factors and subgroups
-- Sex and age bins (<40, 40-59, 60-79, >=80); signal quality flags (noise, baseline drift, static, burst, electrodes,
-  pacemaker). Subgroup performance and TPR gaps: [TBD-FINAL] (T4, T5).
+An object to audit explanation methods on, for research and teaching. It is not a medical device, has never been
+validated prospectively, and was trained on data from one centre (PTB, Berlin, 1989-1996). It should not inform any
+clinical decision.
 
-## Metrics
-- Macro AUROC with patient-level bootstrap 95 % CI (1 000 resamples), AUPRC, Fmax, per-class AUROC; calibration
-  (ECE, Brier) before / after temperature scaling; conformal recall and set size. Test results: [TBD-FINAL] (T1, T6).
+## Performance
 
-## Explanations shipped with the model
-- Methods audited: Saliency, Input x Gradient, Integrated Gradients (three baselines; default chosen by the
-  pre-declared rule D-030), SmoothGrad, occlusion, Grad-CAM-1D, with random / input / edge controls; trust labels
-  from the pre-registered scorecard (T2): [TBD-XAI].
-- How to read them: lead-group level (limb plane, V1-V6), never a single limb lead; plausibility (agreement with
-  clinical masks) is not faithfulness (P6.3).
+Macro AUROC 0.936 on val_a, averaged over five seeds [DEV]; fold 10 with a patient-level bootstrap CI [FINAL]. An
+EBM on PTB-XL+ features reaches the same 0.936 on val_a [DEV], so the deep model buys little discrimination over an
+interpretable one. After temperature scaling the expected calibration error is 0.025 [DEV]; conformal prediction sets
+calibrated for a recall of 0.9 reach 0.924 with 1.8 labels per record on average [DEV]; fold 10 [FINAL].
 
-## Caveats and limitations
-- Label noise in PTB-XL statements; LAFB localisation uses the combined LAFB/LPFB output (D-016); wave segments are
-  algorithmic (ECGDeli), not manual; 100 Hz removes high-frequency content; the label-randomisation control (R4)
-  barely fits its shuffled labels (D-031), which weakens P2.2.
-- Ethical considerations: risk that a plausible heatmap is read as a reason; automation bias; subgroup gaps
-  [TBD-FINAL]; regulatory frame EU MDR and AI Act (high-risk via Annex I) discussed in the report.
+## Subgroups
+
+AUROC is the same for women and men on val_a (0.935 vs 0.935) [DEV], but the largest true-positive-rate gap between
+them over classes is 0.08-0.11 at fixed thresholds. Reweighting the training data did not close it. A
+ThresholdOptimizer fitted on val_a is evaluated on fold 10 [FINAL]. By age, AUROC is highest under 40 (0.960, n = 142)
+and lowest at 80 and above (0.920, n = 132) [DEV]. Noise augmentation did not improve performance on noisy recordings
+[DEV].
+
+## Explanations
+
+Eight methods were audited against pre-registered criteria: Saliency, SmoothGrad, Input x Gradient, Integrated
+Gradients with zero, low-pass and NORM-beat baselines (low-pass is the default, chosen by a rule fixed in advance),
+occlusion and Grad-CAM-1D, always next to random, input and edge controls. None passes the weight-randomisation
+check and none is labelled trustworthy on the development data [DEV]; final labels [FINAL]. Read any map at the level
+of lead groups (limb, V1-V6), never a single limb lead, and remember that a map that agrees with clinical knowledge
+is not evidence that the model used that knowledge.
+
+## Limitations and risks
+
+PTB-XL statements are partly machine-generated and carry label noise. The localisation target LAFB uses the code LAFB
+alone while the subclass model has a joint LAFB/LPFB output. Wave segments come from an algorithm (ECGDeli), and 100 Hz
+removes high-frequency content. The main risk in use is automation bias: a plausible heatmap read as a reason for a
+diagnosis. The regulatory frame (EU MDR, AI Act high-risk systems) is discussed in the report.
