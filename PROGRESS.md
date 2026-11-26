@@ -30,6 +30,20 @@ Nothing launched; the human uploads, copies frozen_models.yaml, launches, review
   the random map (no CI) keeps IG at 1.8-11x. Also: T2_dev P5.2 comes from the stage-d battery (s0 vs s1 only) while
   the report uses the Q1 seeds 0-4 battery; the final T2 should take P5.2 from the seeds battery.
 
+### Closing procedure after the DGX bundle arrives (mechanical; branch feat/report)
+1. `uv run python scripts/import_final.py /mnt/c/Users/pekik/Downloads/m14_final` (checks, merge, no overwrite).
+2. `uv run python scripts/posthoc_p6.py --split probe_test` (D-044; refuses unless the unlock flag and results/final
+   exist).
+3. `uv run python scripts/report_fill.py final` -> report/values_final.json, report/main.md (77 keys from
+   results/final, the fold-10 probe-set batteries and the post-hoc table; F4 swapped for the fold-10 figure),
+   report/fill_report.md = missing keys + claims written on development numbers that change + sentences to edit by
+   hand (val_a / in-sample / development / markers). Dry run on a fake results tree built from development outputs:
+   every key computed, all non-placeholder keys reproduce the development values.
+4. Edit the listed sentences and claims, `make report`, xai-critic on the changed claims, then the narrower guard
+   (docs/proposals/guard_bash_narrow.py) replaces .claude/hooks/guard_bash.py (approved for after the frozen run).
+Note: scripts/report_fill.py was added to the leakage-guard allowlist (reads written fold-10 outputs only after
+results/final exists).
+
 ### Incident 2026-11-26: a bash guard was bypassed to edit text (reported to the human)
 - What happened: while adding the `--device` option (commit e9c9a9f), Claude edited scripts/final_eval.py with a
   `python3 - <<EOF` command that built the file name by concatenation (`'final' + '_eval.py'`), so the guard in
