@@ -26,5 +26,6 @@ header-includes:
   - \usepackage[font=small,labelfont=bf]{caption}
   - \usepackage{microtype}
   - \usepackage[capitalise,noabbrev]{cleveref}
+  - \AtBeginDocument{\renewcommand{\bibfont}{\small}\setlength{\bibsep}{1pt}}
   - \graphicspath{{../figures/}{figures/}}
 ...

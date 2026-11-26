@@ -34,7 +34,12 @@ Nothing launched; the human uploads, copies frozen_models.yaml, launches, review
 1. `uv run python scripts/import_final.py /mnt/c/Users/pekik/Downloads/m14_final` (checks, merge, no overwrite).
 2. `uv run python scripts/posthoc_p6.py --split probe_test` (D-044; refuses unless the unlock flag and results/final
    exist).
-3. `uv run python scripts/report_fill.py final` -> report/values_final.json, report/main.md (77 keys from
+2b. `uv run python scripts/posthoc_p41.py --battery results/xai_eval_v2/resnet1d_wang_superdiag_s0_597f401/probe_val`
+   (D-045, development from the Q6 battery) and the same with the fold-10 battery directory under
+   results/xai_eval_m14/resnet1d_wang_superdiag_s0_597f401/ (refuses unless the unlock flag and results/final exist).
+2c. `uv run python scripts/make_tables.py --final` (T1-T6 and T2_P31n_final, the SPEC §9 valid / excluded counts) and
+   `--table T2` (T2_P31n_dev from the Q6 battery once imported).
+3. `uv run python scripts/report_fill.py final` -> report/values_final.json, report/main.md (82 keys from
    results/final, the fold-10 probe-set batteries and the post-hoc table; F4 swapped for the fold-10 figure),
    report/fill_report.md = missing keys + claims written on development numbers that change + sentences to edit by
    hand (val_a / in-sample / development / markers). Dry run on a fake results tree built from development outputs:

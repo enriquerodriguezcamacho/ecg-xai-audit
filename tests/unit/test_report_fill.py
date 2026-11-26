@@ -44,3 +44,19 @@ def test_formatting_helpers() -> None:
 def test_final_mode_refuses_before_the_frozen_evaluation(tmp_path) -> None:
     with pytest.raises(SystemExit, match="MANIFEST"):
         RF.Final(tmp_path)
+
+
+def test_p41x_and_p3n_helpers(tmp_path) -> None:
+    import pandas as pd
+
+    pd.DataFrame(
+        {"method": RF.LOW_SENS + RF.HIGH_SENS, "ratio_to_input": [2.0, 2.3, 3.1, 2.7, 2.3, 4.7, 6.2, 7.5]}
+    ).to_csv(tmp_path / "p41_vs_input.csv", index=False)
+    assert RF.p41x(tmp_path, RF.LOW_SENS) == "2.0-3.1" and RF.p41x(tmp_path, RF.HIGH_SENS) == "4.7-7.5"
+    summ = pd.DataFrame(
+        [
+            {"check": "P3.1_deletion", "method": "edge", "strategy": st, "n": 121, "n_nan": 4}
+            for st in ("zero", "infill")
+        ]
+    )
+    assert RF.p3n(summ) == "valid of all: zero 121/125, infill 121/125"

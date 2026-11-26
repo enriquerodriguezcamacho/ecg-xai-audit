@@ -52,7 +52,15 @@ SPECS = [
     ("p23", "gives\nsimilarities of «0.56-0.71» for every method"),
     ("dev_tag_p36", "IG-NORM-beat passes everywhere «[DEV]»"),
     ("dev_tag_igsel", "same baseline wins with the mean strategy alone «[DEV]»"),
-    ("p41", "and is reported there «[FINAL]»"),
+    ("p41_final", "the controls included (development, probe_val); on fold\n10 «[FINAL]». The bound"),
+    ("p41x_dev_low", "the maps change «2.0-3.1» times as much for occlusion"),
+    ("p41x_dev_high", "and «4.7-7.5» times as much for SmoothGrad"),
+    ("p41x_final", "Saliency (development, probe_val); on fold 10\n«[FINAL]». The local Lipschitz"),
+    (
+        "p3n_dev",
+        "and counted: «121 valid and 4 excluded of 125 under each of zero, mean and\ninterpolation» (development",
+    ),
+    ("p3n_final", "probe_val); on fold 10 «[FINAL]».\n\nIG completeness"),
     ("amp_igzero", "flags IG-zero (median «0.64»)"),
     ("p5_sal", "(median Spearman «0.91 and 0.90» at"),
     ("p5_arch", "and across architectures («0.87 and 0.86»)"),
@@ -257,7 +265,14 @@ def final_values(F: Final) -> dict:
     )
     v["dev_tag_p36"] = "(development probe set; these runs fixed the default baseline)"
     v["dev_tag_igsel"] = "(development)"
-    put("p41", lambda: p41_text(F))
+    put("p41_final", lambda: "every method is " + p41_text(F))
+    v2 = F.res / "xai_eval_v2" / R1 / "probe_val"
+    m14 = F.res / "xai_eval_m14" / R1 / TEST_PROBE
+    put("p41x_dev_low", lambda: p41x(v2, LOW_SENS))
+    put("p41x_dev_high", lambda: p41x(v2, HIGH_SENS))
+    put("p41x_final", lambda: f"{p41x(m14, LOW_SENS)} and {p41x(m14, HIGH_SENS)} times respectively")
+    put("p3n_dev", lambda: p3n(pd.read_csv(v2 / "summary.csv")))
+    put("p3n_final", lambda: p3n(F.summ))
     put("amp_igzero", lambda: f2(F.med("amplitude", "ig_zero", "spearman")))
     seed = lambda mth: F.med("seed", mth, "spearman")  # noqa: E731
     arch = lambda mth: F.med("arch", mth, "spearman")  # noqa: E731
@@ -358,6 +373,23 @@ def paired_ci(F: Final) -> str:
         p0["ci_level"],
     )
     return f"{f2(lo)}-{f2(hi)}"
+
+
+LOW_SENS = ["occlusion", "gradcam1d", "ig_zero", "ig_lowpass", "ig_normbeat"]
+HIGH_SENS = ["smoothgrad", "ixg", "saliency"]
+
+
+def p41x(battery: Path, methods: list[str]) -> str:
+    """Range of the D-045 ratio to the input control over ``methods`` (scripts/posthoc_p41.py output)."""
+    t = pd.read_csv(battery / "p41_vs_input.csv").set_index("method")
+    return rng([t.loc[m_, "ratio_to_input"] for m_ in methods], lambda x: f"{x:.1f}")
+
+
+def p3n(summary: pd.DataFrame) -> str:
+    """Valid / excluded samples per replacement strategy (SPEC §9 exclusion), from the battery summary."""
+    q = summary[summary.check == "P3.1_deletion"].drop_duplicates("strategy").set_index("strategy")
+    parts = [f"{s} {int(q.loc[s, 'n'])}/{int(q.loc[s, 'n'] + q.loc[s, 'n_nan'])}" for s in q.index]
+    return "valid of all: " + ", ".join(parts)
 
 
 def p41_text(F: Final) -> str:
@@ -484,6 +516,17 @@ def claims(F: Final) -> list[tuple[str, str, str]]:
         ["ig_lowpass", "occlusion", "saliency", "smoothgrad"],
         lambda: sel("P5.2", "stable"),
     )
+    chk(
+        "P4.1 robust for every non-control method",
+        True,
+        lambda: all(vv.get(x, {}).get("P4.1") == "robust" for x in NON_CTRL),
+    )
+
+    def p41_groups_separate():
+        t = pd.read_csv(F.res / "xai_eval_m14" / R1 / TEST_PROBE / "p41_vs_input.csv").set_index("method")
+        return bool(t.loc[LOW_SENS, "ratio_to_input"].max() < t.loc[HIGH_SENS, "ratio_to_input"].min())
+
+    chk("D-045: occlusion / Grad-CAM-1D / IG below SmoothGrad / IxG / Saliency", True, p41_groups_separate)
     chk(
         "P4.2 amplitude flag",
         ["ig_zero"],

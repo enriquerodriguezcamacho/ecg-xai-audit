@@ -22,12 +22,9 @@ explanations against criteria I pre-registered before computing the first one. T
 pre-registered battery that ends in a trust label per method; perturbations that respect ECG physics, so that no
 test feeds the model an impossible signal; a control in which I plant an artefact with known strength and measure
 reliance by intervention rather than by attribution [@lapuschkin2019cleverhans]; and actions driven by the
-explanations (fewer leads, fairness, noise, calibrated prediction sets), each with a before/after number. Thresholds
-and masks were fixed in advance. Rules the pre-registration left open went into a decision log, each before the
-results it governs except one (D-033), and \cref{tab:deviations} lists them.
+explanations (fewer leads, fairness, noise, calibrated prediction sets), each with a before/after number.
 
-![The audit pipeline. Every evaluation criterion was fixed before the first explanation was computed; fold 10 is
-used once, after the freeze. \label{fig:pipeline}](F0_pipeline.pdf){width=92%}
+![The audit pipeline; every criterion was fixed before the first explanation. \label{fig:pipeline}](F0_pipeline.pdf){width=92%}
 
 # Data and Methods
 
@@ -152,7 +149,10 @@ chunks for every non-control method; under interpolation and zero replacement th
 floor for IG-zero, IG-low-pass and Input x Gradient [DEV]. All three strategies are informative (P3.2). Under the full
 pre-registered rule (deletion and insertion, every informative strategy), Saliency, SmoothGrad, occlusion and
 IG-NORM-beat are faithful; Grad-CAM-1D is partially faithful, and so is the edge-detector control; IG-zero,
-IG-low-pass and Input x Gradient are not (P3.3) [DEV]. The infill strategy is evaluated in the final run [FINAL].
+IG-low-pass and Input x Gradient are not (P3.3) [DEV].
+Samples whose output barely moves when the whole record is replaced ($|f(x) - f(b)| < 0.1$, SPEC §9) are excluded
+for every method and for the random floor, and counted: 121 valid and 4 excluded of 125 under each of zero, mean and
+interpolation (development, probe_val); on fold 10 [FINAL].
 
 IG completeness (P3.6) decided the default baseline. On the four development runs, IG-zero fails on R1 s0, R2 and R3
 (7/125, 5/90 and 22/125 samples above the bound; one sample over the 5 % allowance on R1 s0 and R2) and, across the
@@ -166,8 +166,12 @@ P3.3 asks for a CI above the floor under every strategy, and the two rank baseli
 
 ## Robustness, stability and agreement
 
-Robustness to small electrode noise (P4.1, average sensitivity and local Lipschitz estimate) was added before the
-final run (D-039) and is reported there [FINAL]. Amplitude tracking (P4.2) flags IG-zero (median 0.64) [DEV]: its
+Robustness to small electrode noise (P4.1) was added before the final run (D-039). Every method is "robust" by the
+pre-registered bound (median average sensitivity below 0.5), the controls included (development, probe_val); on fold
+10 [FINAL]. The bound does not separate methods at 5 % noise. Relative to the input-copy control of the same model
+and split (D-045, exploratory), the maps change 2.0-3.1 times as much for occlusion, Grad-CAM-1D and the IG variants,
+and 4.7-7.5 times as much for SmoothGrad, Input x Gradient and Saliency (development, probe_val); on fold 10
+[FINAL]. The local Lipschitz estimate is not normalised by the scale of a map and cannot rank methods. Amplitude tracking (P4.2) flags IG-zero (median 0.64) [DEV]: its
 maps partly follow the signal's magnitude, which is what a zero baseline invites.
 
 Saliency and SmoothGrad are the most stable maps across five seeds of the same model (median Spearman 0.91 and 0.90 at
@@ -181,8 +185,7 @@ model-agnostic edge map (0.51-0.64), and coarser lead-group summaries do not agr
 ## Localisation
 
 IG with any baseline puts more relevance inside the clinical mask than a uniform map for all six subclasses
-(coverage ratio CI above 1; up to 22-27 for LAFB; n = 15 per subclass) [DEV]. That looks reassuring until one reads
-the controls: the random map is "plausible" for CLBBB, IMI and LAFB and the edge detector for five subclasses. The
+(coverage ratio CI above 1; up to 22-27 for LAFB; n = 15 per subclass) [DEV]. Yet the random map is "plausible" for CLBBB, IMI and LAFB and the edge detector for five subclasses. The
 cause is in the metric, not the masks. For contribution maps a lead group sums its leads, so the limb group adds six
 leads while each precordial group has one, and the uniform reference does not account for that: a random map gets
 about twice its share on any mask that contains the limb group, and those are exactly the three where it passes.
@@ -288,10 +291,9 @@ s0 IG-zero was one sample over the allowance, and across five R1 seeds it fails 
 fourth: its uniform reference ignores that the limb group sums six leads, which flatters any map on limb masks.
 
 **Reproducibility.** Saliency and Input x Gradient maps did not reproduce between CPU and GPU at the pre-registered
-$10^{-3}$ bound (6 of 44 stored maps; 99th-percentile relative difference up to $6.9 \times 10^{-3}$). The differences
-sit in 2-7 samples per map, the CPU and GPU maps keep a Spearman correlation of at least 0.9997 and practically the
-same top-10 % elements (overlap at least 0.998), and none of the 401 store-only metrics or flags changed (D-042, not pre-registered). I report it as a
-failure of the criterion, not of the conclusions.
+$10^{-3}$ bound (6 of 44 maps; up to $6.9 \times 10^{-3}$). The differences sit in 2-7 samples per map, the maps keep a
+Spearman correlation of at least 0.9997, and none of the 401 store-only metrics or flags changed (D-042). I report it
+as a failure of the criterion, not of the conclusions.
 
 **Deviations.** One change in \cref{tab:deviations} matters for interpretation: the seed pooling for the fairness
 and noise interventions (D-033) was decided after the per-seed results, all negative; it cannot turn them positive,
