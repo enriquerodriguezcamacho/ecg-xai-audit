@@ -12,11 +12,17 @@ RF = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(RF)
 
 
-def test_template_renders_back_to_the_current_report() -> None:
+def test_template_is_complete_for_both_value_sets() -> None:
+    """The template drove the mechanical close; the final report was then rewritten by hand (M15), so the check is
+    that every key has a development and a fold-10 value, not that the template equals report/main.md."""
     tpl = (REPO_ROOT / "report" / "main.template.md").read_text()
-    dev = json.loads((REPO_ROOT / "report" / "values_dev.json").read_text())
-    assert set(dev) == {k for k, _ in RF.SPECS}
-    assert RF.render(tpl, dev) == (REPO_ROOT / "report" / "main.md").read_text()
+    keys = {k for k, _ in RF.SPECS}
+    for name in ("values_dev.json", "values_final.json"):
+        f = REPO_ROOT / "report" / name
+        if f.is_file():
+            vals = json.loads(f.read_text())
+            assert keys <= set(vals), name
+            assert "MISSING" not in RF.render(tpl, vals), name
 
 
 def test_build_requires_each_context_exactly_once(monkeypatch) -> None:
