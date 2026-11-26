@@ -1,7 +1,19 @@
 # Making the repository public: audit, document plan and M17 checklist
 
-Prepared on 2026-11-26 on branch chore/release (from feat/report), before any final result. Nothing below has been
-applied to the repository settings, nothing has been deleted, and the history has not been rewritten.
+Prepared on 2026-11-26 on branch chore/release (from feat/report), before any final result. No repository setting
+has been changed and the history has not been rewritten.
+
+Human decisions (2026-11-26):
+- The author is Enrique Rodríguez Camacho.
+- The history is kept as it is, because the provenance depends on the shas.
+- From now on this repository commits with the GitHub noreply address (repo-level git config).
+- Document plan approved. PROGRESS.md and the DGX docs were moved to docs/dev/, and the personal paths in them were
+  replaced by <WINDOWS_DOWNLOADS> and <DGX_HOME>. scripts/dgx/make_bundles.sh now takes WINDOWS_DOWNLOADS from the
+  environment.
+- docs/proposals/ is deleted when the narrower guard is applied.
+- .claude/ and CLAUDE.md stay, with a README section on how the project was developed.
+- docs/PREREGISTRATION.md is frozen. Its line "hash goes into PROGRESS.md" stays as a historical reference; the file
+  now lives at docs/dev/PROGRESS.md.
 
 ## 1. Secrets and personal data in the history
 
@@ -15,10 +27,10 @@ are not installed, so the scan used their main rules as regular expressions.
 | Generic `password` / `secret` / `api_key` / `token` assignments with a literal value | none |
 | GitHub tokens in scripts | none; bootstrap.sh asks for the token interactively (GIT_ASKPASS, never written) and refuses a remote URL that contains credentials |
 | `/home/enriquerodriguezcamacho` | none |
-| `/mnt/c/Users/pekik` and `C:\Users\pekik\...` (Windows user name) | 18 lines; in the current tree in PROGRESS.md, docs/DGX_QUEUE.md, docs/DGX_RUNBOOK.md, docs/M14_DGX_RUNBOOK.md and the default OUT of scripts/dgx/make_bundles.sh |
+| The laptop's Windows user folder (`/mnt/c/Users/<user>`, `C:\Users\<user>`) | 18 lines; in the current tree in docs/dev/PROGRESS.md, docs/dev/DGX_QUEUE.md, docs/dev/DGX_RUNBOOK.md, docs/dev/M14_DGX_RUNBOOK.md and the default OUT of scripts/dgx/make_bundles.sh |
 | `hpc.comillas.edu` | none |
 | `202213390@alu.comillas.edu` | not in any file, but it is the author and committer e-mail of 147 of the 148 commits (the other one uses the GitHub noreply address) |
-| Institution / machine | "ICAI DGX", H200 MIG slice, driver and CUDA versions in docs/DGX_STATUS.md, DGX_RUNBOOK.md, PROGRESS.md and decisions.md (D-035); `~/XAI/...` and `~/ondemand/xfer` paths in the DGX scripts and runbooks |
+| Institution / machine | "ICAI DGX", H200 MIG slice, driver and CUDA versions in docs/dev/DGX_STATUS.md, DGX_RUNBOOK.md, docs/dev/PROGRESS.md and decisions.md (D-035); `<DGX_HOME>/XAI/...` and `<DGX_HOME>/ondemand/xfer` paths in the DGX scripts and runbooks |
 
 Options for the student e-mail in commit metadata (decision for the human; nothing done):
 
@@ -41,17 +53,19 @@ docs/decisions.md and results would need a mapping table.
 | docs/decisions.md | keep | the deviation log is the main evidence of honest reporting; also cited by the report |
 | docs/model_card.md, data_card.md, gallery.md, README, LICENSE, CITATION.cff | keep | public face of the project |
 | docs/M14_frozen_models.yaml, m14_inputs_manifest.json, m14_expected_dev_params.json | keep | needed to verify the frozen run |
-| PROGRESS.md | move to docs/dev/PROGRESS.md and replace the Windows paths with `<downloads>` | a session-by-session handoff log: useful provenance (incidents, critic verdicts) but internal in tone and full of machine paths |
-| docs/DGX_STATUS.md, DGX_QUEUE.md, DGX_RUNBOOK.md, M14_DGX_RUNBOOK.md | move to docs/dev/ and replace personal paths with placeholders | operational notes for one cluster; they document how the official numbers were produced, so moving keeps them without presenting them as user documentation |
+| docs/dev/PROGRESS.md | move to docs/dev/PROGRESS.md and replace the Windows paths with `<downloads>` | a session-by-session handoff log: useful provenance (incidents, critic verdicts) but internal in tone and full of machine paths |
+| docs/dev/DGX_STATUS.md, DGX_QUEUE.md, DGX_RUNBOOK.md, M14_DGX_RUNBOOK.md | move to docs/dev/ and replace personal paths with placeholders | operational notes for one cluster; they document how the official numbers were produced, so moving keeps them without presenting them as user documentation |
 | docs/proposals/ | delete after the narrower guard is applied (it will then live in .claude/hooks/) | a pending proposal, not documentation |
 | .claude/ (agents, rules, hooks, skills, settings.json), CLAUDE.md | keep, with one line in the README | the rules and guards are part of the method (leakage hooks, pre-registration freeze, critic agents) and show how AI assistance was constrained; settings.local.json is git-ignored and never committed |
 | scripts/dgx/*, scripts/kaggle/* | keep; make the default paths in make_bundles.sh come from an environment variable | they reproduce the compute path; only the default path is personal |
 
 ## 3. M17 checklist
 
-- [ ] **Clean-clone reproduction** (the M17 verification command). `make fetch-checkpoints` calls
-  `scripts/release_checkpoints.py`, which does not exist yet. It has to download the checkpoint asset of the release
-  below and verify its sha256.
+- [ ] **Clean-clone reproduction** (the M17 verification command). `make fetch-checkpoints` now runs
+  `scripts/release_checkpoints.py --fetch`. It downloads `checkpoints_v1.0.tar.gz` and its `.sha256` from the v1.0
+  release, checks the archive, refuses unsafe members, verifies every file against the inner manifest, and never
+  overwrites a file. Build the asset with `--pack --out <dir>`: a local test gave 275 MiB (336 files, 42 runs) and a
+  verified fetch.
 - [ ] **Branch protection with a ruleset** on master: block deletion, block force pushes, require the `test` job of
   the `ci` workflow. On a private repository this needs a paid plan, so apply it right after making the repository
   public:
@@ -88,4 +102,4 @@ docs/decisions.md and results would need a mapping table.
   Then add `doi` and `date-released` to CITATION.cff.
 - [ ] **README:** link the gallery, the report PDF from the release, the release assets and the DOI. Add one line on
   the licence, and one on how AI assistance was used and constrained (.claude/).
-- [ ] **Final rubric review** recorded in PROGRESS.md, which then moves to docs/dev/.
+- [ ] **Final rubric review** recorded in docs/dev/PROGRESS.md, which then moves to docs/dev/.

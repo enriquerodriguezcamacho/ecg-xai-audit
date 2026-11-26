@@ -148,7 +148,7 @@ QRS_onset = [R-6, R-2), QRS_early = [R-6, R], QRS_terminal = [R+2, R+6). With fi
 | decisions taken on test | thresholds, temperature, lead ranking, IG baseline, XAI hyperparameters on val_a | leakage-auditor subagent |
 | conformal contamination | val_b read only by `calibration_conformal.py` | `test_val_b_usage` (grep-based) |
 | repeated looks at test | fold-10 metrics only in `scripts/final_eval.py` | hook + `test_no_fold10_metrics_outside_final_eval` |
-| probes chosen after results | probe_ids.json fixed in M2, sha256 in PROGRESS.md | `test_probe_ids_hash` |
+| probes chosen after results | probe_ids.json fixed in M2, sha256 in docs/dev/PROGRESS.md | `test_probe_ids_hash` |
 | augmentation at evaluation | eval datasets use `augment=None` | `test_no_augment_eval` |
 | criteria changed after results | configs/prereg.yaml committed before M9 runs; hook-frozen | `test_prereg_matches_doc` |
 

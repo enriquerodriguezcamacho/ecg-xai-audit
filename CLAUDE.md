@@ -4,11 +4,11 @@ End-to-end audit of the explanations of a 12-lead ECG classifier (PTB-XL v1.0.3,
 superdiagnostic model + subclass model for localisation) for the course "Ethics and Explainability of AI".
 Central question: can a cardiologist trust these explanations?
 Spec: docs/SPEC.md. Milestones: docs/MILESTONES.md. Criteria: docs/PREREGISTRATION.md. Masks: docs/CLINICAL_MASKS.md.
-Figures/tables: docs/FIGURES.md. Decisions: docs/decisions.md. Handoff between sessions: PROGRESS.md.
+Figures/tables: docs/FIGURES.md. Decisions: docs/decisions.md. Handoff between sessions: docs/dev/PROGRESS.md.
 
 ## Start of every session
-- Read PROGRESS.md, then the active milestone in docs/MILESTONES.md, then only the SPEC sections it cites.
-- One milestone per session. Items listed as out of scope stay out of scope; note ideas in PROGRESS.md instead.
+- Read docs/dev/PROGRESS.md, then the active milestone in docs/MILESTONES.md, then only the SPEC sections it cites.
+- One milestone per session. Items listed as out of scope stay out of scope; note ideas in docs/dev/PROGRESS.md instead.
 
 ## Commands
 - Install: `uv sync --frozen` (Python 3.12). Never `pip install` into the main env.
@@ -72,7 +72,7 @@ Figures/tables: docs/FIGURES.md. Decisions: docs/decisions.md. Handoff between s
 
 ## Git
 - One commit per completed milestone step; message `M<k>: <what>`. Never commit data/, results/, checkpoints, .env.
-- Milestones end with the human running `/milestone-handoff M<k>` (updates PROGRESS.md and commits).
+- Milestones end with the human running `/milestone-handoff M<k>` (updates docs/dev/PROGRESS.md and commits).
 
 ## Gotchas
 - PTB-XL age 300 means >= 90: map to 90.

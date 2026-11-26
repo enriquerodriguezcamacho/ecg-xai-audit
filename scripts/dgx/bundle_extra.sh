@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cumulative bundle of the DGX queue stages (docs/DGX_QUEUE.md Q1-Q5): results_dgx_extra.tar.gz in the repo root.
+# Cumulative bundle of the DGX queue stages (docs/dev/DGX_QUEUE.md Q1-Q5): results_dgx_extra.tar.gz in the repo root.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 items=()

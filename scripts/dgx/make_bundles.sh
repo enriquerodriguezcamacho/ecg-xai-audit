@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the DGX uploads (D-035) in OUT (default /mnt/c/Users/pekik/Downloads/ecgxai-dgx, outside the repo):
+# Build the DGX uploads (D-035) in OUT (default $WINDOWS_DOWNLOADS/ecgxai-dgx, outside the repo):
 #   ckpt.tar.gz : results/runs/{R1 s0, R1 s1, R3 s0, R2 s0, R4 s0} (sha 597f401), results/probe_ids.json (frozen),
 #                 results/main_run.txt, results/xai/_train_stats.npz, results/ckpt_manifest.sha256
 #   code.tar.gz : plan B if the DGX cannot reach GitHub (git archive of SHA; no data, results or credentials)
@@ -7,7 +7,7 @@
 # Usage: bash scripts/dgx/make_bundles.sh <sha> [out_dir]
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
-SHA="${1:?sha}"; OUT="${2:-/mnt/c/Users/pekik/Downloads/ecgxai-dgx}"
+SHA="${1:?sha}"; OUT="${2:-${WINDOWS_DOWNLOADS:?set WINDOWS_DOWNLOADS (the Windows Downloads folder seen from WSL) or pass OUT}/ecgxai-dgx}"
 mkdir -p "$OUT"
 RUNS=(resnet1d_wang_superdiag_s0_597f401 resnet1d_wang_superdiag_s1_597f401 xresnet1d50_superdiag_s0_597f401
       resnet1d_wang_subdiag_s0_597f401 resnet1d_wang_superdiag_shuffled_s0_597f401)

@@ -19,4 +19,4 @@ Method and run: $ARGUMENTS
    `uv run python scripts/run_xai_eval.py --split probe_val --suite core --methods <method> --only mprt,random_logit --n 20`.
    Before M9, write "skipped (needs M9)".
 7. Summarise in a table (check, value, threshold from configs/prereg.yaml or this skill, pass / fail / skipped) and
-   append it to PROGRESS.md under the current milestone. A failure is a finding to report, not something to tune away.
+   append it to docs/dev/PROGRESS.md under the current milestone. A failure is a finding to report, not something to tune away.

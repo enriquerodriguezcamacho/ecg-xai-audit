@@ -57,12 +57,14 @@ def _check(p: dict, meta, splits, subclasses) -> None:
     assert p["seed"] == 0
 
 
-@pytest.mark.skipif(not PROBE_PATH.is_file(), reason="results/probe_ids.json not written yet (open issue, PROGRESS.md)")
+@pytest.mark.skipif(
+    not PROBE_PATH.is_file(), reason="results/probe_ids.json not written yet (open issue, docs/dev/PROGRESS.md)"
+)
 def test_probe_ids_hash(ctx) -> None:
     meta, splits = ctx
     p = json.loads(PROBE_PATH.read_text())
     assert p["sha256"] == probe_sha256(p)
-    progress = (REPO_ROOT / "PROGRESS.md").read_text()
+    progress = (REPO_ROOT / "docs/dev/PROGRESS.md").read_text()
     assert f"probe_ids.json sha256: {p['sha256']}" in progress
     subs = tuple(dict.fromkeys(c for _, c in p["probe_val_sub"]))
     _check(p, meta, splits, subclasses=subs)

@@ -25,7 +25,7 @@ TS=probe_test   # fold-10 probe set (frozen run_ids only)
 # every core check except random_logit (D-038: it draws c' among the record's negative classes = fold-10 labels)
 PRE_UNLOCK_CHECKS=completeness,mprt,label,deletion,insertion,agreement,seed,arch,localization,complexity,amplitude,robustness
 # D-039: zero,mean,interp,infill if the Q6 infill blocks took < 30 min on the GPU, else zero,mean,interp; set it explicitly
-STRATEGIES=${M14_STRATEGIES:?set M14_STRATEGIES from the Q6 infill wall time recorded in docs/DGX_STATUS.md (D-039)}
+STRATEGIES=${M14_STRATEGIES:?set M14_STRATEGIES from the Q6 infill wall time recorded in docs/dev/DGX_STATUS.md (D-039)}
 mkdir -p results/dgx_stages logs
 log() { echo "[run_m14] $(date -Iseconds) $*"; }
 cmp -s results/frozen_models.yaml docs/M14_frozen_models.yaml \

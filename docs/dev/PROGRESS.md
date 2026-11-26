@@ -10,8 +10,8 @@
 - INTV_ARCH: resnet1d_wang (fixed by D-007/D-008; main model R1)
 
 ## HANDOFF 2026-11-26 (branch feat/m14-final, draft PR #10) — read this first
-D-043: the whole final chain runs on the DGX (scripts/dgx/m14_chain.sh; runbook docs/M14_DGX_RUNBOOK.md). Upload
-ready: C:\Users\pekik\Downloads\m14_state.tar.gz (340 946 157 bytes, sha256 376ba743...6fdb; 355 files from
+D-043: the whole final chain runs on the DGX (scripts/dgx/m14_chain.sh; runbook docs/dev/M14_DGX_RUNBOOK.md). Upload
+ready: <WINDOWS_DOWNLOADS>/m14_state.tar.gz (340 946 157 bytes, sha256 376ba743...6fdb; 355 files from
 docs/m14_inputs_manifest.json; no fold-10 file, no attribution maps). Dry run of step a) on the laptop: tar + hard
 links of the 77 manifest store files -> 440/440 verified, a stray file stops it. leakage-auditor on the chain: CLEAN;
 its 3 integrity items fixed (manifest-only linking + only-manifest check + fresh results/; import pre-checks clashes;
@@ -52,7 +52,7 @@ Nothing launched; the human uploads, copies frozen_models.yaml, launches, review
   read-only and exploratory; its number (0.0195, CI 0.003-0.034) is NOT used in the report or any table.
 
 ### Closing procedure after the DGX bundle arrives (mechanical; branch feat/report)
-1. `uv run python scripts/import_final.py /mnt/c/Users/pekik/Downloads/m14_final` (checks, merge, no overwrite).
+1. `uv run python scripts/import_final.py <WINDOWS_DOWNLOADS>/m14_final` (checks, merge, no overwrite).
 2. `uv run python scripts/posthoc_p6.py --split probe_test` (D-044; refuses unless the unlock flag and results/final
    exist).
 2b. `uv run python scripts/posthoc_p41.py --battery results/xai_eval_v2/resnet1d_wang_superdiag_s0_597f401/probe_val`
@@ -128,7 +128,7 @@ results/repro/import_report.json): provenance ok (09a2650 reference; 5306c09 / 7
 Cleanup done (authorised): bundles in ~/dgx_inbox and Downloads, empty files and .venv / caches of the old Windows kit.
 
 ## HANDOFF 2026-11-25 (00:20, superseded; branch feat/m10-m12-analysis, draft PR #9) — read this first
-**Nothing runs locally.** DGX (docs/DGX_STATUS.md d741b7e on master): run_all.sh done (stages a-d), and the whole
+**Nothing runs locally.** DGX (docs/dev/DGX_STATUS.md d741b7e on master): run_all.sh done (stages a-d), and the whole
 queue Q0-Q5 done by 00:12 (ckpt2 uploaded 23:44). Code provenance: Q1 at master 87cc72f (no src/scripts/configs
 diff vs 09a2650); Q2 at branch 01461dd; Q3-Q5 at branch 1f5de3d, which contains the D-036 commit (Q5 started 00:04,
 after D-036 was pushed). Those branch shas were rebased away: local tags dgx-queue-01461dd / dgx-queue-1f5de3d keep
@@ -237,7 +237,7 @@ Checks and anomalies (dev):
 
 - R4b prepared for Kaggle (D-031; not launched): code dataset of 60e5fa0 in results/kaggle_push/code_60e5fa0/
   (code.tar.gz: code only, no data / results / checkpoints / credentials; contains the R4b config, rule and queue),
-  copy in C:\\Users\\pekik\\Downloads\\ecgxai-r4b\\ with the cell (scripts/kaggle/interactive_cell_r4b.py); import later with
+  copy in <WINDOWS_DOWNLOADS>\\ecgxai-r4b\\ with the cell (scripts/kaggle/interactive_cell_r4b.py); import later with
   `import_runs.py --inbox results/kaggle_inbox/r4b --sha 60e5fa0` + reeval_runs.
 
 - Calibration + conformal (dev, M10 part; `make intervention NAME=conformal`; results/interventions/conformal/): R1 s0 GPU,
@@ -248,7 +248,7 @@ Checks and anomalies (dev):
   [TBD-FINAL] / [CRITIC] markers and no development numbers; drafts docs/model_card.md and docs/data_card.md
   (dataset facts verified: 21 799 records, 18 869 patients).
 
-- Plan change (D-035): R4b, GPU `make xai` and the battery run on the ICAI DGX (human executes; docs/DGX_RUNBOOK.md,
+- Plan change (D-035): R4b, GPU `make xai` and the battery run on the ICAI DGX (human executes; docs/dev/DGX_RUNBOOK.md,
   scripts/dgx/). Kaggle R4b package superseded. CPU `make xai` keeps running in tmux `xai` as backup / reproducibility
   check (tolerances fixed in D-035 before any GPU result). XAI / battery / global accept `--device cuda`; CUDA
   equivalence tests in tests/unit/test_device.py run on the DGX in stage (a).
@@ -261,7 +261,7 @@ Checks and anomalies (dev):
   slower, so it is machine-side (contention / laptop suspend), not the code; maps are complete. This store is the
   CPU reproducibility reference (D-035); official maps come from the DGX.
 - DGX facts (20:32): H200 MIG 1g slice, 16 GiB, CUDA 13.0 (cu130), PyPI / PhysioNet / GitHub reachable, tmux / uv /
-  gh / git present; work dir ~/XAI. Runbook updated.
+  gh / git present; work dir <DGX_HOME>/XAI. Runbook updated.
 
 ### IG baseline (superseded by D-030: the rule decides; the a-priori note below has no weight)
 Proposal: choose the default IG baseline on probe_val with R1 s0 GPU, by this rule (record it as a D-row before

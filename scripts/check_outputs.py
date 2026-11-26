@@ -64,9 +64,13 @@ def check_data() -> list[Check]:
     if PROBE_PATH.is_file():
         p = json.loads(PROBE_PATH.read_text())
         ok = p.get("sha256") == probe_sha256(p)
-        recorded = f"probe_ids.json sha256: {p.get('sha256')}" in (REPO_ROOT / "PROGRESS.md").read_text()
+        recorded = f"probe_ids.json sha256: {p.get('sha256')}" in (REPO_ROOT / "docs/dev/PROGRESS.md").read_text()
         out.append(
-            ("probe_ids.json hash valid and recorded in PROGRESS.md", ok and recorded, str(p.get("sha256"))[:16])
+            (
+                "probe_ids.json hash valid and recorded in docs/dev/PROGRESS.md",
+                ok and recorded,
+                str(p.get("sha256"))[:16],
+            )
         )
     else:
         out.append(("probe_ids.json written", False, "missing (run scripts/make_probes.py once)"))
