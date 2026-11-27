@@ -234,26 +234,21 @@ def _panel_actions(axes) -> None:
 
 
 def fig_summary(out: Path = OUT) -> list[Path]:
-    """Fig. 1: (a) data protocol, (b) what the model sees, (c) the battery and the P9 rule, (d) actions."""
+    """Fig. 1: (a) data protocol, (b) what the model sees, (c) the battery and the P9 rule. (The actions panel of v3
+    repeated Table 4 and was dropped in v4; ``_panel_actions`` is kept for the gallery.)"""
     apply()
-    fig = plt.figure(figsize=(TEXTWIDTH, 4.5))
-    gs = fig.add_gridspec(3, 4, height_ratios=[0.74, 2.0, 0.9], hspace=0.62, wspace=0.95)
-    a = fig.add_subplot(gs[0, :])
+    fig = plt.figure(figsize=(TEXTWIDTH, 3.45))
+    gs = fig.add_gridspec(2, 1, height_ratios=[0.74, 2.0], hspace=0.4)
+    a = fig.add_subplot(gs[0])
     _panel_protocol(a)
     panel(a, "a", x=0.0, y=0.92)
-    sub = gs[1, :].subgridspec(1, 2, width_ratios=[1.1, 1.0], wspace=0.22)
+    sub = gs[1].subgridspec(1, 2, width_ratios=[1.1, 1.0], wspace=0.22)
     b = fig.add_subplot(sub[0, 0])
     _panel_ecg(b)
     panel(b, "b", x=-0.06, y=1.04)
     c = fig.add_subplot(sub[0, 1])
     _panel_battery(c)
     panel(c, "c", x=0.0, y=1.02)
-    d = [fig.add_subplot(gs[2, k]) for k in range(4)]
-    _panel_actions(d)
-    for ax in d:
-        ax.yaxis.set_major_locator(MaxNLocator(3))
-        ax.yaxis.labelpad = 3
-    panel(d[0], "d", x=-0.62, y=1.22)
     return save(fig, out, "fig1_summary")
 
 
@@ -333,6 +328,32 @@ def _heat(ax, a: np.ndarray, t: np.ndarray, lim: float) -> None:
     ax.set_yticks([0, 3, 6], [GROUPS[0], GROUPS[3], GROUPS[6]], fontsize=7)
 
 
+def _panel_fn_case(fig, cell, t: np.ndarray, methods: tuple[str, ...] = ("ig_lowpass", "occlusion")) -> None:
+    """Panel (c) of Fig. 3: the D-052 case (MI probe record missed nearest the threshold): lead II and two maps."""
+    case = json.loads((RES / "cases" / "local_case_fn.json").read_text())
+    meta, sig, seg = load_meta(), load_signals(), load_segments()
+    eid = int(case["ecg_id"])
+    r = int(meta.loc[eid, "row"])
+    g = cell.subgridspec(1, 2, width_ratios=[2.15, 1], wspace=0.22)[0, 0].subgridspec(
+        1 + len(methods), 1, height_ratios=[1.0] + [0.8] * len(methods), hspace=0.18
+    )
+    ax0 = fig.add_subplot(g[0])
+    _shade_waves(ax0, t, seg["seg"][r].astype(bool), label_beat=False)
+    ax0.plot(t, np.asarray(sig[r, LEADS.index("II")]), color=GREYS[0], lw=0.6)
+    ax0.set_ylabel("II (mV)")
+    ax0.tick_params(labelbottom=False)
+    ax0.set_xlim(t[0], t[-1] + 1 / FS)
+    panel(ax0, "c", x=-0.13, y=1.04)
+    for k, m in enumerate(methods, 1):
+        z = np.load(RES / "xai" / R1 / m / f"{case['split']}.npz", allow_pickle=True)
+        a = np.asarray(z["group_time"][int(np.flatnonzero(z["ids"] == eid)[0])], float)
+        ax = fig.add_subplot(g[k], sharex=ax0)
+        _heat(ax, a, t, float(np.quantile(np.abs(a), 0.99)) or 1.0)
+        ax.set_ylabel(NAMES[m], rotation=0, ha="right", va="center", fontsize=7.5)
+        ax.tick_params(labelbottom=k == len(methods))
+    ax.set_xlabel("time (s)")
+
+
 def fig_local(
     out: Path = OUT, methods: tuple[str, ...] = ("ig_lowpass", "saliency", "occlusion", "gradcam1d")
 ) -> list[Path]:
@@ -353,8 +374,8 @@ def fig_local(
         i = int(np.flatnonzero(z["ids"] == eid)[0])
         maps[m] = np.asarray(z["group_time"][i], float)
     fig = plt.figure(figsize=(TEXTWIDTH, 3.25))
-    gs = fig.add_gridspec(2 + len(methods), 2, width_ratios=[2.15, 1], height_ratios=[1.0, 1.0] + [0.62] * len(methods),
-                          hspace=0.18, wspace=0.22)  # fmt: skip
+    gs = fig.add_gridspec(1, 1)[0].subgridspec(2 + len(methods), 2, width_ratios=[2.15, 1],
+                              height_ratios=[1.0, 1.0] + [0.62] * len(methods), hspace=0.18, wspace=0.22)  # fmt: skip
     waves = seg["seg"][r].astype(bool)
     axes = [fig.add_subplot(gs[0, 0])]
     for k in range(1, 2 + len(methods)):
@@ -381,7 +402,7 @@ def fig_local(
     b0.plot(tt, sp["x_spike"][LEADS.index("II"), w0:w1], color=GREYS[0], lw=0.6)
     for s in on[(on >= w0) & (on < w1)]:
         b0.axvline(t[s], color=ACCENT2, lw=0.6, ls=":")
-    b0.set_ylabel("II with spike (mV)")
+    b0.set_ylabel("II (mV)")
     b0.tick_params(labelbottom=False)
     panel(b0, "b", x=-0.22, y=1.04)
     b1 = fig.add_subplot(gs[2:, 1], sharex=b0)
@@ -405,9 +426,22 @@ def fig_local(
 # ------------------------------------------------------------------------------------------ Fig. 4 global
 
 
+def _ebm_shape(ax, shapes: pd.DataFrame, cls: str, term: str, xlabel: str, xmax: float) -> None:
+    d = shapes[(shapes["class"] == cls) & (shapes["term"] == term)]
+    x = np.r_[d["x_low"].to_numpy(), d["x_high"].to_numpy()[-1]]
+    y = np.r_[d["score"].to_numpy(), d["score"].to_numpy()[-1]]
+    ax.step(x, y, where="post", color=ACCENT, lw=1.0)
+    ax.axhline(0, color=GREYS[2], lw=0.6, ls="--")
+    ax.set_xlim(x[0], xmax)
+    ax.set_xlabel(xlabel)
+    ax.set_ylabel(f"{cls} logit term")
+    ax.yaxis.set_major_locator(MaxNLocator(4))
+
+
 def fig_global(out: Path = OUT) -> list[Path]:
-    """Fig. 4: (a) grouped permutation importance (AUROC drop) per lead group and class, (b) AUROC drop when one wave
-    is removed (interpolation), on fold 10, R1 seed 0."""
+    """Fig. 4: (a) grouped permutation importance per lead group and class, (b) AUROC drop when one wave is removed
+    (interpolation), on fold 10, R1 seed 0; (c) an EBM shape function (D-050) and (d) the EBM term contributions
+    to the MI logit of the local case of Fig. 3a."""
     apply()
     classes = ["NORM", "MI", "STTC", "CD", "HYP"]
     pfi = pd.read_csv(RES / "final" / "pfi.csv")
@@ -416,24 +450,40 @@ def fig_global(out: Path = OUT) -> list[Path]:
     wa = pd.read_csv(RES / "final" / "wave_ablation.csv")
     wa = wa[wa["strategy"] == "interp"].pivot(index="wave", columns="class", values="delta_auroc")
     wa = wa.reindex(index=[w for w in WAVES if w in wa.index], columns=classes)
-    fig, axes = plt.subplots(1, 2, figsize=(TEXTWIDTH, 1.85), gridspec_kw={"width_ratios": [1, 1]})
+    fig = plt.figure(figsize=(TEXTWIDTH, 3.45))
+    outer = fig.add_gridspec(2, 1, height_ratios=[1.85, 1.2], hspace=0.62)
+    top = outer[0].subgridspec(1, 2, wspace=0.18)
+    axes = [fig.add_subplot(top[0, 0]), fig.add_subplot(top[0, 1])]
     vmax = float(np.nanmax([pfi.to_numpy().max(), wa.to_numpy().max()]))
-    for ax, d, ylab in ((axes[0], pfi, "lead group"), (axes[1], wa, "wave removed")):
+    for ax, d, xl in ((axes[0], pfi, "lead group"), (axes[1], wa, "wave removed")):
         im = ax.imshow(d.to_numpy().T, cmap=SEQUENTIAL, vmin=0, vmax=vmax, aspect="auto")
         ax.set_yticks(range(len(classes)), classes)
         ax.set_xticks(range(len(d.index)), d.index)
-        ax.set_xlabel(ylab)
+        ax.set_xlabel(xl)
         for (i, j), v in np.ndenumerate(d.to_numpy()):
             ax.text(i, j, f"{v:.2f}".replace("-0.00", "0.00"), ha="center", va="center", fontsize=6.5,
                     color="white" if v < 0.6 * vmax else GREYS[0])  # fmt: skip
-        for s in ax.spines.values():
-            s.set_visible(False)
+        for sp in ax.spines.values():
+            sp.set_visible(False)
         ax.tick_params(length=0)
     cb = fig.colorbar(im, ax=axes, fraction=0.025, pad=0.02)
     cb.set_label("AUROC drop")
     cb.outline.set_linewidth(0.4)
     panel(axes[0], "a", x=-0.12, y=1.02)
     panel(axes[1], "b", x=-0.12, y=1.02)
+    bottom = outer[1].subgridspec(1, 2, wspace=0.55, width_ratios=[1, 1.15])
+    shapes = pd.read_csv(RES / "posthoc" / "ebm_shapes.csv")
+    c = fig.add_subplot(bottom[0, 0])
+    _ebm_shape(c, shapes, "CD", "Rp_Amp_V1", "R\u2032 amplitude in V1 (mV)", 0.6)
+    panel(c, "c", x=-0.32, y=1.04)
+    loc = pd.read_csv(RES / "posthoc" / "ebm_local.csv")
+    loc = loc[loc["class"] == "MI"].head(6).iloc[::-1]
+    e = fig.add_subplot(bottom[0, 1])
+    e.barh(range(len(loc)), loc["contribution"], color=ACCENT, height=0.6)
+    e.set_yticks(range(len(loc)), [t.replace("_", " ").replace(" & ", " ×\n") for t in loc["term"]], fontsize=6.5)
+    e.set_xlabel("contribution to MI logit")
+    e.axvline(0, color=GREYS[2], lw=0.6)
+    panel(e, "d", x=-0.42, y=1.04)
     return save(fig, out, "fig4_global")
 
 

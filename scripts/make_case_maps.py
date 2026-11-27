@@ -6,7 +6,9 @@ uv run python scripts/make_case_maps.py --split <fold-10 probe split name>
    the highest MI probability of R1 seed 0 (stored frozen-evaluation logits, results/final/preds) among those the model
    calls MI at its val_a F1-optimal threshold. Its maps are read from the existing attribution store; nothing is
    recomputed. -> results/cases/local_case.json
-2. Artefact case: the first CD record of the same probe list (probe order), with and without the R9 spike, explained
+2. Second local case (D-052): the MI probe record missed at the val_a threshold with the highest MI
+   probability (else the called one with the lowest); stored maps only. -> results/cases/local_case_fn.json
+3. Artefact case: the first CD record of the same probe list (probe order), with and without the R9 spike, explained
    with IG-low-pass for the CD logit by the rho = 0.9 seed-0 model (a frozen run; check_split_allowed refuses others).
    -> results/cases/r9_spike_case.npz
 Needs the unlock flag and results/final (it reads the frozen predictions).
@@ -49,6 +51,18 @@ def select_local_case(probe: list, ids: np.ndarray, p: np.ndarray, thr: np.ndarr
     if not pos:
         raise SystemExit(f"no {label} probe record is predicted {label}")
     return max(pos, key=lambda i: (pos[i], -i))
+
+
+def select_fn_case(
+    probe: list, ids: np.ndarray, p: np.ndarray, thr: np.ndarray, k: int, label: str
+) -> tuple[int, bool]:
+    """D-052: (ecg_id, missed) of the ``label`` probe record the model misses (p < thr) with the highest p[:, k];
+    if none is missed, the called one with the lowest p[:, k] (missed = False)."""
+    listed = {int(i): float(p[j, k]) for j, i in enumerate(ids) if int(i) in {int(a) for a, c in probe if c == label}}
+    missed = {i: v for i, v in listed.items() if v < thr[k]}
+    if missed:
+        return max(missed, key=lambda i: (missed[i], -i)), True
+    return min(listed, key=lambda i: (listed[i], i)), False
 
 
 def case_shares(ecg_id: int, split: str, meta, segs, methods=CASE_METHODS) -> dict:
@@ -101,6 +115,26 @@ def main() -> None:
     }
     local["shares_of_abs_attribution"] = case_shares(case, a.split, meta, segs)
     (OUT / "local_case.json").write_text(json.dumps(local, indent=1) + "\n")
+    fn, missed = select_fn_case(probe, z["ids"], p, thr, k, "MI")
+    jf = int(np.flatnonzero(z["ids"] == fn)[0])
+    fn_case = {
+        "rule": "D-052: MI probe record missed at the val_a threshold with the highest MI probability (else the "
+        "called MI record with the lowest probability)",
+        "split": a.split,
+        "run": R1,
+        "ecg_id": fn,
+        "missed": missed,
+        "p_MI": float(p[jf, k]),
+        "threshold_MI": float(thr[k]),
+        "probabilities": dict(zip(classes, map(float, p[jf]), strict=True)),
+        "predicted": [c for c, q, t in zip(classes, p[jf], thr, strict=True) if q >= t],
+        "shares_of_abs_attribution": case_shares(fn, a.split, meta, segs),
+    }
+    (OUT / "local_case_fn.json").write_text(json.dumps(fn_case, indent=1) + "\n")
+    print(
+        f"[cases] second case ecg_id {fn}: p(MI) {fn_case['p_MI']:.3f} (missed {missed}), "
+        f"predicted {fn_case['predicted']}"
+    )
     print(f"[cases] local case ecg_id {case}: p(MI) {local['p_MI']:.3f}, predicted {local['predicted']}")
 
     check_split_allowed(R9, a.split)

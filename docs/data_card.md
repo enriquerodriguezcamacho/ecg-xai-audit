@@ -38,7 +38,7 @@ and 27 have burst noise.
 
 ## Biases and risks
 
-One centre (PTB, Berlin), recordings from 1989 to 1996, one device family. Nothing here says how the model behaves on
+One archive (PTB, Berlin), recordings from 1989 to 1996 at several sites (the `site` column of ptbxl_database.csv) on a few Schiller device models (the `device` column). Nothing here says how the model behaves on
 wearables, other hospitals or other populations. The data are used for research and teaching only; I made no attempt
 at re-identification, and the only redistributed copy is a private derived cache used for training, with licence and
 citations attached.

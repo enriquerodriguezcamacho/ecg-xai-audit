@@ -19,7 +19,7 @@ bit-reproducible; re-evaluating the stored checkpoints on a CPU reproduces the v
 ## Intended use
 
 An object to audit explanation methods on, for research and teaching. It is not a medical device, has never been
-validated prospectively, and was trained on data from one centre (PTB, Berlin, 1989-1996). It should not inform any
+validated prospectively, and was trained on data from one archive (PTB, Berlin, 1989-1996; several recording sites, a few Schiller device models). It should not inform any
 clinical decision.
 
 ## Performance

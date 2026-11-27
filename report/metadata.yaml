@@ -8,13 +8,14 @@ date: |
 abstract: |
   Heatmaps that accompany ECG classifiers look convincing, but can a cardiologist trust them? I audited the
   explanations of a 1D ResNet trained on PTB-XL (macro AUROC 0.927 on the test fold) with a pre-registered battery:
-  randomisation checks, faithfulness under four physically consistent replacements, robustness, stability,
+  randomisation checks, faithfulness under four algebraically consistent replacements, robustness, stability,
   localisation in clinical masks, and a planted artefact that measures reliance by intervention. With this battery
-  and these sample sizes, none of eight explanation configurations meets the criteria to be trusted as it is: none
-  passes weight randomisation, and the artefact control itself failed. That does not make them useless. Saliency and
-  SmoothGrad are faithful and stable, and the IG lead ranking recovers the clinical lead sets. The actions that hold
-  up are calibrated conformal prediction sets, which cover women's labels less well than men's (recall 0.893 against
-  0.924), and an interpretable model (EBM) that matches the CNN in macro AUROC.
+  and these sample sizes, no explanation configuration meets all the pre-registered criteria. For Saliency and
+  SmoothGrad, which are faithful and stable, that reflects inconclusive randomisation checks and an artefact control
+  that could not be evaluated, not a demonstrated failure. The actions that hold up are calibrated conformal
+  prediction sets, which cover women's labels less well than men's (recall 0.893 against 0.924), and an
+  interpretable model (EBM) with a comparable macro AUROC (equivalence not tested) whose terms read as clinical
+  criteria.
 documentclass: article
 papersize: a4
 fontsize: 10pt
@@ -54,7 +55,7 @@ header-includes:
   - \setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
   - \setlength{\floatsep}{6pt plus 2pt minus 2pt}
   - \setlength{\intextsep}{6pt plus 2pt minus 2pt}
-  - \AtBeginDocument{\setlength{\bibsep}{1pt}}
+  - \AtBeginDocument{\renewcommand{\bibfont}{\small}\setlength{\bibsep}{1pt}}
   - \graphicspath{{../figures/}{figures/}}
   - \makeatletter\renewcommand{\@maketitle}{\begin{center}{\Large\bfseries\@title\par}\vskip 0.6em{\large\@author\par}\vskip 0.3em{\small\@date\par}\end{center}\vskip 0.4em}\makeatother
 ...
