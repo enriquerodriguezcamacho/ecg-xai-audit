@@ -1,6 +1,6 @@
 <!--
 Report (M15). Markdown + pandoc + xelatex (D-025), max 8 pages. Final version: numbers from results/final, the
-fold-10 probe-set batteries and the exploratory post-hoc tables (D-044-D-046), checked by
+fold-10 probe-set batteries and the exploratory post-hoc tables (D-044-D-047), checked by
 scripts/check_report_numbers.py; development numbers are named as such in the sentence.
 Attributions are discussed at lead-group level (limb, V1-V6), never for a single limb lead.
 -->
@@ -93,7 +93,7 @@ deterministic kernels (D-037, D-043), checked against a CPU computation with tol
 | Label control | R4 does not fit its labels; exploratory R4b that does (D-031) | R4 training only |
 | Seed pooling | P8.3 / P8.4 seed mean + pooled CI (D-033); P7 conjunctive (D-036) | D-033: yes, all per-seed negative |
 | Added before fold 10 | random logit after the unlock (D-038); P4.1 and infill (D-039); ThresholdOptimizer, noise subsets (D-041) | no |
-| Exploratory analyses | CPU-vs-GPU detail (D-042); localisation vs random maps (D-044); robustness vs the input control (D-045); EBM vs CNN (D-046) | yes; none replaces a verdict |
+| Exploratory analyses | CPU-vs-GPU detail (D-042); localisation vs random maps (D-044); robustness vs the input control (D-045); EBM vs CNN (D-046); conformal recall by sex (D-047) | yes; none replaces a verdict |
 
 Table: Deviations from the pre-registered plan (full log: docs/decisions.md). No threshold or mask was changed.
 \label{tab:deviations}
@@ -240,8 +240,11 @@ answer; but for a clinical team that needs both accuracy and an explanation, it 
 **Calibration and uncertainty.** Temperature scaling, fitted on val_a, lowers the expected calibration error from
 0.028 to 0.023 and improves four of five classes (P8.6 holds). Conformal risk control [@angelopoulos2024crc],
 calibrated on val_b for a recall of 0.9, reaches 0.909 on fold 10 (P8.5 holds) with 1.83 labels per record, the same
-for women and men. Recall by sex was not reported, so the sets are close to deployable rather than ready; they say
-how many diagnoses remain plausible for a record, which a clinician can act on.
+for women and men. The guarantee is marginal, though, and it does not hold within each sex (exploratory, D-047): the
+same set size buys a recall of 0.893 (CI 0.872 to 0.910) for women and 0.924 (0.908 to 0.938) for men, a gap of
+$-0.031$ (CI $-0.054$ to $-0.007$). The sets say how many diagnoses remain plausible for a record, which a clinician
+can act on, but before deployment they need calibration by sex (Mondrian conformal) or a target that holds for
+the worse-served group.
 
 **Fairness.** On fold 10 the model separates classes less well for women than for men (macro AUROC 0.917 against
 0.936 for R1 s0), and the largest female-male gap in true-positive rate over classes is 0.06-0.10. Both mitigations
@@ -317,7 +320,7 @@ changed (D-042). I report it as a failure of the criterion, not of the conclusio
 
 **Deviations.** One change in \cref{tab:deviations} matters for interpretation: the seed pooling for the fairness and
 noise interventions (D-033) was decided after the per-seed development results, all negative; it cannot turn them
-positive, but it was not pre-registered. The analyses marked exploratory (D-042, D-044-D-046) were added after
+positive, but it was not pre-registered. The analyses marked exploratory (D-042, D-044-D-047) were added after
 development results and never replace a pre-registered verdict.
 
 **Limitations.** One dataset, one centre and one device family; nothing here says how the model or its explanations
@@ -329,7 +332,7 @@ them.
 **What clinical use would need.** Explanations that pass weight randomisation; an artefact control calibrated on a
 null model, so that tracking of reliance can be tested; probe sets large enough that labels stop moving; and a user
 study showing that cardiologists decide better with the maps than without. Until then the defensible outputs of this
-pipeline are the calibrated prediction sets, an interpretable model that is as accurate, and global importance
+pipeline are the calibrated prediction sets (once calibrated by sex), an interpretable model that is as accurate, and global importance
 measured by intervention.
 
 \nocite{pollard2026physionet}
