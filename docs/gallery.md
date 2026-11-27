@@ -1,24 +1,28 @@
 # Gallery
 
-Six figures that carry most of the argument. Four come from the frozen fold-10 evaluation (250 probe records, 180
-subclass records, R1 seed 0 unless stated). The pipeline diagram is not data. One figure is a development figure by
+Six figures that carry most of the argument, in the report's figure style (colour-blind-safe greys plus one blue
+accent). Four come from the frozen fold-10 evaluation (250 probe records, 180 subclass records, R1 seed 0 unless
+stated); the first summarises the audit. One figure is a development figure by
 design and is marked as such. Numbers in the captions are fold-10 numbers unless a caption says development.
 
-## 1. The audit pipeline
+## 1. The audit at a glance
 
-![Pipeline](gallery/F0_pipeline.png)
+![Summary of the audit](gallery/summary.png)
 
-Data, models, explanations, evaluation and actions, in that order. Every pass/fail criterion was fixed before the
-first explanation was computed, and the test fold was opened once, after everything upstream was frozen.
+(a) The data protocol: folds 1-8 train, fold 9 is split by patient into val_a (every choice) and val_b (conformal
+calibration only), fold 10 is opened once. (b) What the model sees: 2.5 s of a training record with the ECGDeli
+waves shaded; the eight independent leads (black) are the only ones perturbations edit. (c) Six families of
+pre-registered checks feed one fixed rule that labels each method; on fold 10 all eight are "not trustworthy".
+(d) Actions before (grey) and after (blue). Every criterion was fixed before the first explanation was computed.
 
 ## 2. Do the maps depend on what the model learned? (fold 10)
 
 ![Randomisation checks](gallery/F4_final.png)
 
-Left: maps after re-initialising the network block by block, from the head down. IG, Input x Gradient and occlusion
+(a) Maps after re-initialising the network block by block, from the head down. IG, Input x Gradient and occlusion
 keep a median rank correlation of 0.50-0.54 with the original even when every block is random, Saliency and
-SmoothGrad 0.27, and Grad-CAM-1D ends at 0.11 without dropping early enough. Middle: the same comparison against a
-model trained on shuffled labels. Right: explaining a different class for the same record (0.56-0.70). No method
+SmoothGrad 0.27, and Grad-CAM-1D ends at 0.11 without dropping early enough. (b) The same comparison against a
+model trained on shuffled labels. (c) Explaining a different class for the same record (0.56-0.70). No method
 passes the pre-registered weight-randomisation check.
 
 ## 3. Do the maps point at what the model uses? (fold 10)
