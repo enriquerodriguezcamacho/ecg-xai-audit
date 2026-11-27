@@ -208,6 +208,7 @@ def make_final_tables() -> None:
         keep = ["source"] + [c for c in dict.fromkeys(cols + ["eval", "macro_auprc", "p_value"]) if c in df.columns]
         title = INTERVENTION_TABLES[name][2].replace("(development, val_a)", "(fold 10, frozen)")
         title = title.replace("(development)", "(fold 10, frozen)")
+        title = title.replace("evaluated on val_a", "evaluated on fold 10")
         _write(df[keep], f"{name}_final", title)
 
 
