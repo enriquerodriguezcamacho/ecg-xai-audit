@@ -108,13 +108,10 @@ scikit-learn 1.9.1, NumPy 2.5.5, SciPy 1.18.1, pandas 3.1.1, wfdb 4.3.1 and matp
 Claude Code, a generative AI assistant, under versioned guards (hooks that keep fold 10 closed and the
 pre-registration frozen, and reviewer agents); the design, the analysis and the decisions are mine.
 
-| Deviation from the plan | Results seen? |
-|------------------------------------------------------------------------------------------|--------------------------------------|
-| R4 did not fit its shuffled labels; an extra control R4b that memorises them | R4 training only |
-| P8.3 / P8.4 pooled over seeds (seed mean and pooled CI) | yes: all per-seed results negative |
-| Exploratory analyses: CPU vs GPU, localisation and robustness against controls, EBM vs CNN, results by sex | yes; none replaces a verdict |
-
-Table: Deviations (full log in docs/decisions.md). No threshold or mask was changed. \label{tab:deviations}
+**Deviations.** No threshold or mask was changed. Two decisions came after results were seen: an extra
+label-randomisation control (R4b), because R4 did not fit its shuffled labels, and pooling the fairness and noise
+results over seeds, when every per-seed result was already negative. The analyses marked exploratory never replace a
+pre-registered verdict. The full log is in docs/decisions.md.
 
 # Results
 
@@ -188,9 +185,8 @@ parameters, labels or class; boxes show quartiles and the blue line the median.
 All four replacement strategies are informative (P3.2). Records whose output barely moves when the whole record is
 replaced are excluded and counted: 249, 246, 246 and 247 of 250 remain under zero, mean, interpolation and infill.
 Saliency and SmoothGrad beat the random floor under all four, IG, Input x Gradient and occlusion under some, and
-Grad-CAM-1D under none. IG-zero fails completeness on R1 s3, R3 and R2 on both probe sets; on fold 10 IG-low-pass
-also fails there (14 and 15 of 250 samples above the bound on R1 s3, 53 and 45 on R3), while IG-NORM-beat passes
-everywhere (at most 8 of 250).
+Grad-CAM-1D under none. IG-zero and IG-low-pass fail completeness on some runs (R1 s3, R3, R2); IG-NORM-beat
+passes everywhere.
 
 Every method is "robust" by P4.1, the controls included, so the bound does not separate methods. Relative to the
 input-copy control (exploratory), the maps change 2.1-3.2 times as much for occlusion, Grad-CAM-1D and IG and
@@ -308,7 +304,8 @@ randomisation, and the control that should show whether they track reliance coul
 verdict that the methods are useless: on fold 10 Saliency and SmoothGrad are faithful and stable, IG puts more
 relevance in the clinical masks than random maps do, and the IG lead ranking reproduces the clinical lead sets.
 
-**An explanation lottery.** Nine claims changed between development and fold 10 (\cref{tab:changes}). Four are
+**An explanation lottery.** Nine claims changed between development and fold 10; \cref{tab:changes} lists six,
+and the other three (AUROC by sex, EBM against CNN, the top permutation unit for HYP) appear above. Four are
 results on the explanation probe sets, computed with the same code: which methods are faithful swapped completely,
 IG-zero passed completeness on one run, and one more subclass became "plausible" for the random map. The other five
 are population results on val_a against fold 10, where val_a was also used for selection, so part of those changes
@@ -324,9 +321,6 @@ move, so the results had to.
 | Random map "plausible" | CLBBB, IMI, LAFB | CLBBB, CRBBB, IMI, LAFB |
 | XAI lead subset beats random | at no k | at k = 3 (= clinical set) |
 | 8 vs 12 leads equivalent | yes ($-0.002$) | no ($-0.005$) |
-| Largest PFI drop for HYP | V5 | limb group |
-| AUROC women vs men (R1 s0) | 0.935 vs 0.935 | 0.917 vs 0.936 |
-| EBM vs CNN | equal (0.936) | EBM $+0.004$ (CI includes 0) |
 
 Table: Claims that changed between development (probe_val / val_a) and fold 10. \label{tab:changes}
 
@@ -343,9 +337,8 @@ faithful. A reader who already suspects a diagnosis may find it in a map that hi
 is a risk this audit could not measure without a user study. And a stable map is not a faithful one: Saliency is the most stable
 method across seeds and still keeps a rank correlation of 0.27 with a fully random network.
 
-**Reproducibility and limitations.** Saliency and Input x Gradient maps did not reproduce between CPU and GPU at the
-pre-registered $10^{-3}$ bound on development data (6 of 44 maps), though the maps keep a Spearman correlation of at
-least 0.9997 and no metric or flag changed. One dataset, one centre and one device family; small probe sets; one LAFB
+**Reproducibility and limitations.** A few Saliency and Input x Gradient maps missed the CPU-GPU tolerance on
+development data, without changing any metric or flag. One dataset, one centre and one device family; small probe sets; one LAFB
 code against a combined LAFB/LPFB output; wave segments from an algorithm, not from cardiologists. The audit tests
 the maps, not how people read them.
 

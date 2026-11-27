@@ -16,7 +16,7 @@ abstract: |
 documentclass: article
 papersize: a4
 fontsize: 10pt
-geometry: "a4paper,left=1.9cm,right=1.9cm,top=1.8cm,bottom=1.9cm"
+geometry: "a4paper,left=1.7cm,right=1.7cm,top=1.6cm,bottom=1.8cm"
 mainfont: "TeX Gyre Pagella"
 sansfont: "TeX Gyre Heros"
 monofont: "Latin Modern Mono"
@@ -32,8 +32,17 @@ biblio-style: abbrvnat
 natbiboptions: "numbers,sort,compress"
 header-includes:
   - \usepackage{booktabs}
+  - \usepackage{etoolbox}
+  - \makeatletter\def\fps@figure{!htbp}\makeatother
+  - \renewcommand{\topfraction}{0.92}
+  - \renewcommand{\bottomfraction}{0.8}
+  - \renewcommand{\textfraction}{0.06}
+  - \renewcommand{\floatpagefraction}{0.85}
+  - \AtBeginEnvironment{longtable}{\small}
+  - \setlength{\LTpre}{4pt}
+  - \setlength{\LTpost}{2pt}
   - \usepackage{float}
-  - \usepackage[font=small,labelfont=bf]{caption}
+  - \usepackage[font=footnotesize,labelfont=bf]{caption}
   - \captionsetup{skip=3pt}
   - \usepackage{microtype}
   - \usepackage[capitalise,noabbrev]{cleveref}
