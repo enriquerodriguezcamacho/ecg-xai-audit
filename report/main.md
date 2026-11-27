@@ -131,10 +131,15 @@ median CR exceeds 1, i.e. it highlights a spike the model ignores (P7.2), and tr
 Models were trained on Kaggle GPUs (R4b on the DGX); the official explanations, the battery and the remaining
 compute run on one GPU of a DGX with TF32 off and deterministic kernels; they are compared with an independent CPU
 computation under tolerances fixed before the GPU results existed (D-035, D-037). On the development probe sets,
-38 of 44 stored maps (run $\times$ method) are within tolerance; Saliency on all four runs and Input $\times$
-Gradient on two exceed the deterministic bound (99th percentile of the relative difference up to
-$6.9 \times 10^{-3}$ against $10^{-3}$), which we report as a reproducibility failure; all 401 store-only metric
-medians agree within 0.01 (largest difference $6 \times 10^{-4}$) and no P3.6 or P4.2 flag differs. Development
+38 of 44 stored maps (run $\times$ method) are within tolerance. Saliency on all four runs and Input $\times$
+Gradient on two do not reproduce at the pre-registered $10^{-3}$ bound (99th percentile of the per-sample relative
+difference up to $6.9 \times 10^{-3}$), which we report as a reproducibility failure. A complementary analysis that
+was not pre-registered (D-042) shows where the failure sits: for the typical sample the largest difference is
+$4 \times 10^{-7}$ of the map maximum (float precision), and the bound is exceeded by 2 to 7 samples per map; the
+CPU and GPU maps keep a Spearman correlation of at least 0.9997 and the same top-10 % elements (overlap at least
+0.998), and the differing elements are not concentrated on near-zero gradients. No store-only metric differs by more
+than 0.01 (largest difference $6 \times 10^{-4}$ over 401 medians) and no P3.6 or P4.2 flag changes: no metric or
+verdict compared across devices changes (checks that recompute maps, such as MPRT, ran on the GPU only). Development
 results (val_a, probe_val) only fix the choices of \cref{tab:deviations}; reported numbers come from fold 10 unless a caption
 says otherwise.
 

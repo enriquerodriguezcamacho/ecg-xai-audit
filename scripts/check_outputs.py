@@ -188,6 +188,8 @@ FINAL_FILES = (
     "lead_reduction_roar.csv",
     "lead_reduction_kar.csv",
     "fairness_reweight.csv",
+    "fairness_threshold_optimizer.csv",
+    "fairness_long.csv",
     "noise_aug.csv",
     "bandpass.csv",
     "conformal.csv",

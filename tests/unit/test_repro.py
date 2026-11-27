@@ -69,3 +69,19 @@ def test_classify_shas_accepts_docs_only_and_queue_branch() -> None:
     assert not bad["ok"] and bad["shas"][0]["status"] == "code differs"
     unk = classify_shas({"deadbee": ["xai_eval/v.json"]}, "09a2650", lambda r, s: diffs[s])
     assert not unk["ok"] and unk["shas"][0]["status"] == "unknown sha"
+
+
+def test_failure_detail_flags_near_zero_differences() -> None:
+    from ecgxai.xai_eval.repro import failure_detail
+
+    rng = np.random.default_rng(0)
+    a = rng.random((5, 7, 100))
+    a[:, :, 50:] *= 1e-4  # half the elements are near zero
+    b = a.copy()
+    b[:, :, 50:] += 5e-3  # differences only on the near-zero half
+    r = failure_detail(a, b)
+    assert r["median_share_near_zero_among_differing"] == 1.0
+    assert abs(r["median_share_near_zero_overall"] - 0.5) < 0.01
+    assert r["median_top_overlap"] == 1.0 and r["median_spearman"] > 0.9
+    same = failure_detail(a, a)
+    assert same["median_max_abs_diff"] == 0 and np.isnan(same["median_share_near_zero_among_differing"])

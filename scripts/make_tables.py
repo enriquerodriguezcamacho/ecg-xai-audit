@@ -162,7 +162,7 @@ def make_intervention_table(name: str) -> None:
 FINAL = RES / "final"
 FINAL_SOURCES = {  # T<k>_final from results/final only (M14); columns as the development views
     "T3": ["lead_reduction_roar", "lead_reduction_kar"],
-    "T4": ["fairness_reweight"],
+    "T4": ["fairness_reweight", "fairness_threshold_optimizer"],
     "T5": ["noise_aug", "bandpass"],
     "T6": ["conformal"],
 }

@@ -1,0 +1,2217 @@
+{
+ "upload": [
+  {
+   "path": "runs/resnet1d_wang_superdiag_s0_597f401/config.yaml",
+   "sha256": "a7e42f37ac4a4762b09df45994faf832c1b7754666528f6e423bfe6eabe8b538",
+   "bytes": 705
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_s0_597f401/history.csv",
+   "sha256": "ae5043def8a3eade9cfb5a8abdc8da2156d83f321673f360aefd385ee52d81f9",
+   "bytes": 2220
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_s0_597f401/metrics_val.json",
+   "sha256": "ff71c7e5683954af5e2ba6deb34efa293f516a83cbb8ecf9554b65cf278f3366",
+   "bytes": 701
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_s0_597f401/model.safetensors",
+   "sha256": "c53757e8072d14be2fc9ab6dc9ac186c508cbacceb2bb1bd514cb5fe819ae3d8",
+   "bytes": 2054220
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_s0_597f401/normalizer.json",
+   "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+   "bytes": 691
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_s0_597f401/preds_val_a.npz",
+   "sha256": "7f74faa033acf09b18d283a1c174a56b0367cb11b0f2b289480fc17e3d558dd3",
+   "bytes": 52712
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_s0_597f401/preds_val_b.npz",
+   "sha256": "917b279a944316139ce0ec33afab374f48b5f6bb96dcc98ab1826e238fed77c3",
+   "bytes": 52424
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_s0_597f401/run.json",
+   "sha256": "dafeab59b45ece0801d317ddc3bdab6a076b4f81e98924dd8f843c90185e0d87",
+   "bytes": 743
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_s1_597f401/config.yaml",
+   "sha256": "a7e42f37ac4a4762b09df45994faf832c1b7754666528f6e423bfe6eabe8b538",
+   "bytes": 705
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_s1_597f401/history.csv",
+   "sha256": "3ef6ef193f712a2883899485801ef994cd14a2951498f82dca7e5a54de92c2a0",
+   "bytes": 2061
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_s1_597f401/metrics_val.json",
+   "sha256": "13fa26f4ad1fbe7f2954d78f4252c0aa7e172a18536336f1f1c46cc13d3992b8",
+   "bytes": 702
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_s1_597f401/model.safetensors",
+   "sha256": "c425e3f9df489124caeabfeedd04ed525868c840ce4d93f9a315ad1fe7803b7e",
+   "bytes": 2054220
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_s1_597f401/normalizer.json",
+   "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+   "bytes": 691
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_s1_597f401/preds_val_a.npz",
+   "sha256": "2d4b98ec33ea5dda59d665750e88620497a55ad42b3ac20b3e3229ca79b14579",
+   "bytes": 52712
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_s1_597f401/preds_val_b.npz",
+   "sha256": "ee6b3c3fd1a88f6faff4eec8f1a54d3279c82ee569b56b0ca2c92f5db7999cbb",
+   "bytes": 52424
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_s1_597f401/run.json",
+   "sha256": "2465ada2f8bccb7955ea6f4933723320cc36a9147678f7c545b4cd570adfd8fe",
+   "bytes": 743
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_s2_597f401/config.yaml",
+   "sha256": "a7e42f37ac4a4762b09df45994faf832c1b7754666528f6e423bfe6eabe8b538",
+   "bytes": 705
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_s2_597f401/history.csv",
+   "sha256": "02606133f3d2e6026d05eb6840fd8523c0928b149128c8b2a2fa017ee1c600b1",
+   "bytes": 2226
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_s2_597f401/metrics_val.json",
+   "sha256": "9a3b9787eb3dd2fc0eb7fc67fe5d9b35937f2c9cd528b4d6d5eeabd2fd2dd370",
+   "bytes": 701
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_s2_597f401/model.safetensors",
+   "sha256": "0a8c5a86f464fa964864c7ca15f02beed6c95a0469074c11de274877916fa547",
+   "bytes": 2054220
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_s2_597f401/normalizer.json",
+   "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+   "bytes": 691
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_s2_597f401/preds_val_a.npz",
+   "sha256": "09e586ca44a8737a10b68c3632d1a67ddb0a9c1c623362ee7e3849579a9d9874",
+   "bytes": 52712
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_s2_597f401/preds_val_b.npz",
+   "sha256": "5ce76e6b13ab99ca98e2169fdbf02015339fe0e874b160d5920b18a6b99a7351",
+   "bytes": 52424
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_s2_597f401/run.json",
+   "sha256": "104f41edc2dff17d582ae9cebbc9760d3b1b1d36f32704d76ba4c5df6907411b",
+   "bytes": 744
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_s3_597f401/config.yaml",
+   "sha256": "a7e42f37ac4a4762b09df45994faf832c1b7754666528f6e423bfe6eabe8b538",
+   "bytes": 705
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_s3_597f401/history.csv",
+   "sha256": "00ec032e4989b22a0dbb99e8507719a0e0e6376cd67df5abb408946556948054",
+   "bytes": 2314
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_s3_597f401/metrics_val.json",
+   "sha256": "4f319fb132fde46432ce469ab67a3e1a65c57ac23ce6185c9602eebf5c99f551",
+   "bytes": 700
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_s3_597f401/model.safetensors",
+   "sha256": "d502cdafa47fb15dee3e6f9d30bab52e3097d01c9c21cdfa776f4bd91e2f99bc",
+   "bytes": 2054220
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_s3_597f401/normalizer.json",
+   "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+   "bytes": 691
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_s3_597f401/preds_val_a.npz",
+   "sha256": "1a966153aaa52534b0c193a441dbafff661ed9060501fc65f3a86d08959b5125",
+   "bytes": 52712
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_s3_597f401/preds_val_b.npz",
+   "sha256": "3cae3bdf1d8df8ff9de4ca24949948a5f24a147a771303da51429657f0d96490",
+   "bytes": 52424
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_s3_597f401/run.json",
+   "sha256": "45134bf072acf146f1cb8f203fa9936efb7e85d9903fc51a251d8f1b81ecc7d3",
+   "bytes": 743
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_s4_597f401/config.yaml",
+   "sha256": "a7e42f37ac4a4762b09df45994faf832c1b7754666528f6e423bfe6eabe8b538",
+   "bytes": 705
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_s4_597f401/history.csv",
+   "sha256": "c75d41ad1662d141053dcbb232ff83fc0033a1bb16994a5d927319bbb5805fc1",
+   "bytes": 1823
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_s4_597f401/metrics_val.json",
+   "sha256": "c4bf50c7c084fd3f3b9a275bd390dd65e5fe3c547128f84bfa370f86a0ae290a",
+   "bytes": 701
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_s4_597f401/model.safetensors",
+   "sha256": "499af73bec14a896fec83540f81070887c1545f2abba98f3a4529f9cc509569c",
+   "bytes": 2054220
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_s4_597f401/normalizer.json",
+   "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+   "bytes": 691
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_s4_597f401/preds_val_a.npz",
+   "sha256": "e614190365825fc2625d06180bd236d359fced62abbdecf31a38318edf330320",
+   "bytes": 52712
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_s4_597f401/preds_val_b.npz",
+   "sha256": "94b19170d9ff13f757cebcefd54dfeffd08fc71efdbb69eb8f58c0ff1548ca04",
+   "bytes": 52424
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_s4_597f401/run.json",
+   "sha256": "df4b997b2cff54d7081861490e4dffabae3ec20b1ead9b029ee575e495620af0",
+   "bytes": 744
+  },
+  {
+   "path": "runs/resnet1d_wang_subdiag_s0_597f401/config.yaml",
+   "sha256": "2cd536cb5fe69aa4cee91d1518fff0105c3b1281ec5706135a8caf9faca70bdc",
+   "bytes": 701
+  },
+  {
+   "path": "runs/resnet1d_wang_subdiag_s0_597f401/history.csv",
+   "sha256": "7a2e3ba31fb096d7a5047a8bb6b3d4764f2483217bd36bcf01429c7cd2523f71",
+   "bytes": 2474
+  },
+  {
+   "path": "runs/resnet1d_wang_subdiag_s0_597f401/metrics_val.json",
+   "sha256": "0a063352e22ef29303484dec41948ae6d26f8d29ab59546ac67e0217c0f4bdb9",
+   "bytes": 1452
+  },
+  {
+   "path": "runs/resnet1d_wang_subdiag_s0_597f401/model.safetensors",
+   "sha256": "289c629d30c1c723fba64ff08e7e282ddf466f676356be41c91c2cfdc06613bb",
+   "bytes": 2063508
+  },
+  {
+   "path": "runs/resnet1d_wang_subdiag_s0_597f401/normalizer.json",
+   "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+   "bytes": 691
+  },
+  {
+   "path": "runs/resnet1d_wang_subdiag_s0_597f401/preds_val_a.npz",
+   "sha256": "b1fe19e6a8c2d07600b7498145d130dd3b06012cf972e44d934540d897073e91",
+   "bytes": 208404
+  },
+  {
+   "path": "runs/resnet1d_wang_subdiag_s0_597f401/preds_val_b.npz",
+   "sha256": "dd03618aa353d7e162ac254aab9e382e1512cd6272fcfb6f6f82982a773674b6",
+   "bytes": 207252
+  },
+  {
+   "path": "runs/resnet1d_wang_subdiag_s0_597f401/run.json",
+   "sha256": "1a2ef377e9e985375c92734ea47907c86ab1004918e60ad37132ebaeb1f72c2e",
+   "bytes": 738
+  },
+  {
+   "path": "runs/resnet1d_wang_subdiag_s1_597f401/config.yaml",
+   "sha256": "2cd536cb5fe69aa4cee91d1518fff0105c3b1281ec5706135a8caf9faca70bdc",
+   "bytes": 701
+  },
+  {
+   "path": "runs/resnet1d_wang_subdiag_s1_597f401/history.csv",
+   "sha256": "778596c0ea9c732a73b2aeb8be4fef4e8e4b73be3a8b2cd57aef7efbfdf8bf38",
+   "bytes": 2479
+  },
+  {
+   "path": "runs/resnet1d_wang_subdiag_s1_597f401/metrics_val.json",
+   "sha256": "5dcd1a8e7ddf50bbd99a56301caa67516554670b2cddd2891b689495c7e817c8",
+   "bytes": 1452
+  },
+  {
+   "path": "runs/resnet1d_wang_subdiag_s1_597f401/model.safetensors",
+   "sha256": "533385151588889d370c04136443fa7c08363407d2ff3a258ae2619c6cd53681",
+   "bytes": 2063508
+  },
+  {
+   "path": "runs/resnet1d_wang_subdiag_s1_597f401/normalizer.json",
+   "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+   "bytes": 691
+  },
+  {
+   "path": "runs/resnet1d_wang_subdiag_s1_597f401/preds_val_a.npz",
+   "sha256": "2f510dddefa10628bccfe6951813d707fc221b9f76b8525a70af5485f79b5c5d",
+   "bytes": 208404
+  },
+  {
+   "path": "runs/resnet1d_wang_subdiag_s1_597f401/preds_val_b.npz",
+   "sha256": "22fd23b913b54c58352960fbf52b5cf8f9050db8021d1e600d7ec9530b093d65",
+   "bytes": 207252
+  },
+  {
+   "path": "runs/resnet1d_wang_subdiag_s1_597f401/run.json",
+   "sha256": "11d9d87c9571c1323264973ffd0837daf75a0a63c50e098d5994a3ba352c7abd",
+   "bytes": 737
+  },
+  {
+   "path": "runs/resnet1d_wang_subdiag_s2_597f401/config.yaml",
+   "sha256": "2cd536cb5fe69aa4cee91d1518fff0105c3b1281ec5706135a8caf9faca70bdc",
+   "bytes": 701
+  },
+  {
+   "path": "runs/resnet1d_wang_subdiag_s2_597f401/history.csv",
+   "sha256": "0152c2ee178c47f1140cc11db9481af1b69972f85d10d56454dae398632a1a85",
+   "bytes": 2394
+  },
+  {
+   "path": "runs/resnet1d_wang_subdiag_s2_597f401/metrics_val.json",
+   "sha256": "9f1e4e98164bbef5f420c75ebdbf86faeba8ab7f0cacb4d71464f061432e5bfa",
+   "bytes": 1452
+  },
+  {
+   "path": "runs/resnet1d_wang_subdiag_s2_597f401/model.safetensors",
+   "sha256": "b9a3db6e4e54022cb9d53af49fbb7985b3b517fe1013f45d9998abf54839b43f",
+   "bytes": 2063508
+  },
+  {
+   "path": "runs/resnet1d_wang_subdiag_s2_597f401/normalizer.json",
+   "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+   "bytes": 691
+  },
+  {
+   "path": "runs/resnet1d_wang_subdiag_s2_597f401/preds_val_a.npz",
+   "sha256": "97f16dbffc65d4d0fe18c180dfd08a879e01e1541e67e262faee2652aab8c3ca",
+   "bytes": 208404
+  },
+  {
+   "path": "runs/resnet1d_wang_subdiag_s2_597f401/preds_val_b.npz",
+   "sha256": "23fce124e91c9f539af84cc1e189f39ed0cf92b3d210f0693180eb665dae7f64",
+   "bytes": 207252
+  },
+  {
+   "path": "runs/resnet1d_wang_subdiag_s2_597f401/run.json",
+   "sha256": "eb788915e60d085d946385b7cf5d3f7c5c0e38ed1788a8b75a03c4f23a19aec7",
+   "bytes": 737
+  },
+  {
+   "path": "runs/xresnet1d50_superdiag_s0_597f401/config.yaml",
+   "sha256": "8c3a268722d7c9ff71b29c94554a9cdfb2a20c65c450fa88b8a3b10775e978cc",
+   "bytes": 731
+  },
+  {
+   "path": "runs/xresnet1d50_superdiag_s0_597f401/history.csv",
+   "sha256": "cba743f994571c004ee7b85a8ed478666e67bbd85a003aaf17c6d931d13d736c",
+   "bytes": 2488
+  },
+  {
+   "path": "runs/xresnet1d50_superdiag_s0_597f401/metrics_val.json",
+   "sha256": "83c677e95e24b82c3e54e1db71031cfb635442f3a17b8c80205c7e55028f9571",
+   "bytes": 704
+  },
+  {
+   "path": "runs/xresnet1d50_superdiag_s0_597f401/model.safetensors",
+   "sha256": "e857591a245ca710a9f3ded6a52549e70bd9b5c2173a82fc84b2af6c8b6b5cce",
+   "bytes": 76359828
+  },
+  {
+   "path": "runs/xresnet1d50_superdiag_s0_597f401/normalizer.json",
+   "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+   "bytes": 691
+  },
+  {
+   "path": "runs/xresnet1d50_superdiag_s0_597f401/preds_val_a.npz",
+   "sha256": "d0ba3791885960053007119d8fcc902c05b1ca3412af0fa154c1a24210fb1180",
+   "bytes": 52712
+  },
+  {
+   "path": "runs/xresnet1d50_superdiag_s0_597f401/preds_val_b.npz",
+   "sha256": "b2d11658d87b33c4f6ed4ccd0194099c766a4219cf1f805ab6b4e8dbddbcd4ba",
+   "bytes": 52424
+  },
+  {
+   "path": "runs/xresnet1d50_superdiag_s0_597f401/run.json",
+   "sha256": "621f2ba649237570850e9be20b132de8910eccf839a3f61c86bc0e2ee2a04b78",
+   "bytes": 739
+  },
+  {
+   "path": "runs/xresnet1d50_superdiag_s1_597f401/config.yaml",
+   "sha256": "8c3a268722d7c9ff71b29c94554a9cdfb2a20c65c450fa88b8a3b10775e978cc",
+   "bytes": 731
+  },
+  {
+   "path": "runs/xresnet1d50_superdiag_s1_597f401/history.csv",
+   "sha256": "fca9fde6c27af28c0b442f5da9e145f87ec7b4dffb8082860d7f97b9028966b9",
+   "bytes": 2489
+  },
+  {
+   "path": "runs/xresnet1d50_superdiag_s1_597f401/metrics_val.json",
+   "sha256": "919c22d82aa4e14602c8d867c574006889ae646aea51184fc1490641017bcc14",
+   "bytes": 705
+  },
+  {
+   "path": "runs/xresnet1d50_superdiag_s1_597f401/model.safetensors",
+   "sha256": "7e5d60c84779d1d1bc6be45dcbac6af32ca7482966561f10e1b8d6776b88b378",
+   "bytes": 76359828
+  },
+  {
+   "path": "runs/xresnet1d50_superdiag_s1_597f401/normalizer.json",
+   "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+   "bytes": 691
+  },
+  {
+   "path": "runs/xresnet1d50_superdiag_s1_597f401/preds_val_a.npz",
+   "sha256": "3e3e3438a2ac91a722081c48a46b3067baace268c2bab1352af1bf7b89e55a1e",
+   "bytes": 52712
+  },
+  {
+   "path": "runs/xresnet1d50_superdiag_s1_597f401/preds_val_b.npz",
+   "sha256": "ddeefac444e560b459b9329ef8bc744145991ff18ae37dcc18616e843e490693",
+   "bytes": 52424
+  },
+  {
+   "path": "runs/xresnet1d50_superdiag_s1_597f401/run.json",
+   "sha256": "b90c9aad1db5cdeb28aa2eb7a1527577718be34db6c6ffc31eee5f22e64b1941",
+   "bytes": 738
+  },
+  {
+   "path": "runs/xresnet1d50_superdiag_s2_597f401/config.yaml",
+   "sha256": "8c3a268722d7c9ff71b29c94554a9cdfb2a20c65c450fa88b8a3b10775e978cc",
+   "bytes": 731
+  },
+  {
+   "path": "runs/xresnet1d50_superdiag_s2_597f401/history.csv",
+   "sha256": "6b865348f35ce1e22d9ae7dd0118bc7d27e404f42c7893b81989b4c80502ff0a",
+   "bytes": 2328
+  },
+  {
+   "path": "runs/xresnet1d50_superdiag_s2_597f401/metrics_val.json",
+   "sha256": "d511a29cba02994196adbb9ac443897cb4dbd480164b9c18f0d4390d66a1b053",
+   "bytes": 699
+  },
+  {
+   "path": "runs/xresnet1d50_superdiag_s2_597f401/model.safetensors",
+   "sha256": "e08dd9c878fb5d1f608e03c4288073885245a0880bb7dbd34ede57f708381ccf",
+   "bytes": 76359828
+  },
+  {
+   "path": "runs/xresnet1d50_superdiag_s2_597f401/normalizer.json",
+   "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+   "bytes": 691
+  },
+  {
+   "path": "runs/xresnet1d50_superdiag_s2_597f401/preds_val_a.npz",
+   "sha256": "4c367bc5c1df0f71d2115a037a5fcccc643469843a6cc6295c61fd3c0467c85a",
+   "bytes": 52712
+  },
+  {
+   "path": "runs/xresnet1d50_superdiag_s2_597f401/preds_val_b.npz",
+   "sha256": "446574a0d5cb007bb61587842f1d377b33eeded513187b54236a4efbe30a5818",
+   "bytes": 52424
+  },
+  {
+   "path": "runs/xresnet1d50_superdiag_s2_597f401/run.json",
+   "sha256": "abc6bb10d7b216f2fc97252e2c2b83cf98652b3dc668dfd8ff25cf72910598b9",
+   "bytes": 739
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_shuffled_s0_597f401/config.yaml",
+   "sha256": "e2f9bc6ab06a7507c9d9cafaf755d1daa69a4e23199df199b17babef6f443261",
+   "bytes": 714
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_shuffled_s0_597f401/history.csv",
+   "sha256": "82e87a2fbb1a0009227a15831b9849716541f6f1a4650971bafab0c079d50d33",
+   "bytes": 1240
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_shuffled_s0_597f401/metrics_val.json",
+   "sha256": "6765c483778560f0b42726526b0312fa38077c5486a6647a33346286705c6124",
+   "bytes": 761
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_shuffled_s0_597f401/model.safetensors",
+   "sha256": "fd2dd174f388c1f77120cd98c68901b57bfa8d73f7866040b7685f947587dcc1",
+   "bytes": 2054220
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_shuffled_s0_597f401/normalizer.json",
+   "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+   "bytes": 691
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_shuffled_s0_597f401/preds_val_a.npz",
+   "sha256": "50439e93c8cbfbd2383508e136b9e927cce993fa78af1e2a1a6b9b9792482e40",
+   "bytes": 52712
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_shuffled_s0_597f401/preds_val_b.npz",
+   "sha256": "78e755a867499096912a1707f48fbfac968d856f70d7cb80d2b0df0bba9bb56e",
+   "bytes": 52424
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_shuffled_s0_597f401/run.json",
+   "sha256": "b4aea23df390f3763a1eaa37172b5041e8831b283cacb20387ea1d838bffa41c",
+   "bytes": 762
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_shuffled_memorize_s0_09a2650/config.yaml",
+   "sha256": "ebe89ea17ec1b71a7bc9ac85eadf6be3fd601b3b2efad98f37f545aee5c10023",
+   "bytes": 724
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_shuffled_memorize_s0_09a2650/history.csv",
+   "sha256": "c6c911040db5994264098c6c99f37729d8aecc5bf80215d61f790971a29f1c5d",
+   "bytes": 8245
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_shuffled_memorize_s0_09a2650/metrics_val.json",
+   "sha256": "093d9bdf69a9c95244f127b87da5be24cff1d146e36d3d326c5fd11bec546f88",
+   "bytes": 768
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_shuffled_memorize_s0_09a2650/model.safetensors",
+   "sha256": "d8289e877f6990d99b0a7101dddcd23baac545c524ab566bee37aaf116730196",
+   "bytes": 2054220
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_shuffled_memorize_s0_09a2650/normalizer.json",
+   "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+   "bytes": 691
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_shuffled_memorize_s0_09a2650/preds_val_a.npz",
+   "sha256": "a13059d200c653bcd0d59cb3eebe212024344e35419ff076fc13224f1d8f11e2",
+   "bytes": 52712
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_shuffled_memorize_s0_09a2650/preds_val_b.npz",
+   "sha256": "5254d5619fddba40e61b18309501af3b28d780fdd87c728b921d5b8717fae24b",
+   "bytes": 52424
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_shuffled_memorize_s0_09a2650/run.json",
+   "sha256": "098f95b4678e16af0b5dc4a5b63df73ef186fff91983c1d8c1159c37e914d833",
+   "bytes": 790
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_clin_k1_s0_597f401/config.yaml",
+   "sha256": "86106608d3f1f9e67b0f92fc738b22aefda57d18bcbc72c5a9cf38a3912b1c4c",
+   "bytes": 721
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_clin_k1_s0_597f401/history.csv",
+   "sha256": "b031e52cff281a83a8e57a2bd21fc705fa3b46dc65d4421c47bd77fa45fbc330",
+   "bytes": 2455
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_clin_k1_s0_597f401/metrics_val.json",
+   "sha256": "0ea9b74349abe0f102168e64b51ba7ac2ef8a1d36e60202c80e56d82b820f2b6",
+   "bytes": 704
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_clin_k1_s0_597f401/model.safetensors",
+   "sha256": "1354eed97bdd91bc9c32857c3e89596f9d597691c3fad3715d7410153f4bd999",
+   "bytes": 2028852
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_clin_k1_s0_597f401/normalizer.json",
+   "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+   "bytes": 691
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_clin_k1_s0_597f401/preds_val_a.npz",
+   "sha256": "8e0626bf1322629b93cd60cbb959165fd175f0da9c6a64c2d3dbacdd5567ac52",
+   "bytes": 52712
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_clin_k1_s0_597f401/preds_val_b.npz",
+   "sha256": "d4369bb1aa3dd250d9dbad91dd6733e4bb9203d9a5432800e402f22663a8adcc",
+   "bytes": 52424
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_clin_k1_s0_597f401/run.json",
+   "sha256": "5dee6f47bba6ff1d8e147b5d924ab6e9c427d188f3a4f93092a8fc22d6165282",
+   "bytes": 775
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_clin_k2_s0_597f401/config.yaml",
+   "sha256": "4094755f6894223363f4eaa402f799b0fe16381da3ab2d1b33734c5056cc068d",
+   "bytes": 728
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_clin_k2_s0_597f401/history.csv",
+   "sha256": "7066fd68671d9e5f2378b8b2beba3793e5570e430dff8cca0811084013f6bf51",
+   "bytes": 2061
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_clin_k2_s0_597f401/metrics_val.json",
+   "sha256": "ab16b695939495839169ed5500963ec11bc5c4989e2f9ca02acf575e6731f442",
+   "bytes": 698
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_clin_k2_s0_597f401/model.safetensors",
+   "sha256": "2ce384424d944c57601b8efe22096bf5b91f043ff5a9c02f7aaea2fa5a72774b",
+   "bytes": 2031156
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_clin_k2_s0_597f401/normalizer.json",
+   "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+   "bytes": 691
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_clin_k2_s0_597f401/preds_val_a.npz",
+   "sha256": "67ea53a0e3d02eb2d5303e1005744fb2781ce8253b19cd65e51c9ffccc722ea2",
+   "bytes": 52712
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_clin_k2_s0_597f401/preds_val_b.npz",
+   "sha256": "1f0d154cb906ca746f7ee823f8812f3fe0e381971b8708662c275d4747290e0d",
+   "bytes": 52424
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_clin_k2_s0_597f401/run.json",
+   "sha256": "db4d9dc7269f8aa71e8147ce901a750c74715ad54d2bd70cd52caa48fd4dab03",
+   "bytes": 785
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_clin_k3_s0_597f401/config.yaml",
+   "sha256": "e5d28851b5b43d89dbed29a3de4624a5620c78f563bba6be9536d8a09b7a837d",
+   "bytes": 735
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_clin_k3_s0_597f401/history.csv",
+   "sha256": "5540770698e1ed3ad5e68201ae86be312a08409fb01d796cf0ab70aaccc25da5",
+   "bytes": 2226
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_clin_k3_s0_597f401/metrics_val.json",
+   "sha256": "1a9d435a55b6021dc67096a876b523d3cbe092cad182810381c2832e4d9896fe",
+   "bytes": 702
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_clin_k3_s0_597f401/model.safetensors",
+   "sha256": "4efe10556f46b26dc394ee196952ae0556b0a4508147ddc9736421d05d28c397",
+   "bytes": 2033460
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_clin_k3_s0_597f401/normalizer.json",
+   "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+   "bytes": 691
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_clin_k3_s0_597f401/preds_val_a.npz",
+   "sha256": "3cbd542c6f939f3b6c6f77c8b56d27a04c844b76a48a0175b8cd2aaed7d0d62b",
+   "bytes": 52712
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_clin_k3_s0_597f401/preds_val_b.npz",
+   "sha256": "28f1119470391b0daf854ea4a0248b90a285a7a906374252df829f4b517284f4",
+   "bytes": 52424
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_clin_k3_s0_597f401/run.json",
+   "sha256": "4f984e82af0c6dbe938fc1a58c86e80682f7c59abf302c444c96a66f4954559d",
+   "bytes": 793
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_k8_s0_597f401/config.yaml",
+   "sha256": "764f3ca10dcd74671d9cf59f6927b02e3428aff8c458f23f9c48ef46d7f960dc",
+   "bytes": 765
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_k8_s0_597f401/history.csv",
+   "sha256": "2f5d554b484963c64711a9a4577b57d57273bf5460fe158442999024b212ba3d",
+   "bytes": 1574
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_k8_s0_597f401/metrics_val.json",
+   "sha256": "1bd009bb8775f48f30beedb10276739b1cca2923e71ef2fb22c20ed4c7963b35",
+   "bytes": 702
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_k8_s0_597f401/model.safetensors",
+   "sha256": "e8bf5ea7c37488c2c60d1e0fd6f912f65b550264845f9f645af580caadc6b243",
+   "bytes": 2044996
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_k8_s0_597f401/normalizer.json",
+   "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+   "bytes": 691
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_k8_s0_597f401/preds_val_a.npz",
+   "sha256": "584ddf3d605d71fbbed6df56222c393e67616dd0c059f9f4495d5dc33e5fd13a",
+   "bytes": 52712
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_k8_s0_597f401/preds_val_b.npz",
+   "sha256": "3a3d76175c7048716d50b11d012b94c17cf74aaf101ecf5ab9ffd616a250bbcd",
+   "bytes": 52424
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_k8_s0_597f401/run.json",
+   "sha256": "7c71b83c628f3d7f5ada65460251ba92cb44c084c8812970f9d468fdcbf4048c",
+   "bytes": 823
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k1_1_s0_597f401/config.yaml",
+   "sha256": "e526d28c7d2dbe69aa86f012ff33393d5b7c3ff4c2b4344fb88d20767effabfb",
+   "bytes": 724
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k1_1_s0_597f401/history.csv",
+   "sha256": "cf11820e04d71b92ed3e756cfa151d69d3457757e32480f10548bf1bbdf57eff",
+   "bytes": 2460
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k1_1_s0_597f401/metrics_val.json",
+   "sha256": "d12868abb52d32c7140866cbcfdfbcb7da6a9d71fe8e1ebabc25069b95d8c1a7",
+   "bytes": 702
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k1_1_s0_597f401/model.safetensors",
+   "sha256": "7c5a3c95686cf295f06d2b6890c4f6607dd3edd5a8e653e4ae81e7e76f6f5df7",
+   "bytes": 2028852
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k1_1_s0_597f401/normalizer.json",
+   "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+   "bytes": 691
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k1_1_s0_597f401/preds_val_a.npz",
+   "sha256": "8cd0f9c6e3eb6489d9b1f89cd861f6eeaffbe0022bd6a020d86c38d80566afc0",
+   "bytes": 52712
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k1_1_s0_597f401/preds_val_b.npz",
+   "sha256": "b55751c2924e4523d0b36a74afbe24da466592b9c4977ba3c853e9d79ad4ed10",
+   "bytes": 52424
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k1_1_s0_597f401/run.json",
+   "sha256": "7af0f40d8da254624abc8a71a395a575d0cb42d1a40295dea2b49a9ff885d34a",
+   "bytes": 781
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k1_2_s0_597f401/config.yaml",
+   "sha256": "d37186644b1a91035bdf8f3312f2fb0d3470725072fdaf580c5a960415148a4b",
+   "bytes": 724
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k1_2_s0_597f401/history.csv",
+   "sha256": "337fce57abc7dec4b99e6c3a57811d3157539fe0ce987ceadc329df04e5fe848",
+   "bytes": 2468
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k1_2_s0_597f401/metrics_val.json",
+   "sha256": "1bc003886b419905daedab2169e8d8baa2685975380834d8ea743297065f23df",
+   "bytes": 702
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k1_2_s0_597f401/model.safetensors",
+   "sha256": "0855b1119a3054e513eae88fc045d4fc48a702c0805616eb424faa1900c4911c",
+   "bytes": 2028852
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k1_2_s0_597f401/normalizer.json",
+   "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+   "bytes": 691
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k1_2_s0_597f401/preds_val_a.npz",
+   "sha256": "1dcd75626de562e3f30fdb9ed5e9ed469dd2a334744d416d3b98245bd1e4d4e5",
+   "bytes": 52712
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k1_2_s0_597f401/preds_val_b.npz",
+   "sha256": "a5cd27ddf679bd3f4c0e400fd38a1508b8dbbbfa967196aa5c12bbe46d093992",
+   "bytes": 52424
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k1_2_s0_597f401/run.json",
+   "sha256": "3a417134a24618751ea855f484ee097cfeaae5c6c37c7428779a7a6df92e64f3",
+   "bytes": 782
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k2_1_s0_597f401/config.yaml",
+   "sha256": "d4e6dacd9164617c290f75f160e0209921b33f3c8e7f976462cb5d8f4fd225e1",
+   "bytes": 731
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k2_1_s0_597f401/history.csv",
+   "sha256": "77321ba3981deee060018e744efd79f7cf90d97eb1b6369252582927978581ef",
+   "bytes": 2467
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k2_1_s0_597f401/metrics_val.json",
+   "sha256": "936491f6139efb3f11bd35e65a81b069d185cb9de3fbce5ffdc22990c07c2df1",
+   "bytes": 700
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k2_1_s0_597f401/model.safetensors",
+   "sha256": "a94d132685763a2ef87ecc67e23e0f30e4ecfbea6fd70229203e9e9063e78003",
+   "bytes": 2031156
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k2_1_s0_597f401/normalizer.json",
+   "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+   "bytes": 691
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k2_1_s0_597f401/preds_val_a.npz",
+   "sha256": "60b89c7a98055d83e0c94f707633281ebbc0400802f03b1777233551525a9b69",
+   "bytes": 52712
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k2_1_s0_597f401/preds_val_b.npz",
+   "sha256": "4efe6ea0231ac95b62fdee3cd2b9ecf7b0f8078de5275e61365b4dff76188672",
+   "bytes": 52424
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k2_1_s0_597f401/run.json",
+   "sha256": "6670d1bcc12d59f7992a0630ac30019358dcb2bbfbffc5f00f7cc6610eefdc1a",
+   "bytes": 788
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k2_2_s0_597f401/config.yaml",
+   "sha256": "70a87c12bd3b2d53ea6463206feffce4033b6dec356af196b6c02c746da87961",
+   "bytes": 730
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k2_2_s0_597f401/history.csv",
+   "sha256": "5c73e92a0f3b9afa1383b701e9aefab6b1beff39db67c387112ae986d067fb45",
+   "bytes": 2471
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k2_2_s0_597f401/metrics_val.json",
+   "sha256": "d6ef3f028a8d20b9813c78db05425a3c3213ddd061b74c9d31b1de261163b9cc",
+   "bytes": 701
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k2_2_s0_597f401/model.safetensors",
+   "sha256": "983ec29d2a689b905556578b2d4b111bf3b5ed21f7a4f19ce8b9c4076285534f",
+   "bytes": 2031156
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k2_2_s0_597f401/normalizer.json",
+   "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+   "bytes": 691
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k2_2_s0_597f401/preds_val_a.npz",
+   "sha256": "2964b52e541ac50d0676f991fa0d8797993568c46dc3d3ff2f96c0fa5549b36d",
+   "bytes": 52712
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k2_2_s0_597f401/preds_val_b.npz",
+   "sha256": "984db37aca8a61b5fe74690f4d631fb3f903c05daa903eb9e40e4a778a8f6c77",
+   "bytes": 52424
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k2_2_s0_597f401/run.json",
+   "sha256": "152ebbace062b178f9709e9e2b6005021f5d60cc6133cd857315896eee5e2450",
+   "bytes": 789
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k3_1_s0_597f401/config.yaml",
+   "sha256": "e2fbda96994fe012444fcf92008226b3af932032d2e2518035daffefdc6b1f77",
+   "bytes": 738
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k3_1_s0_597f401/history.csv",
+   "sha256": "5106e57d9071463a2b6d340cfc176b9aac65526ae54102bb2b23f52c20608805",
+   "bytes": 2464
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k3_1_s0_597f401/metrics_val.json",
+   "sha256": "dcbc240e7ed611bd145a0854cca8a61cbe02265da2c403a083ef91b028e64719",
+   "bytes": 705
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k3_1_s0_597f401/model.safetensors",
+   "sha256": "2382421f2fc88287e56916d067644d22867ecc98f819857ce250e6d5479ea97b",
+   "bytes": 2033460
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k3_1_s0_597f401/normalizer.json",
+   "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+   "bytes": 691
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k3_1_s0_597f401/preds_val_a.npz",
+   "sha256": "d83dac30420dd8d0b22046b942f0b018851f91135ba99fcf578b64584ecc7e46",
+   "bytes": 52712
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k3_1_s0_597f401/preds_val_b.npz",
+   "sha256": "04ebd42fa87613f0a4b4f0144631e9f7d4c3b26341d54d0d4cdfc55d1156a08b",
+   "bytes": 52424
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k3_1_s0_597f401/run.json",
+   "sha256": "293040d631b3f012665f07f21d74b0b477edf02587edf853bb42f0c6a4a24214",
+   "bytes": 797
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k3_2_s0_597f401/config.yaml",
+   "sha256": "755f61d36c6cc4d9cb9ce3422c9d806cb8d5238ea2edcaf2132de21ea7c7cccb",
+   "bytes": 738
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k3_2_s0_597f401/history.csv",
+   "sha256": "dbe2ddc1e88f23f5c7761f5ca9a212d092628bb72fd562b5220deebc84365edf",
+   "bytes": 2464
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k3_2_s0_597f401/metrics_val.json",
+   "sha256": "52e90f26e748da0bf57bcf5baf62278168147044ed5e4143129f61692dbfed22",
+   "bytes": 702
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k3_2_s0_597f401/model.safetensors",
+   "sha256": "66e309ce837dcd8ccc75cd5f67411d53f89b8b72b3a34ceb5311336e5bce7d61",
+   "bytes": 2033460
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k3_2_s0_597f401/normalizer.json",
+   "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+   "bytes": 691
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k3_2_s0_597f401/preds_val_a.npz",
+   "sha256": "0b48920b7b290a803a6c40b360d9d0e9859e924e73ff1f24b2729cbc3440f4b4",
+   "bytes": 52712
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k3_2_s0_597f401/preds_val_b.npz",
+   "sha256": "8aeed2d9b87e4f788388a13c265330e739ea57cf3cc2ea0e308ec9ae310f411b",
+   "bytes": 52424
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k3_2_s0_597f401/run.json",
+   "sha256": "d90f8474c606443b666db6fb78dd64fd53fa49771c660829362b3f135bdbfd90",
+   "bytes": 798
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k6_1_s0_597f401/config.yaml",
+   "sha256": "dac3db87b2201035f1adad8533f0bc8749fdc530191774554a0d5ac723578b54",
+   "bytes": 758
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k6_1_s0_597f401/history.csv",
+   "sha256": "40c0b6fca53a8a8d3e5e4f9374beb6b98f1882933e2991f83a410a7b9f3f75a1",
+   "bytes": 2225
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k6_1_s0_597f401/metrics_val.json",
+   "sha256": "91f1998a3558a74ac835c819aae620f40f4e2fdf311c7052977689bae2a9ba8f",
+   "bytes": 697
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k6_1_s0_597f401/model.safetensors",
+   "sha256": "577bd284b7344c7d5def5b0e22b6505f7064b5a8e3b7e8282849800af822740b",
+   "bytes": 2040388
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k6_1_s0_597f401/normalizer.json",
+   "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+   "bytes": 691
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k6_1_s0_597f401/preds_val_a.npz",
+   "sha256": "b8e4da0f3a94c6a1cc077a79be1e96ecbca39e1fb59570e13c99cc0dbc918a78",
+   "bytes": 52712
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k6_1_s0_597f401/preds_val_b.npz",
+   "sha256": "7a2d85994b941432a008363b6ce3d142a8cde1a7f6ebfa0bd9dbe21d69b62725",
+   "bytes": 52424
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k6_1_s0_597f401/run.json",
+   "sha256": "7887f92cc13e5c23eafb08c6fc6b9ed2bff59ebf49ff75360c6cb1110908d781",
+   "bytes": 821
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k6_2_s0_597f401/config.yaml",
+   "sha256": "f082d04485138af963ceb903fe0560fd64c0ce9ce691a2977d4db3eb841f20c5",
+   "bytes": 758
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k6_2_s0_597f401/history.csv",
+   "sha256": "b803dd55357311faa2186234c606ec2e1039354fb4572881168c57c236a17b5f",
+   "bytes": 2225
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k6_2_s0_597f401/metrics_val.json",
+   "sha256": "172d025b6d3f6310a2f80d5a118ba3f79e2e181c38c94badbbe88454ab0fd31b",
+   "bytes": 703
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k6_2_s0_597f401/model.safetensors",
+   "sha256": "72a2bdd790598725b559c96715c0bf31db0dbf6f9e46c31edb78911c470d82de",
+   "bytes": 2040388
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k6_2_s0_597f401/normalizer.json",
+   "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+   "bytes": 691
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k6_2_s0_597f401/preds_val_a.npz",
+   "sha256": "ce851ef00eb942c516cd9a8e47cb1c9436872a8d90056f851a7a431bc84d3f4e",
+   "bytes": 52712
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k6_2_s0_597f401/preds_val_b.npz",
+   "sha256": "f127836de18c5f7b6823e86728ca608d13314eae131ffe55123f0a7b75ca2db1",
+   "bytes": 52424
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_rand_k6_2_s0_597f401/run.json",
+   "sha256": "caf849784e6186c7ebe09a4f77a3f70dd4c5232fadf56e0249de194ce423873a",
+   "bytes": 820
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_xai_k1_s0_1f5de3d/config.yaml",
+   "sha256": "f318bb9587e5a0755ff097b129676f121bf4deae66f6063f85ad2eb39d4b9839",
+   "bytes": 721
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_xai_k1_s0_1f5de3d/history.csv",
+   "sha256": "3f98a48c47376468de21a2d78d44e16f6e5300acb9d85e2c2ecacee73f5619c5",
+   "bytes": 2498
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_xai_k1_s0_1f5de3d/metrics_val.json",
+   "sha256": "a098287376da8ab503b13d4e4579bbae8dc0ae7c888c5e122742bfdcc824a9f0",
+   "bytes": 701
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_xai_k1_s0_1f5de3d/model.safetensors",
+   "sha256": "c2dbf6f71ac46ed97a1d8b2a5079d540ab3de3032716804f745192829ffc6deb",
+   "bytes": 2028852
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_xai_k1_s0_1f5de3d/normalizer.json",
+   "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+   "bytes": 691
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_xai_k1_s0_1f5de3d/preds_val_a.npz",
+   "sha256": "847debdb923111658bcec10e057b21892dc181666102565055a3e7ed8ea4134a",
+   "bytes": 52712
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_xai_k1_s0_1f5de3d/preds_val_b.npz",
+   "sha256": "ff90c095f6c5386322c1c419f795c790436b1f566e6a122c64dc4950de4273b0",
+   "bytes": 52424
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_xai_k1_s0_1f5de3d/run.json",
+   "sha256": "ae11fb94cdffcaa0a34b473f8540fbf0f8e92bf4748bd657344ff1eb7d641e83",
+   "bytes": 787
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_xai_k6_s0_1f5de3d/config.yaml",
+   "sha256": "f7662053acda515527b0c88b8da701ffa8dca12e7316b404a33ce1b6f98e3692",
+   "bytes": 755
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_xai_k6_s0_1f5de3d/history.csv",
+   "sha256": "d57e4dcfefd9dbb656f65bd7a95284d34227cca10d8aba6247beedfa5cfbc619",
+   "bytes": 1577
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_xai_k6_s0_1f5de3d/metrics_val.json",
+   "sha256": "5857a0b14fd3bc399fe6b320043adb5f4d38f9c05631e6d7bd302cd7e773ba30",
+   "bytes": 701
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_xai_k6_s0_1f5de3d/model.safetensors",
+   "sha256": "16b0c1e371f4f4cec507a73e5bf6b7de349c32fb833465f19e60537b6dc0d51d",
+   "bytes": 2040388
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_xai_k6_s0_1f5de3d/normalizer.json",
+   "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+   "bytes": 691
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_xai_k6_s0_1f5de3d/preds_val_a.npz",
+   "sha256": "b7f6c927225f85ca6ede1628fb06c04f60b66c38f4c8ee9612427fd633317fc6",
+   "bytes": 52712
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_xai_k6_s0_1f5de3d/preds_val_b.npz",
+   "sha256": "c549011cc66f52a694261067f5105f8bf18dbdb7ac79825a573330c634a31cbd",
+   "bytes": 52424
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_leads_xai_k6_s0_1f5de3d/run.json",
+   "sha256": "2347c287bb661efd9bb144d8857a559e9cfa9e3a6d8711960c7eb41f355526a1",
+   "bytes": 825
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_reweight_s0_597f401/config.yaml",
+   "sha256": "296f5d8154fc50a35b56950b2f06bd438d1fa71ad29efb083c31519d950d2c5e",
+   "bytes": 725
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_reweight_s0_597f401/history.csv",
+   "sha256": "78cdbf6368b2309b0ace8ea3178ec1df2d5fb637c967d581e2ae4d7d46629f91",
+   "bytes": 2389
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_reweight_s0_597f401/metrics_val.json",
+   "sha256": "208dc886c534c655d0e51ca79947aba7e0959fb13bdb0a3f876cd107673142dc",
+   "bytes": 702
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_reweight_s0_597f401/model.safetensors",
+   "sha256": "520d27cfec78643459a9433e57d34f0b61ab34a189772594bcd797fc00073b6c",
+   "bytes": 2054220
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_reweight_s0_597f401/normalizer.json",
+   "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+   "bytes": 691
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_reweight_s0_597f401/preds_val_a.npz",
+   "sha256": "10a9028db1aff69bd073cefb34b372c70bf1b6e2a18d03cbee5a47a90704609d",
+   "bytes": 52712
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_reweight_s0_597f401/preds_val_b.npz",
+   "sha256": "3ee28e663b1126656f1d1b0f6bbffeecc696dc43c8ba865c659ab54b67e52f7d",
+   "bytes": 52424
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_reweight_s0_597f401/run.json",
+   "sha256": "d853ae50aa45a5dfde59c83906404abe2033e34a5134b65552ad75ef2921542f",
+   "bytes": 761
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_reweight_s1_597f401/config.yaml",
+   "sha256": "296f5d8154fc50a35b56950b2f06bd438d1fa71ad29efb083c31519d950d2c5e",
+   "bytes": 725
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_reweight_s1_597f401/history.csv",
+   "sha256": "a42d0398b1cfec379022a41c31ad0ad4a735dbb97a6786022d00ac5fda399d9c",
+   "bytes": 2147
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_reweight_s1_597f401/metrics_val.json",
+   "sha256": "f7f443f70b55d21fcdd9efff6560ac0c8c5398d91704e713bfc5fd322481e7ad",
+   "bytes": 700
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_reweight_s1_597f401/model.safetensors",
+   "sha256": "a2b10cf32297026752d12ea8fe597188d880574b1a31ddcce86d9b42dddb8c99",
+   "bytes": 2054220
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_reweight_s1_597f401/normalizer.json",
+   "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+   "bytes": 691
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_reweight_s1_597f401/preds_val_a.npz",
+   "sha256": "69e1c73a2cd7f1750748c5410d45187c6e6f226f973fa8c8e3527cc3b3b39e4d",
+   "bytes": 52712
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_reweight_s1_597f401/preds_val_b.npz",
+   "sha256": "00d7f734736f2432bdd71914a0ab4c1e7fc18a9263ebbbcfa1e2858e94596feb",
+   "bytes": 52424
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_reweight_s1_597f401/run.json",
+   "sha256": "833e09b69cb7d6114cd322c9cf7c059caf7aeba56fc9cf06a40ee0e4037431ca",
+   "bytes": 762
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_reweight_s2_597f401/config.yaml",
+   "sha256": "296f5d8154fc50a35b56950b2f06bd438d1fa71ad29efb083c31519d950d2c5e",
+   "bytes": 725
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_reweight_s2_597f401/history.csv",
+   "sha256": "77a871f52c2c63f9c254626ebb623094820c637d1e11cdfabe169dcbaef9936d",
+   "bytes": 2232
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_reweight_s2_597f401/metrics_val.json",
+   "sha256": "30e35a2924d2a81c3cd7fbd22d484c8a27b3093528d2ed464632b0b2d39ce20a",
+   "bytes": 701
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_reweight_s2_597f401/model.safetensors",
+   "sha256": "99157ea00d57fa7801048fb4e61ebd3f5ccce896c0cc303583d6d2d5771df736",
+   "bytes": 2054220
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_reweight_s2_597f401/normalizer.json",
+   "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+   "bytes": 691
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_reweight_s2_597f401/preds_val_a.npz",
+   "sha256": "39cca344d435619aeb1a4bdb733c212ac5a4a741c31820f770ac87d0152db6d4",
+   "bytes": 52712
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_reweight_s2_597f401/preds_val_b.npz",
+   "sha256": "c25327dfed029ca89a90f8f3e355d968ee8179802d19cecabb388c5bd1204217",
+   "bytes": 52424
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_reweight_s2_597f401/run.json",
+   "sha256": "17002963f1be05454164ea7c48a2f55aac744d6614edab980a32b4b21c362327",
+   "bytes": 762
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_noiseaug_s0_597f401/config.yaml",
+   "sha256": "1a15db3304f7f215a0fb8b895692b9bfaa20c81dd9711a580e6aa7cd6f3a8ae1",
+   "bytes": 725
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_noiseaug_s0_597f401/history.csv",
+   "sha256": "a9138b653df7b1eba352e4a74f3acaf5a7a58b0424ddf99fa1f3637e71ded2b1",
+   "bytes": 2467
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_noiseaug_s0_597f401/metrics_val.json",
+   "sha256": "bf074c4787d61059753151fd69524a537affdafa65a91eb882f96be7e07a4ede",
+   "bytes": 705
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_noiseaug_s0_597f401/model.safetensors",
+   "sha256": "625f0e2c5ba21449d0da05e7db3c6d9f2d5a72d6325513cc3fd9bdea7197dfcf",
+   "bytes": 2054220
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_noiseaug_s0_597f401/normalizer.json",
+   "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+   "bytes": 691
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_noiseaug_s0_597f401/preds_val_a.npz",
+   "sha256": "ec0db3654ad78fc8652e93f98b0c567567a6ed25e85d26e93161f1facc6b00e9",
+   "bytes": 52712
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_noiseaug_s0_597f401/preds_val_b.npz",
+   "sha256": "57a5d77a30d9e82bdba2decdb86272bcd08355669196a647a687910faf013b4d",
+   "bytes": 52424
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_noiseaug_s0_597f401/run.json",
+   "sha256": "27878c9888f02bfc5a49911e80dbc1af85149b82c7f2a7bea2dc3bd36750203f",
+   "bytes": 761
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_noiseaug_s1_597f401/config.yaml",
+   "sha256": "1a15db3304f7f215a0fb8b895692b9bfaa20c81dd9711a580e6aa7cd6f3a8ae1",
+   "bytes": 725
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_noiseaug_s1_597f401/history.csv",
+   "sha256": "537969826e6b621d4db5258ce8034ef368e87a8c5a982397479375a16969bfa1",
+   "bytes": 2471
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_noiseaug_s1_597f401/metrics_val.json",
+   "sha256": "15dc4002872c319c08486365d87a07687059bbeff0952d02fa6b1f73d53c8bdf",
+   "bytes": 704
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_noiseaug_s1_597f401/model.safetensors",
+   "sha256": "78dc5475013c63aec4cd3817400d00bb94b9a6b893bb2dc502635ea487c2dce7",
+   "bytes": 2054220
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_noiseaug_s1_597f401/normalizer.json",
+   "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+   "bytes": 691
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_noiseaug_s1_597f401/preds_val_a.npz",
+   "sha256": "a3e68e8734998412a8dd72fe8eddda2ffb42d7fc93ce7d246d1dd4746d22756e",
+   "bytes": 52712
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_noiseaug_s1_597f401/preds_val_b.npz",
+   "sha256": "b8c7fff78eac5e0118d3f605663ca35dbc0ff8b44b0063be54eb3f9092293f08",
+   "bytes": 52424
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_noiseaug_s1_597f401/run.json",
+   "sha256": "94bd2f0808e0298af7273951d6dbc95c60265ce1cddf5bd8d49c76599527fe96",
+   "bytes": 762
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_noiseaug_s2_597f401/config.yaml",
+   "sha256": "1a15db3304f7f215a0fb8b895692b9bfaa20c81dd9711a580e6aa7cd6f3a8ae1",
+   "bytes": 725
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_noiseaug_s2_597f401/history.csv",
+   "sha256": "b8105d3e3ff3baa2c329415044c9b28e1fffeedf724d79bb46c871a5cd5b5342",
+   "bytes": 2311
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_noiseaug_s2_597f401/metrics_val.json",
+   "sha256": "b4f6c56d56b23061be32a92ee5fbd0610b665d4f1ce93d60f45af023e00380ce",
+   "bytes": 700
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_noiseaug_s2_597f401/model.safetensors",
+   "sha256": "bc3f0a7238636be79cafd5db6c9f90814b48d319316c9d290b68c4f3ce630c89",
+   "bytes": 2054220
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_noiseaug_s2_597f401/normalizer.json",
+   "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+   "bytes": 691
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_noiseaug_s2_597f401/preds_val_a.npz",
+   "sha256": "11a7bcab5a005555d76033208346981ce098c49131b46962cafa765412585201",
+   "bytes": 52712
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_noiseaug_s2_597f401/preds_val_b.npz",
+   "sha256": "60e1cc9e438fed253bedad57cf70a14f02b07bd3614eb8bf499890e22e7f2bf9",
+   "bytes": 52424
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_noiseaug_s2_597f401/run.json",
+   "sha256": "14c4ea55f102935b39e162709a202f971f33b44ae2c5ded0cd8d008195cdd0a8",
+   "bytes": 762
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_bandpass_s0_597f401/config.yaml",
+   "sha256": "7f2710307d661e770773a63c6b2ec2f7bebd16367b066f96aaaf22a074e88c1c",
+   "bytes": 726
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_bandpass_s0_597f401/history.csv",
+   "sha256": "7ce3114a2d3ec460d494384ee5093685716fc2ebf79493a5ca82d9467f3633a3",
+   "bytes": 1838
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_bandpass_s0_597f401/metrics_val.json",
+   "sha256": "d26f97452bd75d93137c66014b4de61b64b0c93127311129337123104a25225b",
+   "bytes": 703
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_bandpass_s0_597f401/model.safetensors",
+   "sha256": "0cddb6d7aaead5502dbfd3946c0ee4c99b7b64300d5f7b538ad798dcbcc3d56a",
+   "bytes": 2054220
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_bandpass_s0_597f401/normalizer.json",
+   "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+   "bytes": 691
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_bandpass_s0_597f401/preds_val_a.npz",
+   "sha256": "f605dfa80de7e47f3f1b1d071058642e8ad624586e3ffdd436ce66183fb9a5ba",
+   "bytes": 52712
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_bandpass_s0_597f401/preds_val_b.npz",
+   "sha256": "d71dd8e93237ed8138ed64c542b7110b997586cc251a0c529f8ff2bfc5d91077",
+   "bytes": 52424
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_bandpass_s0_597f401/run.json",
+   "sha256": "22b37ad8dcd6e7b9d687c6f0d7c42b5e355fca6f71b6814eddbf69a387396447",
+   "bytes": 762
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_bandpass_s1_597f401/config.yaml",
+   "sha256": "7f2710307d661e770773a63c6b2ec2f7bebd16367b066f96aaaf22a074e88c1c",
+   "bytes": 726
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_bandpass_s1_597f401/history.csv",
+   "sha256": "df498b2c8551912e921de7d40c2149cb1cf9a7121b917475c3133dc667251ae6",
+   "bytes": 1589
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_bandpass_s1_597f401/metrics_val.json",
+   "sha256": "f5bca81e5b7937c350f79dabd3303ab6068d68cbdd4b576134e9d33896a910e8",
+   "bytes": 699
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_bandpass_s1_597f401/model.safetensors",
+   "sha256": "f86a9f405cc992f6ab7761e94c8f1afdd99e291ca5e5c4588cbea256ac2f57c9",
+   "bytes": 2054220
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_bandpass_s1_597f401/normalizer.json",
+   "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+   "bytes": 691
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_bandpass_s1_597f401/preds_val_a.npz",
+   "sha256": "a65473e457260de6cc204de7f4d698b2f59c5c6c3c9ec20dce219ac77f00ccfb",
+   "bytes": 52712
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_bandpass_s1_597f401/preds_val_b.npz",
+   "sha256": "8bf08e953b392440472f7b9b78a307775c0b7043b52b82352476186d07f4c94a",
+   "bytes": 52424
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_bandpass_s1_597f401/run.json",
+   "sha256": "731bd139c13cfe72334c55a70cdd74c01a826ab895f1430cbd6cffc01724c746",
+   "bytes": 761
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_bandpass_s2_597f401/config.yaml",
+   "sha256": "7f2710307d661e770773a63c6b2ec2f7bebd16367b066f96aaaf22a074e88c1c",
+   "bytes": 726
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_bandpass_s2_597f401/history.csv",
+   "sha256": "5545578456d1af7815de80dc31e0c278c61e5e2284569da5d4797c53848161a3",
+   "bytes": 2340
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_bandpass_s2_597f401/metrics_val.json",
+   "sha256": "adcc2436968119f7c8bf6604b30846cca1eb11db1b45758fd726ec44cf7241dd",
+   "bytes": 698
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_bandpass_s2_597f401/model.safetensors",
+   "sha256": "dd62d710cd8764b96f9347a12405b6544c656c2db3150120ebf886997d0a304b",
+   "bytes": 2054220
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_bandpass_s2_597f401/normalizer.json",
+   "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+   "bytes": 691
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_bandpass_s2_597f401/preds_val_a.npz",
+   "sha256": "9fadc48b079376746e415b660edfbf155b0581b8e303ae015f0155d65aaa9f47",
+   "bytes": 52712
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_bandpass_s2_597f401/preds_val_b.npz",
+   "sha256": "a3969359250442eebeac8a52a897138de84639d0b53c7b81691520959aa7bc68",
+   "bytes": 52424
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_bandpass_s2_597f401/run.json",
+   "sha256": "ebc4e35d7067e5faaae70a73b4cdd642de5b31fa363163a0a8065867961bee17",
+   "bytes": 763
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.0_s0_597f401/config.yaml",
+   "sha256": "0e01a005b76566bb0b113a330b710e725bd54c5ce6e5b6aa8d2711f5cf55af1f",
+   "bytes": 720
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.0_s0_597f401/history.csv",
+   "sha256": "bead0583afa2b3615bd21a54ffc0e91bcd0256509c666c522073c476be0cd7de",
+   "bytes": 1816
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.0_s0_597f401/metrics_val.json",
+   "sha256": "3f4f5b854a756f1e925d646858f1e9a4e1388c91544addf2eccd3637b153cba1",
+   "bytes": 700
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.0_s0_597f401/model.safetensors",
+   "sha256": "5d1798043af800f63325955cc285b25a839e368b6dae64bc33969a9f4f513681",
+   "bytes": 2054220
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.0_s0_597f401/normalizer.json",
+   "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+   "bytes": 691
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.0_s0_597f401/preds_val_a.npz",
+   "sha256": "83d15ad86f2bd76bda8646efb62673881ca1ac0aed997b3bb7966df5ff7e0475",
+   "bytes": 52712
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.0_s0_597f401/preds_val_b.npz",
+   "sha256": "6828bf6095b6e8871af9015d72479ac6a4f2774d6a769174d190149dfa938d94",
+   "bytes": 52424
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.0_s0_597f401/run.json",
+   "sha256": "b915c7ae1255f8256ace5d277a3afa3ad9ff9b5a19d2b2928314a8c7c59cdc65",
+   "bytes": 775
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.0_s1_597f401/config.yaml",
+   "sha256": "0e01a005b76566bb0b113a330b710e725bd54c5ce6e5b6aa8d2711f5cf55af1f",
+   "bytes": 720
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.0_s1_597f401/history.csv",
+   "sha256": "657f0cc168b54d9c1764644084a7041cf10f9c4283879ec07af5de98f9d30c43",
+   "bytes": 1732
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.0_s1_597f401/metrics_val.json",
+   "sha256": "214229b177f3d6d5867b4345e5c93d659d443ba5e06abbf46ba8cc74fa670be4",
+   "bytes": 703
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.0_s1_597f401/model.safetensors",
+   "sha256": "33293b4c3a964570e0f4f43955a17e4bfc085aa011d555b1d8cc44b158f0f61d",
+   "bytes": 2054220
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.0_s1_597f401/normalizer.json",
+   "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+   "bytes": 691
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.0_s1_597f401/preds_val_a.npz",
+   "sha256": "f54681bef676b9a626b3ff54e8157ddc9c16dc86e5657b319e2c5f16ff5ed80c",
+   "bytes": 52712
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.0_s1_597f401/preds_val_b.npz",
+   "sha256": "e582f9a42acf88fd2159b203ac1ae6cf9183d0e8bd74e9e5721dd2bae984705e",
+   "bytes": 52424
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.0_s1_597f401/run.json",
+   "sha256": "8ce27148de13c2d1a4a1d3dec37cdc7ff8877ca5b1ada3f703d8614b7d3470ec",
+   "bytes": 776
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.5_s0_597f401/config.yaml",
+   "sha256": "2ee726c20809c3efa119d423252a827a71934c4d4eeb9bf3cd5c657bf612851a",
+   "bytes": 720
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.5_s0_597f401/history.csv",
+   "sha256": "bed383f8406ac1ec81f328ae670012ac6611055fee8e584b5f8d726e3ab2de69",
+   "bytes": 1816
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.5_s0_597f401/metrics_val.json",
+   "sha256": "c4526ec789d401cddd1aab87e3a796c2d9b7bd892c7c128fbf0bcaa0e149dd3c",
+   "bytes": 702
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.5_s0_597f401/model.safetensors",
+   "sha256": "6fdbd972b0485bc5195a292c01c87fd413859dd6b9b8f3df5fe8906025193a36",
+   "bytes": 2054220
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.5_s0_597f401/normalizer.json",
+   "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+   "bytes": 691
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.5_s0_597f401/preds_val_a.npz",
+   "sha256": "9cde8015b32d56ef2f95f6241ec81d7c6483ebd5dc1cafb6093f51226fa9a2d3",
+   "bytes": 52712
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.5_s0_597f401/preds_val_b.npz",
+   "sha256": "bc2a055387d87aab33796be639350f69d12e957d7eccf654b836e2e81e384e21",
+   "bytes": 52424
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.5_s0_597f401/run.json",
+   "sha256": "50d204d1b4108fd359bc3600564e3f34b69fad30fcd10dea79976e608b1e82b5",
+   "bytes": 774
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.5_s1_597f401/config.yaml",
+   "sha256": "2ee726c20809c3efa119d423252a827a71934c4d4eeb9bf3cd5c657bf612851a",
+   "bytes": 720
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.5_s1_597f401/history.csv",
+   "sha256": "06089c0195edff6d76029a422a5af934ff144ee757b1ca4d9ec1470876246681",
+   "bytes": 2463
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.5_s1_597f401/metrics_val.json",
+   "sha256": "4e1975b423e60d1de61a6b3c1f5ee5fa4e31a190fded1aa0da6e4137c09d47df",
+   "bytes": 703
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.5_s1_597f401/model.safetensors",
+   "sha256": "c6f24d26ea5f9b486cf1fe199018ef0c4e204ac13af77540fb4e6cff2ddb8ac1",
+   "bytes": 2054220
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.5_s1_597f401/normalizer.json",
+   "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+   "bytes": 691
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.5_s1_597f401/preds_val_a.npz",
+   "sha256": "8a1d5fb00a364272d0a3f105c01ce29a018eaf8df7692e14256217ebdcdd26e2",
+   "bytes": 52712
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.5_s1_597f401/preds_val_b.npz",
+   "sha256": "0f1dc5fafd418e71a0493ab3ea62ecf255209e0d1ab7c09cd7dd3b9508aa4f20",
+   "bytes": 52424
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.5_s1_597f401/run.json",
+   "sha256": "a627a79520aef16a889e7ff2742900402461203073eaa24de3271da89ea2acdd",
+   "bytes": 775
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.9_s0_597f401/config.yaml",
+   "sha256": "abe9d958962e34a395a9848a4da9fe8cfe248731c0a3e5c77972c81e47a70b2c",
+   "bytes": 720
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.9_s0_597f401/history.csv",
+   "sha256": "0e4271705bd812220c3bfb947e5212e5e69aca9fbc997bfa5f8196a8f71ee796",
+   "bytes": 1576
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.9_s0_597f401/metrics_val.json",
+   "sha256": "54ac4d022344de1bb1f6b3d2355361b95a608e94a27c2483241cfbb4c1c697d0",
+   "bytes": 700
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.9_s0_597f401/model.safetensors",
+   "sha256": "dc48d9d0219d74f4a734c411d095381de051c2854a22f2e87507d32b603c9e8a",
+   "bytes": 2054220
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.9_s0_597f401/normalizer.json",
+   "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+   "bytes": 691
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.9_s0_597f401/preds_val_a.npz",
+   "sha256": "9b61be658b822d7e561bf55f571b68457aaa1ed884dd31ef6c1fb00bd8f6ce0c",
+   "bytes": 52712
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.9_s0_597f401/preds_val_b.npz",
+   "sha256": "b63e328f64f84876e0f05fb682169bf86b604974e74bfa116222c1030ff191e8",
+   "bytes": 52424
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.9_s0_597f401/run.json",
+   "sha256": "cae9c25d4aacb1bf5a5136c013409a2a01f00fa555f181840b2e25a957f05af4",
+   "bytes": 776
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.9_s1_597f401/config.yaml",
+   "sha256": "abe9d958962e34a395a9848a4da9fe8cfe248731c0a3e5c77972c81e47a70b2c",
+   "bytes": 720
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.9_s1_597f401/history.csv",
+   "sha256": "67ca9b5e5faa617478dd3a7c36c1ed974aead314a75bc62304d6ea9bfbc03c05",
+   "bytes": 2468
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.9_s1_597f401/metrics_val.json",
+   "sha256": "a944fbb7512dd1a35b2fd5f536fda919db846a1842a67894adb75fd1872a1a13",
+   "bytes": 705
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.9_s1_597f401/model.safetensors",
+   "sha256": "5dd06980b7a67a045a378537c209c1e749fe2248d48896e03491a1d9002f52db",
+   "bytes": 2054220
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.9_s1_597f401/normalizer.json",
+   "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+   "bytes": 691
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.9_s1_597f401/preds_val_a.npz",
+   "sha256": "7c80ea65bb8759f7fc278bd52e45b7a7bba5807bd8faf8f9d9a7611097e9216a",
+   "bytes": 52712
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.9_s1_597f401/preds_val_b.npz",
+   "sha256": "c59504d86e82cded5ca75deaa7c48e288b076b3913a4e4015e375044ee819bcf",
+   "bytes": 52424
+  },
+  {
+   "path": "runs/resnet1d_wang_superdiag_artifact_rho0.9_s1_597f401/run.json",
+   "sha256": "00e540a1069e3603f1420e29606dd79737c68468a823eae721c4f39cba7e6909",
+   "bytes": 775
+  },
+  {
+   "path": "glassbox/chosen.json",
+   "sha256": "6fb5854ca0fce829acb2fca542370b727e0954e43e03755af1b59d3f84ac6963",
+   "bytes": 5828
+  },
+  {
+   "path": "glassbox/lr_convergence.json",
+   "sha256": "849cb2a9d888c687ce96cdbd9bfe8d90baa772cac8a1e90f9c1c12d00f1271ca",
+   "bytes": 4843
+  },
+  {
+   "path": "glassbox/models/ebm_features.joblib",
+   "sha256": "1813a99ee3990054a08b5bfb7d0c36795f7ce6fd7223840cbb4af5675f892dab",
+   "bytes": 174173551
+  },
+  {
+   "path": "glassbox/models/lr_age_sex.joblib",
+   "sha256": "25e17eeda354009d8a64ef3fade0a971f4dea1ba120600cd3869a27cb36aa5c5",
+   "bytes": 4719
+  },
+  {
+   "path": "glassbox/models/lr_features.joblib",
+   "sha256": "c633929993d55fa960c3fe4ce78d2f8d81857a0bb23c737e24c7bc0e13a6007c",
+   "bytes": 75051
+  },
+  {
+   "path": "glassbox/models/prevalence.joblib",
+   "sha256": "12269a9fc57818f4b7f5aeccb29ceae7fee49a14dcdd5657516669e54b7dcec8",
+   "bytes": 463
+  },
+  {
+   "path": "glassbox/preds_val_a.npz",
+   "sha256": "1fdde7f7e2dd186e8508141f755d86f5e1e1d2a7aabeac6dc1eb934104a6ec6e",
+   "bytes": 225316
+  },
+  {
+   "path": "glassbox/val_a_metrics.csv",
+   "sha256": "f979b2e91d5b555b7a8bd9490fee1a06d0f6dcb1f88a63d4c61d4db4e7c876c3",
+   "bytes": 810
+  },
+  {
+   "path": "probe_ids.json",
+   "sha256": "930608cb0794802a69a4d490d3486beb3aa52c321f87a36090e14e61fc5b334f",
+   "bytes": 22350
+  },
+  {
+   "path": "main_run.txt",
+   "sha256": "8eb5702800f8c7b1a4e74d1157d2ccce3cf2f0e8273325040d41326f02773ff2",
+   "bytes": 35
+  },
+  {
+   "path": "global/lead_ranking.json",
+   "sha256": "70ecf2c2c7e11e1318edf6271e794343a9d138f97cfce693e243683b49ebd1ff",
+   "bytes": 551
+  },
+  {
+   "path": "xai_eval/resnet1d_wang_superdiag_s0_597f401/probe_val/ig_baseline_selection.json",
+   "sha256": "02746e50ed66e4a2313075054efa864d2a1c0209ebe92ab2f0baa963be4ad51b",
+   "bytes": 1462
+  },
+  {
+   "path": "xai/_train_stats.npz",
+   "sha256": "260afa64c291d08cf5fb46276fccab2814a42619eabc8838c9833b2090ce6019",
+   "bytes": 3768
+  },
+  {
+   "path": "reliance/resnet1d_wang_superdiag_artifact_rho0.0_s0_597f401/population.json",
+   "sha256": "f3927697acf3a28d5a50963acdf323e2ff7f28bc6392e1efe00b37c0f55220e6",
+   "bytes": 90
+  },
+  {
+   "path": "reliance/resnet1d_wang_superdiag_artifact_rho0.0_s1_597f401/population.json",
+   "sha256": "dbfd0cf397cf79aa728f3bda00fc31314b2b6215dabb69c9772fefc4851dbba2",
+   "bytes": 90
+  },
+  {
+   "path": "reliance/resnet1d_wang_superdiag_artifact_rho0.5_s0_597f401/population.json",
+   "sha256": "cc67be305af6cacc464350cb22d0a28235d7c8c5e05ab7018a7bb25b795cfb30",
+   "bytes": 87
+  },
+  {
+   "path": "reliance/resnet1d_wang_superdiag_artifact_rho0.5_s1_597f401/population.json",
+   "sha256": "643bb7f2656552012b6280ddbe25a486697dae9e792c0e4a1eeb1ef49d396a5a",
+   "bytes": 85
+  },
+  {
+   "path": "reliance/resnet1d_wang_superdiag_artifact_rho0.9_s0_597f401/population.json",
+   "sha256": "aee2b1d2b3b3a6d6f9a95faefdee836bc4fcc9255c7814033153057a1576e95d",
+   "bytes": 84
+  },
+  {
+   "path": "reliance/resnet1d_wang_superdiag_artifact_rho0.9_s1_597f401/population.json",
+   "sha256": "77c37a5a4804ba4031fd158e4ebab0b1179db4217287458f88217c2b71f71a79",
+   "bytes": 85
+  }
+ ],
+ "dgx_resident": {
+  "results": [
+   {
+    "path": "xai/resnet1d_wang_subdiag_s0_597f401/edge/probe_val_sub.npz",
+    "sha256": "ef1fa5e32f56ea37815730a18952661f5d79d71977376807effcf68736fb46d4",
+    "bytes": 4689388
+   },
+   {
+    "path": "xai/resnet1d_wang_subdiag_s0_597f401/gradcam1d/probe_val_sub.npz",
+    "sha256": "a542dd162f4bd3af7b9cccf6da8593692fb07ec4c6715f63bf474189eebf6250",
+    "bytes": 2709608
+   },
+   {
+    "path": "xai/resnet1d_wang_subdiag_s0_597f401/ig_lowpass/probe_val_sub.npz",
+    "sha256": "b41b179c1663c3f87cd5d537e6be0bd4917abbf60c8af6c74197506d8a052e5a",
+    "bytes": 4692470
+   },
+   {
+    "path": "xai/resnet1d_wang_subdiag_s0_597f401/ig_normbeat/probe_val_sub.npz",
+    "sha256": "858627ac4c210daaa5cf36054200539fa0d5db8b3f74089e9f95b3b1602b15e0",
+    "bytes": 4692502
+   },
+   {
+    "path": "xai/resnet1d_wang_subdiag_s0_597f401/ig_zero/probe_val_sub.npz",
+    "sha256": "51cff221bf2556a578e3860189234c3c8bac6b1a680df1cd76b48f32f030593e",
+    "bytes": 4692194
+   },
+   {
+    "path": "xai/resnet1d_wang_subdiag_s0_597f401/input/probe_val_sub.npz",
+    "sha256": "d9a2c9154e564a06e662a7b50097bfd7825c03eed7dd00ccceac54463462087d",
+    "bytes": 4689404
+   },
+   {
+    "path": "xai/resnet1d_wang_subdiag_s0_597f401/ixg/probe_val_sub.npz",
+    "sha256": "00a34871af3882836b01e09c1242df981bf0f3fb7822fdc0946ef82675d6f187",
+    "bytes": 4689392
+   },
+   {
+    "path": "xai/resnet1d_wang_subdiag_s0_597f401/occlusion/probe_val_sub.npz",
+    "sha256": "e39a7b171033424b213fec439fc70535d1d26644fe9d074cd8ba0ef5eaf247ce",
+    "bytes": 3789632
+   },
+   {
+    "path": "xai/resnet1d_wang_subdiag_s0_597f401/random/probe_val_sub.npz",
+    "sha256": "f4ec42aeb526c62d84e1defa2dd9f9abb07207e28d51abbf2f7c1c2d8401a8c4",
+    "bytes": 4689412
+   },
+   {
+    "path": "xai/resnet1d_wang_subdiag_s0_597f401/saliency/probe_val_sub.npz",
+    "sha256": "436259b85a556ba50440556d5add8047054c286163ee2382f1d221e8969aca2e",
+    "bytes": 4689460
+   },
+   {
+    "path": "xai/resnet1d_wang_subdiag_s0_597f401/smoothgrad/probe_val_sub.npz",
+    "sha256": "73332074509457973bfa8528ae06d042801e134833efe23f2707b192e2ea40b4",
+    "bytes": 4689964
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s0_597f401/edge/probe_val.npz",
+    "sha256": "017c90b9e9dc6711490a4427d59260431d7184d548d2d13ddb25d9abb8ccbcdc",
+    "bytes": 6509868
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s0_597f401/gradcam1d/probe_val.npz",
+    "sha256": "ff16e334403556a1e65714b281caa9621d540b1bb153230ab0960897b5f80c63",
+    "bytes": 3760092
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s0_597f401/ig_lowpass/probe_val.npz",
+    "sha256": "a01db99f1442dce88e0d583476738cee52e8943642150e8988feaf29b1e8a3c1",
+    "bytes": 6513514
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s0_597f401/ig_normbeat/probe_val.npz",
+    "sha256": "7b9f8904b9ea62e08e1eef8fb71329416ca8b8d539d363bad9faeb189f002147",
+    "bytes": 6513546
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s0_597f401/ig_zero/probe_val.npz",
+    "sha256": "6c2bafeec5de0d78977758a13ed6e0f396e31bfb096fa07c8ad746793670b670",
+    "bytes": 6513238
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s0_597f401/input/probe_val.npz",
+    "sha256": "bfab067e246671c23b964487c77b6276221eadc868833e0342653a3b7358a85c",
+    "bytes": 6509888
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s0_597f401/ixg/probe_val.npz",
+    "sha256": "979380024f563cd469344ab65306d94cdd5d9c47e100e07b1c0815451be68fe7",
+    "bytes": 6509872
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s0_597f401/occlusion/probe_val.npz",
+    "sha256": "5cc5824f5edb23c8ce086e1e4cdacf4230f089e8ccd0edd31de08630f4fb85ba",
+    "bytes": 5260116
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s0_597f401/random/probe_val.npz",
+    "sha256": "204980d6f58b159302fd34b88ebe7d2286a87dd6ccb22ee193f52d8465883b1a",
+    "bytes": 6509892
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s0_597f401/saliency/probe_val.npz",
+    "sha256": "64d448ea6a29a279f15e8de55762673b8dd559b13073a17ad4b96366200c454d",
+    "bytes": 6509944
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s0_597f401/smoothgrad/probe_val.npz",
+    "sha256": "b93079082eb1846b6e22ba01818a7601b89952024cedcf6c93e331a5301e0408",
+    "bytes": 6510448
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s1_597f401/edge/probe_val.npz",
+    "sha256": "4fc3f749f7e15c41d8b81d17677e8e0284111f543363a4dc4b48ab4f2e25861d",
+    "bytes": 6509872
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s1_597f401/gradcam1d/probe_val.npz",
+    "sha256": "a733fd68c8a6e661fbde0ce5297fcb2c7f5aaddf473641aefca8f66a882b38d7",
+    "bytes": 3760092
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s1_597f401/ig_lowpass/probe_val.npz",
+    "sha256": "804325f3c92da11ae038e259979dd9f56e85cb7058e343ec3ec34145604f7819",
+    "bytes": 6513514
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s1_597f401/ig_normbeat/probe_val.npz",
+    "sha256": "d3e7d1ea1d86371ff69e4154bd4539a3d07b0cfffada5873e512cfa1ee7474b3",
+    "bytes": 6513546
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s1_597f401/ig_zero/probe_val.npz",
+    "sha256": "a04af8dd8831318fa9a8fdb7e1d1d73c2e30f2c2a42d9dc58f247b4eceee6267",
+    "bytes": 6513238
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s1_597f401/input/probe_val.npz",
+    "sha256": "add29e216602a8212c58274da9777dc7b62a782fb4eb7c340ee523183216c981",
+    "bytes": 6509888
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s1_597f401/ixg/probe_val.npz",
+    "sha256": "c338ea34823c4cff9b0bcdcbcb8ff9665dbbf2b47f0a9deb1e4643d2648d1dba",
+    "bytes": 6509876
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s1_597f401/occlusion/probe_val.npz",
+    "sha256": "2646d86d76fddfb9a787ee8838811548b6790f210175ff4a7d88808f63b8c4b8",
+    "bytes": 5260116
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s1_597f401/random/probe_val.npz",
+    "sha256": "d7726f1ecbca3bba9875d2a20080844e955c588060941a69b972309c4d311934",
+    "bytes": 6509888
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s1_597f401/saliency/probe_val.npz",
+    "sha256": "1d8fbbf72de9da3268d43ff95eca5868a1735317672178ac7166567f4e172425",
+    "bytes": 6509944
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s1_597f401/smoothgrad/probe_val.npz",
+    "sha256": "6c50b3bf756af76bc8b6ac2473f1d9183926c4c19714e6638be5605949d9cb2d",
+    "bytes": 6510452
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s2_597f401/edge/probe_val.npz",
+    "sha256": "d9cd0f9524320cce093417a5b73da8e8629ad6664f66d05265bd7fc2711c4735",
+    "bytes": 6509876
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s2_597f401/gradcam1d/probe_val.npz",
+    "sha256": "2d965c8599612050f46267e9db4af9e3c4f3a56bc76146edb6c864c152f2869b",
+    "bytes": 3760092
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s2_597f401/ig_lowpass/probe_val.npz",
+    "sha256": "52b6dd94916350eeab9bbb1d80ea9316548cf207f3a1aa7173d29c36007b21e3",
+    "bytes": 6513514
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s2_597f401/ig_normbeat/probe_val.npz",
+    "sha256": "554c73ab2b8ad04aceca02327bb4f235f532fe26abed914b25ddac772acd47b3",
+    "bytes": 6513542
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s2_597f401/ig_zero/probe_val.npz",
+    "sha256": "60164fc839b80842a2f198f358110c7caada01cc92115f2907bab4d42baffc00",
+    "bytes": 6513238
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s2_597f401/input/probe_val.npz",
+    "sha256": "7ce86b773d28eb4e0b2c3067676a9e90216c9e8261cd47b07e81d79817055eb0",
+    "bytes": 6509888
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s2_597f401/ixg/probe_val.npz",
+    "sha256": "a041bcc9cba91e675d7e64c41926c85ba1d4bf4b0da2771b3130cb8684a422bb",
+    "bytes": 6509876
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s2_597f401/occlusion/probe_val.npz",
+    "sha256": "0af27f8ead2b4d6f2bf8c703b251824b7ecb23cf01bd01623f0214b7a4175227",
+    "bytes": 5260116
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s2_597f401/random/probe_val.npz",
+    "sha256": "28f8a311a43df4c0c6168e5481332af43688080cf1eab3a84b23dea86a6ec194",
+    "bytes": 6509896
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s2_597f401/saliency/probe_val.npz",
+    "sha256": "84e3e041b7ac8d9f2a1f64a2ec568815861c7db24cccf560619897192b093b4a",
+    "bytes": 6509944
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s2_597f401/smoothgrad/probe_val.npz",
+    "sha256": "aa1d58d5faf8bcc0097a092989179fa63d40842e2fd41a6c93782863da7ad126",
+    "bytes": 6510448
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s3_597f401/edge/probe_val.npz",
+    "sha256": "a89087e51e199923cf7fd7fd98fbebe0f267828ca3584d2d426c2bbb6044ab1c",
+    "bytes": 6509872
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s3_597f401/gradcam1d/probe_val.npz",
+    "sha256": "5e76d37d7259a26bab7bef8eb073eaa8b2f6323c4abe7f8a8e330b66f6d72687",
+    "bytes": 3760092
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s3_597f401/ig_lowpass/probe_val.npz",
+    "sha256": "397bf9f7a76af2239ecb02dd0b60bb1b6e6ffebeb5055ad87270971a2699567a",
+    "bytes": 6513514
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s3_597f401/ig_normbeat/probe_val.npz",
+    "sha256": "966c05cd50ae3230f550e2069ae0a8e6a1a1dc0b44ec8571539acbe49e12f148",
+    "bytes": 6513546
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s3_597f401/ig_zero/probe_val.npz",
+    "sha256": "dbbcfc97734f75431a26184ac6beb7b8a866dea338f0541c17cc1ead333081a0",
+    "bytes": 6513238
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s3_597f401/input/probe_val.npz",
+    "sha256": "73f12b1daa9a5f6d022a072c590597e4e4789c4187f83efbfd68c09cc47ba15a",
+    "bytes": 6509888
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s3_597f401/ixg/probe_val.npz",
+    "sha256": "7b1d12473d2305f33a30b556358b09168702b25aa752a182bc81ed5f5351a00f",
+    "bytes": 6509876
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s3_597f401/occlusion/probe_val.npz",
+    "sha256": "748ea124a9a6e63507ba9ea07930bd10cd27d29b62f783cab13afcbd0198239b",
+    "bytes": 5260112
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s3_597f401/random/probe_val.npz",
+    "sha256": "a5123b363f7fbcfbb8162fdf99766be7d70ae73ccad9cfbbb8d673c61facefed",
+    "bytes": 6509892
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s3_597f401/saliency/probe_val.npz",
+    "sha256": "11e14a8abeeed60441b11e3fd36f220e080048b2eea81989ceae69317968da30",
+    "bytes": 6509932
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s3_597f401/smoothgrad/probe_val.npz",
+    "sha256": "c56717991a837440d33a8b8c2f9b02d4a26030da3d5f1faefdaed75d42510a52",
+    "bytes": 6510452
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s4_597f401/edge/probe_val.npz",
+    "sha256": "f5ae7102e3680d103f6efa77fba5008e67d447e912b6b3796a8d7ce521061df5",
+    "bytes": 6509876
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s4_597f401/gradcam1d/probe_val.npz",
+    "sha256": "ef1420187121721978cff551e9a636440a19a354d4a042fa802be8b771fb9c04",
+    "bytes": 3760088
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s4_597f401/ig_lowpass/probe_val.npz",
+    "sha256": "7b963bf6750be946a67c7968c09b5da8bce085faab34f22628c66d31b9f3d3d4",
+    "bytes": 6513514
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s4_597f401/ig_normbeat/probe_val.npz",
+    "sha256": "4d42e4fa3d3effc4356b317079127a0a2713e3fd6d0f8c652e4b9b490098e10e",
+    "bytes": 6513546
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s4_597f401/ig_zero/probe_val.npz",
+    "sha256": "520eeea830d0257495ac2d9d52e869cb945e77d790ac0cc17d33cf17f0b1306a",
+    "bytes": 6513238
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s4_597f401/input/probe_val.npz",
+    "sha256": "c8da176b7fae196a06a429fa43e11a88aec583bf94816826456f56df8de8b359",
+    "bytes": 6509884
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s4_597f401/ixg/probe_val.npz",
+    "sha256": "5f442794084dac17c100fb61d6498d9de52d4e0aa70688ea71599fa6cf14012d",
+    "bytes": 6509876
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s4_597f401/occlusion/probe_val.npz",
+    "sha256": "0a9757722ae99efd9597d2255ab1073413e7274b7023105ad481433a438f9146",
+    "bytes": 5260116
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s4_597f401/random/probe_val.npz",
+    "sha256": "0df94e6d257f8040161badd8cf640807440c5b4cfee6acee38be9c29e89ccdd8",
+    "bytes": 6509892
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s4_597f401/saliency/probe_val.npz",
+    "sha256": "ea3a3064af8a5419c8faaf450279a378eaf873b98a846d5487cbec2f8b0da139",
+    "bytes": 6509944
+   },
+   {
+    "path": "xai/resnet1d_wang_superdiag_s4_597f401/smoothgrad/probe_val.npz",
+    "sha256": "ba1979c0bbaa35ab6208e7cff440c7d7e45d29c4cb922bcedd810d85048a5780",
+    "bytes": 6510452
+   },
+   {
+    "path": "xai/xresnet1d50_superdiag_s0_597f401/edge/probe_val.npz",
+    "sha256": "0250575680446bcf068430558a48b943f41cf6e98b2e2b55b0370a0b2c5417dc",
+    "bytes": 6509872
+   },
+   {
+    "path": "xai/xresnet1d50_superdiag_s0_597f401/gradcam1d/probe_val.npz",
+    "sha256": "c5e89fec08fb069236dca35b88e2eb6aed58cce3433458bca72fe7b25256a9c1",
+    "bytes": 3760080
+   },
+   {
+    "path": "xai/xresnet1d50_superdiag_s0_597f401/ig_lowpass/probe_val.npz",
+    "sha256": "731390b1f32fafd52f3080f2a133d72d248841fd480db497a70a807c8a4ab3d7",
+    "bytes": 6513510
+   },
+   {
+    "path": "xai/xresnet1d50_superdiag_s0_597f401/ig_normbeat/probe_val.npz",
+    "sha256": "590bacf9be05e6dc581d63deadf37df71ec1074dae46467672e604ef0afdfbd1",
+    "bytes": 6513538
+   },
+   {
+    "path": "xai/xresnet1d50_superdiag_s0_597f401/ig_zero/probe_val.npz",
+    "sha256": "a58c5fccd30b28736954f4baed3423189861ed694c7085009f996dca686d4b09",
+    "bytes": 6513234
+   },
+   {
+    "path": "xai/xresnet1d50_superdiag_s0_597f401/input/probe_val.npz",
+    "sha256": "e34b03ab845f08b84960b942c20e619924585e63c3af7a7e5854a8483de66d60",
+    "bytes": 6509880
+   },
+   {
+    "path": "xai/xresnet1d50_superdiag_s0_597f401/ixg/probe_val.npz",
+    "sha256": "e1482c8863d8cbd41686fe4e6e616feffce60850ca3a9b8dd0c8b1948aee457b",
+    "bytes": 6509868
+   },
+   {
+    "path": "xai/xresnet1d50_superdiag_s0_597f401/occlusion/probe_val.npz",
+    "sha256": "081461ffbcbf41216b428e030c2c18fea4e01ba91428187ffb425e922df4fd92",
+    "bytes": 5260108
+   },
+   {
+    "path": "xai/xresnet1d50_superdiag_s0_597f401/random/probe_val.npz",
+    "sha256": "c9ffbc1dafe09a066b9c914048605c18046119dfdeac94f6f509d6e1660a5cc9",
+    "bytes": 6509888
+   },
+   {
+    "path": "xai/xresnet1d50_superdiag_s0_597f401/saliency/probe_val.npz",
+    "sha256": "8cc612c8bdd8a12d5fa61d3a0cb6ced28970b9c8d3a1df6fa870535cf6e68e08",
+    "bytes": 6509936
+   },
+   {
+    "path": "xai/xresnet1d50_superdiag_s0_597f401/smoothgrad/probe_val.npz",
+    "sha256": "d862ad30cb296c97aa42e3e89f3b818696cfce4450980f5bce38a7b706028872",
+    "bytes": 6510440
+   }
+  ],
+  "repo": [
+   {
+    "path": "data/processed/cache_summary.json",
+    "sha256": "c669a915af1238c30a28f8ca939a790157cd0da98f8b21b55468f98fec73bbb8",
+    "bytes": 981
+   },
+   {
+    "path": "data/processed/meta.parquet",
+    "sha256": "245ece730d8ec87db0c5beeeeada7226145d8d848bbf8524a2eea6f23f5bfccb",
+    "bytes": 689950
+   },
+   {
+    "path": "data/processed/normalizer.json",
+    "sha256": "ad413f596edca9c19af9f6040f2b9e5b4b868cc3998ffd792b21a15453968ad8",
+    "bytes": 691
+   },
+   {
+    "path": "data/processed/ptbxl100_mv.npy",
+    "sha256": "f5cf9fa24faae9f17980ba5e276c2c4eccbc13a44db37b6eb2014419757648e7",
+    "bytes": 1046352128
+   },
+   {
+    "path": "data/processed/segments.npz",
+    "sha256": "07eaf9e2479c1e79b676142cc26c53d76161ebed7668e095bac027edcc3473f9",
+    "bytes": 5089097
+   },
+   {
+    "path": "data/raw/ptbxl_plus/1.0.1/features/unig_features.csv",
+    "sha256": "f95ab01df5c9ed329485fd811578f0c39eabb0667a36ec37c7dda427d9d8f5a5",
+    "bytes": 92217519
+   },
+   {
+    "path": "data/raw/ptbxl/1.0.3/ptbxl_database.csv",
+    "sha256": "7600de9c1b27d181d850b3c6038a35d7c3ddb6bb33b702e3a20252a6859d216b",
+    "bytes": 6594879
+   },
+   {
+    "path": "data/raw/ptbxl/1.0.3/scp_statements.csv",
+    "sha256": "ad05b0b1fcae83bb1230755ad9cfc7c96f303feddc08a4a9ad5bdc9ca63bac8f",
+    "bytes": 9720
+   }
+  ]
+ },
+ "derived_at_run_time_from_upload": [
+  "per-class thresholds (val_a predictions)",
+  "temperature (val_a)",
+  "conformal CRC (val_b)",
+  "ThresholdOptimizer (val_a)",
+  "KAR subsets (lead ranking + seeded random subsets)"
+ ]
+}

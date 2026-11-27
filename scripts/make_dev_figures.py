@@ -30,18 +30,31 @@ def main() -> None:
     ap.add_argument("--global-method", default=None, help="method for F3 (default: the D-030 IG winner)")
     ap.add_argument("--tag", default="cpu")
     ap.add_argument("--official", action="store_true")
+    ap.add_argument(
+        "--final",
+        metavar="SPLIT",
+        default=None,
+        help="M14: F2, F4-F7 from the fold-10 probe-set battery results/xai_eval_m14/<run>/<SPLIT> (its subclass set "
+        "is <SPLIT>_sub) -> results/figures_final",
+    )
     a = ap.parse_args()
+    sub_split = "probe_val_sub"
+    if a.final:
+        a.eval = REPO_ROOT / "results" / "xai_eval_m14" / run / a.final
+        a.official, sub_split, a.global_dir = True, a.final + "_sub", Path("/nonexistent")  # global: dev only (F3)
     meta = F.battery_meta(a.eval)
     if a.official:
         if (meta.get("runtime") or {}).get("device") != "cuda" or meta.get("partial"):
             raise SystemExit("--official needs the full GPU battery (runtime.device == cuda, not partial; D-035)")
         out, note = REPO_ROOT / "results" / "figures", "development (probe_val), official GPU store"
+        if a.final:
+            out, note = REPO_ROOT / "results" / "figures_final", "fold-10 probe set (frozen run_ids, M14)"
     else:
         out = REPO_ROOT / "results" / "figures_dev" / a.tag
         note = f"PROVISIONAL ({a.tag} store, development probe_val) - not for the report"
     done, skipped = [], []
     try:
-        F.fig_f2(a.store, R2, "probe_val_sub", COURSE, load_signals(), load_meta(), load_segments(), out, note)
+        F.fig_f2(a.store, R2, sub_split, COURSE, load_signals(), load_meta(), load_segments(), out, note)
         done.append("F2")
     except FileNotFoundError as e:
         skipped.append(f"F2 ({e.filename})")

@@ -33,5 +33,5 @@ tables:            ; $(PY) scripts/make_tables.py --all
 gallery:           ; $(PY) scripts/build_gallery.py
 report:            ; bash scripts/build_report.sh   # report/main.md -> report/main.pdf (pandoc + xelatex + bibtex, D-025)
 xai-final:         ; bash scripts/dgx/run_m14.sh   # DGX GPU (D-035): fold-10 probe-set XAI, core battery, per-sample reliance for the frozen runs
-final-eval:        ; test -f results/FINAL_EVAL_UNLOCKED && $(PY) scripts/final_eval.py
+final-eval:        ; test -f results/FINAL_EVAL_UNLOCKED && $(PY) scripts/final_eval.py $(FINAL_ARGS)   # DGX: FINAL_ARGS="--device cuda" (D-043)
 fetch-checkpoints: ; $(PY) scripts/release_checkpoints.py --fetch

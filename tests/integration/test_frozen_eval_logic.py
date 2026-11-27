@@ -171,6 +171,7 @@ def test_kar_rows_mark_identical_subsets_and_the_k8_control() -> None:
     )
     assert (1, "clinical") in sel.index and (1, "xai") in sel.index  # {II} != {I}
     assert df["selection"].str.contains("control, not evidence").sum() == 1
+    assert df["cpu_ms_per_record"].notna().all() and (df["cpu_ms_per_record"] >= 0).all()
     assert len(df[(df.k == 6) & df.selection.str.startswith("random")]) == c1["kar_random_per_k"]
 
 
@@ -185,6 +186,11 @@ def test_scorecard_inputs_require_complete_verdicts_and_merge_p7(tmp_path) -> No
     sc = FE.scorecard_inputs(f, {"P7.1_valid": True, "saliency": {"P7.2": "not flagged", "P7.3": "tracks"}})
     v = sc["verdicts"]["saliency"]
     assert v["P7.2"] == "not flagged" and v["P4.1"] == "not evaluated" and "_notes" not in sc["verdicts"]
+    post = tmp_path / "post.json"
+    post.write_text(json.dumps({"partial": False, "verdicts": {"saliency": {"P2.3": "fail"}}}))
+    f.write_text(json.dumps({"partial": False, "verdicts": {"saliency": {"P2.1": "pass", "P4.1": "robust"}}}))
+    sc = FE.scorecard_inputs(f, {"P7.1_valid": True}, post)
+    assert sc["verdicts"]["saliency"]["P2.3"] == "fail" and sc["verdicts"]["saliency"]["P4.1"] == "robust"
 
 
 def test_reliance_verdicts_on_fake_r9_tables(tmp_path) -> None:
@@ -235,6 +241,9 @@ def test_final_tables_and_output_check_on_a_fake_results_final(tmp_path, monkeyp
             final / f"{f}.csv", index=False
         )
     pd.DataFrame([{"model": "R6 s0", "macro_auroc": 0.9}]).to_csv(final / "fairness_reweight.csv", index=False)
+    pd.DataFrame([{"model": "R1 s0", "mitigation": "ThresholdOptimizer", "macro_auroc": 0.9}]).to_csv(
+        final / "fairness_threshold_optimizer.csv", index=False
+    )
     for f in ("noise_aug", "bandpass"):
         pd.DataFrame([{"model": "R1 s0", "subset": "all", "macro_auroc": 0.9}]).to_csv(final / f"{f}.csv", index=False)
     pd.DataFrame([{"model": "m", "empirical_recall": 0.9}]).to_csv(final / "conformal.csv", index=False)
@@ -255,3 +264,70 @@ def test_final_tables_and_output_check_on_a_fake_results_final(tmp_path, monkeyp
     assert not res["final/pfi.csv"]  # missing outputs are reported as FAIL
     (final / "model_metrics.csv").write_text("tampered\n")
     assert not {n: ok for n, ok, _ in co.check_final(final, frozen)}["MANIFEST hashes match"]
+
+
+def test_an_all_pass_method_reaches_trustworthy_through_the_scorecard(tmp_path) -> None:
+    from ecgxai.viz.tables import t2
+
+    f = tmp_path / "v.json"
+    v = {"P2.1": "pass", "P2.2": "pass", "P3.3": "faithful", "P4.1": "robust"}
+    f.write_text(json.dumps({"partial": False, "verdicts": {"saliency": v, "random": dict(v)}}))
+    post = tmp_path / "post.json"
+    post.write_text(json.dumps({"partial": False, "verdicts": {"saliency": {"P2.3": "pass"}}}))
+    p7 = {"P7.1_valid": True, "saliency": {"P7.2": "not flagged", "P7.3": "tracks"}}
+    sc = FE.scorecard_inputs(f, p7, post)
+    df = t2(sc["verdicts"], load_prereg(), ["saliency", "random"]).set_index("method")
+    assert df.loc["saliency", "label"] == "trustworthy"
+    assert df.loc["random", "label"].startswith("reference")
+    p7_bad = {"P7.1_valid": "inconclusive", "saliency": {"P7.2": "inconclusive", "P7.3": "inconclusive"}}
+    df = t2(FE.scorecard_inputs(f, p7_bad, post)["verdicts"], load_prereg(), ["saliency"]).set_index("method")
+    assert df.loc["saliency", "label"] == "use_with_caution"
+
+
+def test_import_final_bundle_round_trip(tmp_path, monkeypatch) -> None:
+    import subprocess
+    import tarfile
+
+    src = tmp_path / "dgx"
+    final = src / "results" / "final"
+    final.mkdir(parents=True)
+    (final / "model_metrics.csv").write_text("model,macro_auroc\nm,0.9\n")
+    runs = [
+        ln.strip()[2:]
+        for ln in (REPO_ROOT / "docs/M14_frozen_models.yaml").read_text().splitlines()
+        if ln.strip().startswith("- ")
+    ]
+    FE.write_manifest(final, runs, {})
+    (src / "results" / "frozen_models.yaml").write_bytes((REPO_ROOT / "docs/M14_frozen_models.yaml").read_bytes())
+    (src / "results" / "tables").mkdir()
+    (src / "results" / "tables" / "T1_final.csv").write_text("x\n1\n")
+    xfer = tmp_path / "xfer"
+    xfer.mkdir()
+    with tarfile.open(xfer / "results_final.tar.gz", "w:gz") as t:
+        t.add(src / "results", arcname="results")
+    sha = subprocess.run(["sha256sum", "results_final.tar.gz"], cwd=xfer, capture_output=True, text=True).stdout
+    (xfer / "SHA256SUMS").write_text(sha)
+    imp = _load_script("import_final")
+    res = tmp_path / "local_results"
+    res.mkdir()
+    monkeypatch.setattr(imp, "RES", res)
+    monkeypatch.setattr("sys.argv", ["import_final", str(xfer)])
+    imp.main()
+    assert (res / "final" / "MANIFEST.json").is_file() and (res / "tables" / "T1_final.csv").is_file()
+    rep = json.loads((res / "repro" / "import_final.json").read_text())
+    assert "final/pfi.csv" in rep["check_final_failures"]  # incomplete fake bundle: reported, not hidden
+    (xfer / "SHA256SUMS").write_text("0" * 64 + "  results_final.tar.gz\n")
+    with pytest.raises(SystemExit, match="SHA256SUMS"):
+        imp.main()
+
+
+def test_import_final_clash_copies_nothing(tmp_path) -> None:
+    imp = _load_script("import_final")
+    src, dst = tmp_path / "src", tmp_path / "dst"
+    (src / "a").mkdir(parents=True)
+    (dst / "a").mkdir(parents=True)
+    (src / "a" / "same.txt").write_text("x")
+    (dst / "a" / "same.txt").write_text("x")
+    (src / "a" / "diff.txt").write_text("new")
+    (dst / "a" / "diff.txt").write_text("old")
+    assert imp.clashes(src, dst) == [dst / "a" / "diff.txt"]

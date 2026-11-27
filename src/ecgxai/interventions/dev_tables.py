@@ -49,6 +49,12 @@ def tpr_fpr(y: np.ndarray, p: np.ndarray, thr: np.ndarray) -> tuple[np.ndarray, 
     return tpr.astype(float), fpr.astype(float)
 
 
+def _rates_pred(y: np.ndarray, pred: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    pos, neg = y == 1, y == 0
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return ((pred & pos).sum(0) / pos.sum(0)).astype(float), ((pred & neg).sum(0) / neg.sum(0)).astype(float)
+
+
 def fairness_summary(
     y: np.ndarray,
     p: np.ndarray,
@@ -56,18 +62,21 @@ def fairness_summary(
     meta: pd.DataFrame,
     allowed: np.ndarray | None = None,
     thr: np.ndarray | None = None,
+    pred: np.ndarray | None = None,
 ) -> dict:
     """SPEC §11.2 summary columns on val_a: macro AUROC overall, by sex and age, max TPR gap F-M and max equalised-odds
     difference over classes, at the run's val_a thresholds (in-sample, development). ``thr`` (C,): thresholds already
-    chosen on val_a (frozen final evaluation); None -> chosen here on (y, p), which must be val_a."""
-    if thr is None:
+    chosen on val_a (frozen final evaluation); None -> chosen here on (y, p), which must be val_a. ``pred`` (N, C)
+    bool: decisions of a post-processing mitigation (ThresholdOptimizer) used instead of p >= thr."""
+    if pred is None and thr is None:
         thr = choose_thresholds(y, p, ids=ids, allowed=allowed)  # val_a ids only (allowed defaults to make_splits)
     sex = meta.loc[ids, "sex_label"].to_numpy()
     age = meta.loc[ids, "age_clipped"].to_numpy(float)
     f, m = sex == "female", sex == "male"
-    tf, ff = tpr_fpr(y[f], p[f], thr)
-    tm, fm = tpr_fpr(y[m], p[m], thr)
-    pred = p >= thr[None, :]
+    if pred is None:
+        pred = p >= thr[None, :]
+    tf, ff = _rates_pred(y[f], pred[f])
+    tm, fm = _rates_pred(y[m], pred[m])
     tp, fp, fn = (pred & (y == 1)).sum(0), (pred & (y == 0)).sum(0), (~pred & (y == 1)).sum(0)
     f1 = np.where(2 * tp + fp + fn > 0, 2 * tp / np.maximum(2 * tp + fp + fn, 1), np.nan)
     return {
