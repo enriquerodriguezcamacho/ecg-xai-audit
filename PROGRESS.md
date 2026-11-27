@@ -30,6 +30,27 @@ Nothing launched; the human uploads, copies frozen_models.yaml, launches, review
   the random map (no CI) keeps IG at 1.8-11x. Also: T2_dev P5.2 comes from the stage-d battery (s0 vs s1 only) while
   the report uses the Q1 seeds 0-4 battery; the final T2 should take P5.2 from the seeds battery.
 
+### Final results imported and report rewritten (2026-11-27, branch feat/report)
+- results_final.tar.gz verified (sha256 OK), import_final exit 0, check_outputs --area final 18/18 and locally 0
+  failed (42 runs, sha 9aaab8a, cuda; frozen list identical). Bundle and SHA256SUMS deleted from Downloads (a WSL
+  copy stays in ~/m14_final). The human created the unlock flag on the laptop to mirror the DGX unlock.
+- posthoc_p6 / posthoc_p41 on the fold-10 probe set and on the Q6 development battery; D-046 posthoc_ebm_vs_cnn
+  (EBM - R1 mean +0.004, CI -0.0004 to 0.008). make_tables --final (T6 title fixed to "evaluated on fold 10").
+- Report rewritten around the thesis (no explanation meets the criteria with this battery and these sample sizes);
+  scripts/check_report_numbers.py: 0 numbers not traced. 8 pages with the bibliography at normal size.
+- xai-critic verdict "weakened" on the first draft; applied: P2.1 is fail for IG / occlusion and inconclusive for
+  the rest (not "fails" for all) and P7 blocks "trustworthy" too; EBM "matches in macro AUROC", its own explanations
+  not audited; P3.6: IG-zero fails on R1 s3, R3, R2 on BOTH probe sets (only R1 s0 changed), R3 failures are not
+  small-gap; P8.1 holds at k = 3 only, where XAI = clinical and both random draws lack limb leads; fairness: thresholds
+  fitted where no AUROC gap existed, "validation on independent data"; HYP PFI vs ablation disagree; R9 bound
+  "might"; lottery table rebuilt: 4 probe-set claims with the SAME code (development column from the Q6 battery:
+  faithful set occlusion + IG-NORM-beat vs Saliency + SmoothGrad on fold 10) and 5 population claims (val_a vs
+  fold 10, partly selection optimism); ThresholdOptimizer change described as overfitting, not lottery; KAR dev cell
+  removed (no development KAR exists); LAFB 17.5-20.5; conformal "close to deployable" (recall by sex not reported).
+- Incident to note: the xai-critic subagent ran its own patient bootstrap of the female-male AUROC gap on the frozen
+  fold-10 predictions (scratchpad fm.py), a label-based fold-10 metric outside the frozen evaluation script. It was
+  read-only and exploratory; its number (0.0195, CI 0.003-0.034) is NOT used in the report or any table.
+
 ### Closing procedure after the DGX bundle arrives (mechanical; branch feat/report)
 1. `uv run python scripts/import_final.py /mnt/c/Users/pekik/Downloads/m14_final` (checks, merge, no overwrite).
 2. `uv run python scripts/posthoc_p6.py --split probe_test` (D-044; refuses unless the unlock flag and results/final
