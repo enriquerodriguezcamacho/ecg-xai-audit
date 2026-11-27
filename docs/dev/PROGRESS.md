@@ -1,5 +1,69 @@
 # PROGRESS
 
+## Remaining for publication (written 2026-11-27; do these in order)
+State tonight: PR #10 (feat/m14-final) merged into master (merge commit 06f8bd0). feat/report (PR #11, draft) and
+chore/release (PR #12, draft) are rebased on master; CI not yet re-run on either. results/final verified against its
+MANIFEST (61/61 sha256, no unlisted file; check_outputs --area final 0 failed); the laptop copy of the bundle was then
+deleted. The gallery uses the fold-10 figures F4-F7; F3 stays a development figure by design.
+
+1. **Merge the report** (human authorisation needed), after green CI:
+   `gh pr checks 11 && gh pr ready 11 && gh pr merge 11 --merge`
+2. **Rebase this branch on master again.** feat/report edited PROGRESS.md at the repo root and this branch moved it
+   here, so expect a conflict:
+   ```bash
+   git checkout chore/release && git fetch origin && git rebase origin/master
+   # on a PROGRESS.md conflict: take master's content into docs/dev/PROGRESS.md, keep this section on top,
+   # replace personal paths with <WINDOWS_DOWNLOADS> / <DGX_HOME>, delete the root file, continue
+   git show origin/master:PROGRESS.md > /tmp/progress_master.md   # merge by hand into docs/dev/PROGRESS.md
+   git rm PROGRESS.md && git add docs/dev/PROGRESS.md && git rebase --continue
+   git grep -n -e "/mnt/c/Users" -e "/home/202213390" -e "alu.comillas"   # must print nothing
+   make lint && make test; git push --force-with-lease
+   ```
+3. **Apply the narrower guard** (approved 2026-11-26, after the frozen evaluation) and drop the proposal:
+   ```bash
+   cp docs/proposals/guard_bash_narrow.py .claude/hooks/guard_bash.py   # then remove "PROPOSED ... not active" from its docstring
+   git mv tests/unit/test_guard_proposal.py tests/unit/test_guard_bash.py
+   sed -i 's#"docs" / "proposals" / "guard_bash_narrow.py"#".claude" / "hooks" / "guard_bash.py"#' tests/unit/test_guard_bash.py
+   git rm -r docs/proposals
+   uv run pytest -q tests/unit/test_guard_bash.py
+   ```
+   Then update the two hook lines under "Gotchas" in CLAUDE.md (the guard now blocks only running the final script
+   and creating / moving / removing the flag) and the matching paragraph of docs/dev/release_checklist.md.
+4. **Cosmetic warning** "Mean of empty slice" at scripts/run_xai_eval.py:283 (`np.nanmean` over an all-NaN random
+   floor for a sample): wrap that call in `warnings.catch_warnings()` with `simplefilter("ignore", RuntimeWarning)`;
+   add a unit test that an all-NaN floor gives NaN without a warning. No output changes; do not re-run anything.
+5. **README and cards with the fold-10 numbers.** Replace the remaining [DEV] / [FINAL] markers
+   (`git grep -n -e "\[DEV\]" -e "\[FINAL\]" -- README.md docs/model_card.md docs/data_card.md`: 20 lines with markers) with numbers from
+   report/main.md, run xai-critic on the README claims (CLAUDE.md), and check the numbers with
+   `uv run python scripts/check_report_numbers.py --report README.md` (adapt it: README has no "# Results" heading).
+6. **Final rubric review** recorded below in this file (M17 acceptance).
+7. **Merge this branch** (human authorisation needed): `gh pr checks 12 && gh pr ready 12 && gh pr merge 12 --merge`.
+8. **Release assets** (outside the repo, e.g. `A=$(mktemp -d)`):
+   ```bash
+   uv run python scripts/release_checkpoints.py --pack --out $A        # checkpoints_v1.0.tar.gz + .sha256 (~275 MiB)
+   # results_public.tar.gz: decide first whether results/final/preds (per-record fold-10 logits and PTB-XL labels,
+   # CC BY 4.0) goes in; never include results/dgx_inbox (its logs hold DGX paths) or the results/xai stores
+   tar czf $A/results_public.tar.gz results/final results/tables results/figures_final results/reliance_m14 \
+     results/global results/repro results/posthoc \
+     $(find results/xai_eval_m14* -name summary.csv -o -name verdicts.json -o -name '*.parquet' -o -name p41_vs_input.csv)
+   (cd $A && sha256sum checkpoints_v1.0.tar.gz results_public.tar.gz > SHA256SUMS)
+   make report   # report/main.pdf
+   ```
+   Release notes in docs/dev/release_notes_v1.0.md (thesis, link to the gallery, what is in each asset, licences).
+9. **Make the repository public** (human only; docs/dev/release_checklist.md §3): visibility, then the ruleset on
+   master, then description and topics (exact commands there). Optional: connect Zenodo before step 10 for a DOI.
+10. **Release:**
+    `gh release create v1.0 report/main.pdf $A/checkpoints_v1.0.tar.gz $A/checkpoints_v1.0.tar.gz.sha256 $A/results_public.tar.gz $A/SHA256SUMS --title v1.0 --notes-file docs/dev/release_notes_v1.0.md`
+11. **Clean-clone reproduction** (M17 verification; hours on CPU because of `make data`, `make cache` and
+    `make test-all`: run it in tmux and paste the full output here):
+    ```bash
+    D=$(mktemp -d) && git clone . $D/repro && cd $D/repro && uv sync --frozen && make fetch-checkpoints && make data \
+      && make cache && make test-all && make figures && make tables && make gallery \
+      && uv run python scripts/check_outputs.py --area all
+    ```
+12. **After the release:** README links to the report PDF, the assets and the DOI; `doi` and `date-released` in
+    CITATION.cff; one commit `M17: release v1.0 links`.
+
 ## Current state
 - Active milestone: M6 done on GPU (39 runs imported and validated, see HANDOFF); next: M7-M9 XAI runs (code
   committed and toy-tested). M0-M5 closed; M2 closed 2026-11-23 13:40.
