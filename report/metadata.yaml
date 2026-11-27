@@ -1,12 +1,22 @@
 ---
 # pandoc metadata for report/main.md -> report/main.pdf (D-025). Default pandoc LaTeX template, xelatex.
 title: "Can a cardiologist trust these explanations? An end-to-end audit of the explanations of a 12-lead ECG classifier"
-subtitle: "Ethics and Explainability of AI — course project"
-date: "\\today"
+author: "Enrique Rodríguez Camacho\\thanks{Máster en Inteligencia Artificial, ICAI -- Universidad Pontificia Comillas. Course: Ethics and Explainability of AI. Code, results and decision log: \\url{https://github.com/enriquerodriguezcamacho/ecg-xai-audit}.}"
+date: "Máster en Inteligencia Artificial, ICAI -- Universidad Pontificia Comillas\\\\ Ethics and Explainability of AI \\quad \\href{https://github.com/enriquerodriguezcamacho/ecg-xai-audit}{github.com/enriquerodriguezcamacho/ecg-xai-audit}"
+abstract: |
+  Heatmaps that accompany ECG classifiers look convincing, but can a cardiologist trust them? I audited the
+  explanations of a 1D ResNet trained on PTB-XL (macro AUROC 0.927 on the test fold) with a pre-registered battery:
+  randomisation checks, faithfulness under four physically consistent replacements, robustness, stability,
+  localisation in clinical masks, and a planted artefact that measures reliance by intervention. With this battery
+  and these sample sizes, none of eight explanation configurations meets the criteria to be trusted as it is: none
+  passes weight randomisation, and the artefact control itself failed. That does not make them useless. Saliency and
+  SmoothGrad are faithful and stable, and the IG lead ranking recovers the clinical lead sets. The actions that hold
+  up are calibrated conformal prediction sets, which cover women's labels less well than men's (recall 0.893 against
+  0.924), and an interpretable model (EBM) that matches the CNN in macro AUROC.
 documentclass: article
 papersize: a4
 fontsize: 10pt
-geometry: "margin=2cm"
+geometry: "a4paper,left=1.9cm,right=1.9cm,top=1.8cm,bottom=1.9cm"
 mainfont: "TeX Gyre Pagella"
 sansfont: "TeX Gyre Heros"
 monofont: "Latin Modern Mono"
@@ -24,8 +34,16 @@ header-includes:
   - \usepackage{booktabs}
   - \usepackage{float}
   - \usepackage[font=small,labelfont=bf]{caption}
+  - \captionsetup{skip=3pt}
   - \usepackage{microtype}
   - \usepackage[capitalise,noabbrev]{cleveref}
+  - \usepackage{titlesec}
+  - \titlespacing*{\section}{0pt}{1.6ex plus .4ex minus .2ex}{0.8ex plus .2ex}
+  - \titlespacing*{\subsection}{0pt}{1.2ex plus .3ex minus .2ex}{0.5ex plus .1ex}
+  - \setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+  - \setlength{\floatsep}{6pt plus 2pt minus 2pt}
+  - \setlength{\intextsep}{6pt plus 2pt minus 2pt}
   - \AtBeginDocument{\setlength{\bibsep}{1pt}}
   - \graphicspath{{../figures/}{figures/}}
+  - \makeatletter\renewcommand{\@maketitle}{\begin{center}{\Large\bfseries\@title\par}\vskip 0.6em{\large\@author\par}\vskip 0.3em{\small\@date\par}\end{center}\vskip 0.4em}\makeatother
 ...
