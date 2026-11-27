@@ -74,6 +74,9 @@ def final_sources(res: Path = RES) -> list[Path]:
         *(res / "xai_eval_m14_post").rglob("summary.csv"),
         *(res / "xai_eval_m14").rglob("p41_vs_input.csv"),
         *(res / "posthoc").glob("*.csv"),
+        *(res / "overfit").glob("*.csv"),
+        *(res / "cases").glob("*.json"),
+        *(res / "xai_eval_m14").rglob("verdicts.json"),
         REPO_ROOT / "configs" / "prereg.yaml",
     ]
 
