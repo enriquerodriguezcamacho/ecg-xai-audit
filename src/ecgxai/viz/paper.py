@@ -13,6 +13,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 from matplotlib.patches import Rectangle  # noqa: E402
+from matplotlib.ticker import MaxNLocator  # noqa: E402
 
 from ecgxai.data import REPO_ROOT  # noqa: E402
 from ecgxai.data.cache import load_meta, load_segments, load_signals  # noqa: E402
@@ -210,7 +211,7 @@ def _panel_actions(axes) -> None:
         axes[1].plot(np.full(len(v), x), v, m, ms=3.5, color=c, mfc="white" if x else c, mew=0.9)
     axes[1].set_xticks([0, 1, 2], ["R1", "R6", "TO"])
     axes[1].set_xlim(-0.6, 2.6)
-    axes[1].set_ylabel("TPR gap F–M")
+    axes[1].set_ylabel("TPR gap F − M")
     axes[1].set_xlabel("fairness")
     cf = pd.read_csv(RES / "final" / "conformal.csv").iloc[0]
     axes[2].plot([0, 1], [cf.ece_before, cf.ece_after], color=GREYS[2], lw=0.6)
@@ -235,8 +236,8 @@ def _panel_actions(axes) -> None:
 def fig_summary(out: Path = OUT) -> list[Path]:
     """Fig. 1: (a) data protocol, (b) what the model sees, (c) the battery and the P9 rule, (d) actions."""
     apply()
-    fig = plt.figure(figsize=(TEXTWIDTH, 4.3))
-    gs = fig.add_gridspec(3, 4, height_ratios=[0.74, 2.0, 0.9], hspace=0.45, wspace=0.62)
+    fig = plt.figure(figsize=(TEXTWIDTH, 4.5))
+    gs = fig.add_gridspec(3, 4, height_ratios=[0.74, 2.0, 0.9], hspace=0.62, wspace=0.95)
     a = fig.add_subplot(gs[0, :])
     _panel_protocol(a)
     panel(a, "a", x=0.0, y=0.92)
@@ -249,7 +250,10 @@ def fig_summary(out: Path = OUT) -> list[Path]:
     panel(c, "c", x=0.0, y=1.02)
     d = [fig.add_subplot(gs[2, k]) for k in range(4)]
     _panel_actions(d)
-    panel(d[0], "d", x=-0.45, y=1.02)
+    for ax in d:
+        ax.yaxis.set_major_locator(MaxNLocator(3))
+        ax.yaxis.labelpad = 3
+    panel(d[0], "d", x=-0.62, y=1.22)
     return save(fig, out, "fig1_summary")
 
 
@@ -383,15 +387,16 @@ def fig_local(
     b1 = fig.add_subplot(gs[2:, 1], sharex=b0)
     limb = GROUPS.index("limb")
     lim = float(np.abs(sp["group_time_spike"][limb, w0:w1]).max()) or 1.0
-    b1.plot(tt, sp["group_time_clean"][limb, w0:w1] / lim, color=GREYS[2], lw=0.7, label="without spike")
-    b1.plot(tt, sp["group_time_spike"][limb, w0:w1] / lim, color=ACCENT, lw=0.8, label="with spike")
+    b1.plot(tt, sp["group_time_spike"][limb, w0:w1] / lim, color=ACCENT, lw=0.8, label="with spike", zorder=2)
+    b1.plot(tt, sp["group_time_clean"][limb, w0:w1] / lim, color=GREYS[0], lw=0.9, ls=(0, (2.5, 1.5)),
+            label="without spike", zorder=3)  # fmt: skip
     for s in on[(on >= w0) & (on < w1)]:
         b1.axvline(t[s], color=ACCENT2, lw=0.6, ls=":")
     b1.set_ylabel("IG-low-pass, limb (scaled)")
     b1.set_xlabel("time (s)")
     b1.legend(loc="upper left", fontsize=7, handlelength=1.2, bbox_to_anchor=(0.0, 0.93))
     b1.text(
-        0.98, 0.97, f"CD logit {float(sp['logit_clean']):.1f} → {float(sp['logit_spike']):.1f}",
+        0.98, 0.6, f"CD logit {float(sp['logit_clean']):.1f} → {float(sp['logit_spike']):.1f}".replace("-", "\u2212"),
         transform=b1.transAxes, ha="right", va="top", fontsize=7.5,
     )  # fmt: skip
     return save(fig, out, "fig3_local")
