@@ -235,7 +235,7 @@ def _panel_actions(axes) -> None:
 def fig_summary(out: Path = OUT) -> list[Path]:
     """Fig. 1: (a) data protocol, (b) what the model sees, (c) the battery and the P9 rule, (d) actions."""
     apply()
-    fig = plt.figure(figsize=(TEXTWIDTH, 4.6))
+    fig = plt.figure(figsize=(TEXTWIDTH, 4.3))
     gs = fig.add_gridspec(3, 4, height_ratios=[0.74, 2.0, 0.9], hspace=0.45, wspace=0.62)
     a = fig.add_subplot(gs[0, :])
     _panel_protocol(a)
@@ -348,7 +348,7 @@ def fig_local(
         z = np.load(RES / "xai" / R1 / m / f"{split}.npz", allow_pickle=True)
         i = int(np.flatnonzero(z["ids"] == eid)[0])
         maps[m] = np.asarray(z["group_time"][i], float)
-    fig = plt.figure(figsize=(TEXTWIDTH, 3.45))
+    fig = plt.figure(figsize=(TEXTWIDTH, 3.25))
     gs = fig.add_gridspec(2 + len(methods), 2, width_ratios=[2.15, 1], height_ratios=[1.0, 1.0] + [0.62] * len(methods),
                           hspace=0.18, wspace=0.22)  # fmt: skip
     waves = seg["seg"][r].astype(bool)
