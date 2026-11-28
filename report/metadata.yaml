@@ -1,7 +1,7 @@
 ---
 # pandoc metadata for report/main.md -> report/main.pdf (D-025). Default pandoc LaTeX template, xelatex.
 title: "Can a cardiologist trust these explanations? An end-to-end audit of the explanations of a 12-lead ECG classifier"
-author: "Enrique Rodríguez Camacho\\thanks{Máster en Inteligencia Artificial, ICAI -- Universidad Pontificia Comillas. Course: Ethics and Explainability of AI. Code, results and decision log: \\url{https://github.com/enriquerodriguezcamacho/ecg-xai-audit}.}"
+author: "Enrique Rodríguez Camacho"
 date: |
   Máster en Inteligencia Artificial, ICAI -- Universidad Pontificia Comillas\
   Ethics and Explainability of AI \quad \href{https://github.com/enriquerodriguezcamacho/ecg-xai-audit}{github.com/enriquerodriguezcamacho/ecg-xai-audit}

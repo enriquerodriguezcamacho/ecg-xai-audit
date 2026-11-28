@@ -13,8 +13,8 @@ a second architecture (xresnet1d50, 19.0 M parameters) and a 23-subclass model u
 come from the same code.
 
 I trained it on folds 1-8 of PTB-XL 1.0.3 with AdamW and one-cycle scheduling (at most 30 epochs), early stopping on
-val_a macro AUROC, and random 2.5 s crops. Training ran on Kaggle T4 GPUs (torch 2.11.0+cu130) and is not
-bit-reproducible; re-evaluating the stored checkpoints on a CPU reproduces the validation AUROC to within 1e-6.
+val_a macro AUROC, and random 2.5 s crops. Training ran on NVIDIA T4 GPUs (torch 2.11.0+cu130; three control and lead-subset
+runs on an NVIDIA H200 MIG slice) and is not bit-reproducible; re-evaluating the stored checkpoints on a CPU reproduces the validation AUROC to within 1e-6.
 
 ## Intended use
 

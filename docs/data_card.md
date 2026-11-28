@@ -6,7 +6,7 @@ PTB-XL 1.0.3 (Wagner et al., PhysioNet 2022, https://doi.org/10.13026/kfzx-aw45;
 1.0.1 (Strodthoff et al., PhysioNet 2023, https://doi.org/10.13026/g6h6-7g88; Scientific Data 2023), both under CC BY
 4.0. Both were downloaded with SHA256 verification against pinned checksums (D-010), and data/raw is never written to.
 The derived cache in data/processed (21 799 records x 12 leads x 1 000 samples at 100 Hz in mV, plus metadata and wave
-segments) has its own sha256 manifest, configs/kaggle/cache_manifest.sha256, which every machine that trained or
+segments) has its own sha256 manifest under configs/, which every machine that trained or
 evaluated a model checked before use.
 
 ## What is in it

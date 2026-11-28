@@ -105,8 +105,10 @@ On the same probe records with and without the spike I measure how much attribut
 and how much the model reacts ($\Delta$logit). The control is valid if the $\rho = 0$ model ignores the spike and the
 $\rho = 0.9$ model uses it (P7.1); a method is flagged if it marks a spike the model ignores (P7.2).
 
-**Compute, software and use of AI.** Training ran on Kaggle GPUs; explanations, the battery and the frozen
-evaluation on one DGX GPU with deterministic kernels, checked against a CPU run with tolerances fixed in advance. The
+**Compute, software and use of AI.** Training ran on NVIDIA T4 GPUs, except R4b and the two XAI-selected lead
+subsets, trained on a MIG slice (1g.18gb) of an NVIDIA H200, where the explanations, the evaluation battery and the
+frozen test evaluation also ran, with deterministic kernels, checked against a CPU run with tolerances fixed in
+advance. The
 code uses PyTorch, Captum [@kokhlikyan2020captum] (Saliency, Input × Gradient, IG and Grad-CAM-1D; SmoothGrad and
 occlusion are my own), MAPIE, fairlearn, interpret and scikit-learn; exact versions are in requirements.txt. I wrote
 the code with Claude Code, a generative AI assistant, under versioned guards (hooks that keep fold 10 closed and the
@@ -150,23 +152,23 @@ inconclusive, so their reliability is not established rather than shown to be ab
 and partly of the protocol; the artefact control could not have changed their label. Grad-CAM-1D is the only method
 that passes P2.2, against R4 only, and it is not faithful under any replacement strategy. Every method is "robust" by P4.1.
 
-| Method | P2.1 | P2.2 | P3.3 | P3.6 | P5.2 | Label | Basis |
-|---------------|--------|--------|------------|-----|----------|------------------|----------------------------------|
-| Saliency | inconcl. | inconcl. | faithful | n/a | stable | not trustworthy | randomisation inconcl. (no P2 pass) |
-| SmoothGrad | inconcl. | inconcl. | faithful | n/a | stable | not trustworthy | randomisation inconcl. (no P2 pass) |
-| Input × Gradient | inconcl. | inconcl. | partially | n/a | not stable | not trustworthy | randomisation inconcl. (no P2 pass) |
-| IG-zero | fail | inconcl. | partially | pass | not stable | not trustworthy | fails P2.1 |
-| IG-low-pass | fail | fail | partially | pass | stable | not trustworthy | fails P2.1 and P2.2 |
-| IG-NORM-beat | fail | inconcl. | partially | pass | not stable | not trustworthy | fails P2.1 |
-| Occlusion | fail | fail | partially | n/a | stable | not trustworthy | fails P2.1 and P2.2 |
-| Grad-CAM-1D | inconcl. | pass | not faithful | n/a | not stable | not trustworthy | passes P2.2 but not faithful |
-
-Table: Trust scorecard on fold 10 (R1 s0). P2.1: maps change when the weights are re-initialised from the top down;
-P2.2: maps of R1 and of a model trained on shuffled labels differ; P3.3: deletion and insertion beat random orderings
-(relative gain of at least 0.15, CI excluding 0) under all (faithful), at least half (partially) or none of the
-informative replacement strategies; P3.6: IG completeness on R1 s0; P5.2: median pairwise Spearman over R1 seeds 0–4
-at lead-group × wave level of at least 0.7. P4.1 is "robust" and P7.2 "inconclusive" for every method.
-\label{tab:t2}
+\begin{table}[!htbp]
+\centering\small\setlength{\tabcolsep}{4pt}
+\caption{Trust scorecard on fold 10 (R1 s0). P2.1: maps change when the weights are re-initialised from the top down; P2.2: maps of R1 and of a model trained on shuffled labels differ; P3.3: deletion and insertion beat random orderings (relative gain of at least 0.15, CI excluding 0) under all (faithful), at least half (partially) or none of the informative replacement strategies; P3.6: IG completeness on R1 s0; P5.2: median pairwise Spearman over R1 seeds 0–4 at lead-group × wave level of at least 0.7. P4.1 is ``robust'' and P7.2 ``inconclusive'' for every method.}\label{tab:t2}
+\begin{tabular}{llllllll}
+\toprule
+Method & P2.1 & P2.2 & P3.3 & P3.6 & P5.2 & Label & Basis \\ \midrule
+Saliency & inconcl. & inconcl. & faithful & n/a & stable & not trustworthy & rand.\ inconcl.\ (no P2 pass) \\
+SmoothGrad & inconcl. & inconcl. & faithful & n/a & stable & not trustworthy & rand.\ inconcl.\ (no P2 pass) \\
+Input × Gradient & inconcl. & inconcl. & partially & n/a & not stable & not trustworthy & rand.\ inconcl.\ (no P2 pass) \\
+IG-zero & fail & inconcl. & partially & pass & not stable & not trustworthy & fails P2.1 \\
+IG-low-pass & fail & fail & partially & pass & stable & not trustworthy & fails P2.1 and P2.2 \\
+IG-NORM-beat & fail & inconcl. & partially & pass & not stable & not trustworthy & fails P2.1 \\
+Occlusion & fail & fail & partially & n/a & stable & not trustworthy & fails P2.1 and P2.2 \\
+Grad-CAM-1D & inconcl. & pass & not faithful & n/a & not stable & not trustworthy & passes P2.2 but not faithful \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 ## Sanity checks
 
@@ -215,7 +217,7 @@ The artefact control did not work as designed. At $\rho = 0.9$ the model relies 
 $|\Delta\mathrm{logit}|$ 5.7 and 7.8 in the two seeds). At $\rho = 0$ the population CD AUROC does not move
 ($-0.001$ and $-0.002$ on val_a), but the median $|\Delta\mathrm{logit}|$ on the probes is 0.13 and 0.15, above the
 pre-registered 0.1, so P7.1 fails and P7.2 is inconclusive for every method. Descriptively, every method gives the
-spike more relevance as $\rho$ grows, IG most steeply (up to 11 times its share at $\rho = 0.9$), and IG, Input x
+spike more relevance as $\rho$ grows, IG most steeply (up to 11 times its share at $\rho = 0.9$), and IG, Input ×
 Gradient, occlusion and Grad-CAM-1D already over-mark it at $\rho = 0$ (1.3–4.2 times its share).
 
 ## Local explanations: two cases
@@ -320,7 +322,7 @@ $-0.054$ to $-0.007$). Noise augmentation (R7) did not
 change AUROC on records annotated as noisy (pooled $+0.000$, CI $-0.004$ to $0.005$; P8.4 fails).
 
 \begin{table}[!htbp]
-\centering\small\setlength{\tabcolsep}{3pt}
+\centering\small\setlength{\tabcolsep}{2.6pt}
 \caption{Actions on fold 10.}\label{tab:actions}
 \begin{tabular}{lllll}
 \toprule
@@ -395,5 +397,7 @@ sex (Mondrian conformal prediction [@vovk2022alrw]); a fuller audit of the EBM, 
 user study showing that cardiologists decide better with the maps than without. Until then the defensible outputs of
 this pipeline are the calibrated prediction sets, an interpretable model with comparable discrimination, and global
 importance measured by intervention.
+
+**Acknowledgements.** I thank Universidad Pontificia Comillas for access to its HPC resources.
 
 \nocite{pollard2026physionet}
