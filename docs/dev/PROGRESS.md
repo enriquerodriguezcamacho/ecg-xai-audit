@@ -16,7 +16,7 @@ deleted. The gallery uses the fold-10 figures F4-F7; F3 stays a development figu
    # replace personal paths with <WINDOWS_DOWNLOADS> / <DGX_HOME>, delete the root file, continue
    git show origin/master:PROGRESS.md > /tmp/progress_master.md   # merge by hand into docs/dev/PROGRESS.md
    git rm PROGRESS.md && git add docs/dev/PROGRESS.md && git rebase --continue
-   git grep -n -e "/mnt/c/Users" -e "/home/202213390" -e "alu.comillas"   # must print nothing
+   git grep -n -e "/mnt/c/Users" -e "<DGX_HOME>" -e "alu.comillas"   # must print nothing
    make lint && make test; git push --force-with-lease
    ```
 3. **Apply the narrower guard** (approved 2026-11-26, after the frozen evaluation) and drop the proposal:
