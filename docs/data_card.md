@@ -24,8 +24,8 @@ The splits are fixed and patient-disjoint. Folds 1-8 (17 084 records) train the 
 into val_a (1 076; model selection, thresholds, temperature and every explanation choice) and val_b (1 070; conformal
 calibration only). Fold 10 (2 158) is the test set and is used once, after the freeze. The probe sets for explanations
 were drawn before any explanation existed and are frozen in results/probe_ids.json. In val_a there are 527 women and
-549 men, and 142, 341, 461 and 132 patients in the age bins under 40, 40-59, 60-79 and 80 and above; the fold-10
-counts are reported with the final tables [FINAL].
+549 men, and 142, 341, 461 and 132 patients in the age bins under 40, 40-59, 60-79 and 80 and above. Fold 10 has
+1 048 women and 1 110 men, and 284, 639, 914 and 321 records in the same age bins.
 
 ## Annotations and their limits
 
@@ -38,7 +38,7 @@ and 27 have burst noise.
 
 ## Biases and risks
 
-One archive (PTB, Berlin), recordings from 1989 to 1996 at several sites (the `site` column of ptbxl_database.csv) on a few Schiller device models (the `device` column). Nothing here says how the model behaves on
+One archive (PTB, Berlin), recordings at several sites (the `site` column of ptbxl_database.csv) on a few Schiller device models (the `device` column). Nothing here says how the model behaves on
 wearables, other hospitals or other populations. The data are used for research and teaching only; I made no attempt
 at re-identification, and the only redistributed copy is a private derived cache used for training, with licence and
 citations attached.

@@ -1,7 +1,7 @@
 # Model card: the ECG classifier audited in ecg-xai-audit
 
-Draft before the frozen evaluation. [FINAL] marks numbers that come only from results/final; [DEV] marks development
-numbers (val_a), which describe the model but are not its test performance.
+Numbers are from the frozen evaluation on fold 10 (2 158 records, 1 877 patients) unless marked as val_a
+(development). The report (report/main.pdf) gives every number with its interval and caveats.
 
 ## What it is
 
@@ -19,30 +19,35 @@ runs on an NVIDIA H200 MIG slice) and is not bit-reproducible; re-evaluating the
 ## Intended use
 
 An object to audit explanation methods on, for research and teaching. It is not a medical device, has never been
-validated prospectively, and was trained on data from one archive (PTB, Berlin, 1989-1996; several recording sites, a few Schiller device models). It should not inform any
+validated prospectively, and was trained on data from one archive (PTB, Berlin; several recording sites, a few Schiller device models). It should not inform any
 clinical decision.
 
 ## Performance
 
-Macro AUROC 0.936 on val_a, averaged over five seeds [DEV]; fold 10 with a patient-level bootstrap CI [FINAL]. An
-EBM on PTB-XL+ features reaches the same 0.936 on val_a [DEV], so the deep model buys little discrimination over an
-interpretable one. After temperature scaling the expected calibration error is 0.025 [DEV]; conformal prediction sets
-calibrated for a recall of 0.9 reach 0.924 with 1.8 labels per record on average [DEV]; fold 10 [FINAL].
+Macro AUROC on fold 10 is 0.927 averaged over five seeds (seed 0: 0.927, patient-level bootstrap 95 % CI
+0.919-0.935), against 0.961 on the training folds and 0.936 on val_a. An EBM on PTB-XL+ features reaches 0.931
+(0.924-0.938): a comparable observed macro AUROC, with equivalence not tested (paired difference +0.004, CI -0.0004 to
+0.008, exploratory). Temperature scaling (one temperature per class, fitted on val_a) lowers the expected calibration
+error from 0.028 to 0.023. Conformal prediction sets calibrated on val_b for a recall of 0.9 reach 0.909 with 1.83
+labels per record.
 
 ## Subgroups
 
-AUROC is the same for women and men on val_a (0.935 vs 0.935) [DEV], but the largest true-positive-rate gap between
-them over classes is 0.08-0.11 at fixed thresholds. Reweighting the training data did not close it. A
-ThresholdOptimizer fitted on val_a is evaluated on fold 10 [FINAL]. By age, AUROC is highest under 40 (0.960, n = 142)
-and lowest at 80 and above (0.920, n = 132) [DEV]. Noise augmentation did not improve performance on noisy recordings
-[DEV].
+On fold 10 the model separates classes less well for women than for men (macro AUROC 0.917 against 0.936, seed 0;
+1 048 and 1 110 records), and the largest absolute female-male gap in true-positive rate over classes is 0.06-0.10
+over seeds. Reweighting the training data by sex and age widened the gap, and a ThresholdOptimizer fitted on val_a
+halved it for one seed and widened it for two. The conformal sets have the same size for both sexes but a lower
+recall for women (0.893 against 0.924; difference -0.031, CI -0.054 to -0.007, exploratory). By age, AUROC is lowest
+at 80 and above (0.888, seed 0, 321 records). Noise augmentation did not improve performance on noisy recordings.
 
 ## Explanations
 
-Eight methods were audited against pre-registered criteria: Saliency, SmoothGrad, Input x Gradient, Integrated
+Eight methods were audited against pre-registered criteria: Saliency, SmoothGrad, Input × Gradient, Integrated
 Gradients with zero, low-pass and NORM-beat baselines (low-pass is the default, chosen by a rule fixed in advance),
 occlusion and Grad-CAM-1D, always next to random, input and edge controls. None passes the weight-randomisation
-check and none is labelled trustworthy on the development data [DEV]; final labels [FINAL]. Read any map at the level
+check and, with this battery and these sample sizes, none meets all the pre-registered criteria on fold 10. For
+Saliency and SmoothGrad, which are faithful and stable, that reflects inconclusive randomisation checks rather than a
+demonstrated failure; the artefact control was not valid at its pre-registered bound. Read any map at the level
 of lead groups (limb, V1-V6), never a single limb lead, and remember that a map that agrees with clinical knowledge
 is not evidence that the model used that knowledge.
 
