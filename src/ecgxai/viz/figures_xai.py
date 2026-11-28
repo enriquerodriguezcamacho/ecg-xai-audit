@@ -19,7 +19,7 @@ import pandas as pd  # noqa: E402
 
 from ecgxai.data.segments import WAVES  # noqa: E402
 from ecgxai.leads import GROUPS, LEADS  # noqa: E402
-from ecgxai.viz.style import DIVERGING, OKABE_ITO, SEQUENTIAL, apply  # noqa: E402
+from ecgxai.viz.style import ACCENT, DIVERGING, OKABE_ITO, SEQUENTIAL, apply  # noqa: E402
 
 CONTROLS = ("random", "input", "edge")
 WAVE_COLOURS = dict(zip(WAVES, OKABE_ITO[: len(WAVES)], strict=True))
@@ -28,8 +28,7 @@ WAVE_COLOURS = dict(zip(WAVES, OKABE_ITO[: len(WAVES)], strict=True))
 def _save(fig: plt.Figure, out: Path, fig_id: str, note: str) -> list[Path]:
     if not fig.get_constrained_layout():
         fig.tight_layout(rect=(0, 0.03, 1, 0.96))  # rotated method names must not run into the next row's titles
-    if note:
-        fig.text(0.01, 0.005, note, fontsize=6, color="0.4", ha="left", va="bottom")
+    # paper style (report v2): no titles or notes inside the figure; provenance goes in the caption
     out.mkdir(parents=True, exist_ok=True)
     paths = [out / f"{fig_id}.pdf", out / f"{fig_id}.png"]
     for p in paths:
@@ -38,10 +37,15 @@ def _save(fig: plt.Figure, out: Path, fig_id: str, note: str) -> list[Path]:
     return paths
 
 
+def _facet(ax, text: str) -> None:
+    """Short facet label (no n, no sentence): details belong in the caption."""
+    ax.set_title(text, loc="left", fontsize=8)
+
+
 def _box(ax, data: dict[str, np.ndarray], ylabel: str, ref: float | None = None, log: bool = False) -> None:
     names = list(data)
     vals = [np.asarray(v, float)[np.isfinite(np.asarray(v, float))] for v in data.values()]
-    ax.boxplot(vals, showfliers=False, medianprops={"color": OKABE_ITO[4]})
+    ax.boxplot(vals, showfliers=False, medianprops={"color": ACCENT, "lw": 1.2})
     ax.set_xticks(range(1, len(names) + 1), names, rotation=60, ha="right")
     for i, n in enumerate(names, 1):
         if n in CONTROLS:
@@ -76,7 +80,7 @@ def fig_f2(
             ax.fill_between(
                 t, 0, 1, where=on, transform=ax.get_xaxis_transform(), color=WAVE_COLOURS[wave], alpha=0.15, lw=0
             )
-        ax.set_title(f"{classes[i]} case, ecg_id {ecg_id} (lead II, waves shaded)")
+        _facet(ax, f"{classes[i]}, ecg_id {ecg_id}")
         ax.set_ylabel("mV")
         for k, m in enumerate(methods, 1):
             a = st.get(run, m, split)["group_time"][i]
@@ -88,7 +92,6 @@ def fig_f2(
             axes[k, col].set_ylabel(m, rotation=0, ha="right", fontsize=6)
     axes[-1, 0].set_xlabel("s")
     axes[-1, 1].set_xlabel("s")
-    fig.suptitle("F2: local explanations at lead-group level (purple supports, orange opposes; symmetric per map)")
     return _save(fig, out, "F2", note)
 
 
@@ -104,13 +107,12 @@ def fig_f3(global_dir: Path, method: str, out: Path, note: str = "") -> list[Pat
         im = axes[0, j].imshow(z[f"{method}|{c}|mean"], cmap=SEQUENTIAL, aspect="auto")
         axes[0, j].set_xticks(range(len(WAVES)), WAVES, fontsize=6)
         axes[0, j].set_yticks(range(len(GROUPS)), GROUPS, fontsize=6)
-        axes[0, j].set_title(f"{c} (n {int(z[f'{method}|{c}|n'])})")
+        _facet(axes[0, j], c)
         fig.colorbar(im, ax=axes[0, j], fraction=0.05)
         d = pfi[pfi["class"] == c].set_index("unit").reindex(list(GROUPS))
         axes[1, j].bar(range(len(GROUPS)), d["delta_auroc_mean"], yerr=d["delta_auroc_sd"], color=OKABE_ITO[4])
         axes[1, j].set_xticks(range(len(GROUPS)), GROUPS, rotation=60, fontsize=6)
         axes[1, j].set_ylabel("AUROC drop (PFI)" if j == 0 else "")
-    fig.suptitle(f"F3: global profiles ({method}; correctly predicted probe_val positives) and grouped PFI (rank_val)")
     return _save(fig, out, "F3", note)
 
 
@@ -135,16 +137,15 @@ def fig_f4(eval_dir: Path, out: Path, note: str = "") -> list[Path]:
         )
         axes[0].set_ylabel("median Spearman |A| vs original")
         axes[0].legend(fontsize=5, ncol=2)
-        axes[0].set_title(f"cascading MPRT (n {d['ecg_id'].nunique()})")
+        _facet(axes[0], "cascading MPRT")
     for ax, name, title in ((axes[1], "label", "label randomisation (R4)"), (axes[2], "random_logit", "random logit")):
         f = eval_dir / f"{name}.parquet"
         if f.is_file():
             d = pd.read_parquet(f)
             _box(ax, {m: g["spearman_abs"].to_numpy() for m, g in d.groupby("method")}, "Spearman |A|")
-            ax.set_title(f"{title} (n {d['ecg_id'].nunique()})")
+            _facet(ax, title)
         else:
-            ax.set_title(f"{title}: not run")
-    fig.suptitle("F4: randomisation sanity checks (lower = depends more on parameters / labels / class)")
+            _facet(ax, f"{title}: not run")
     return _save(fig, out, "F4", note)
 
 
@@ -170,8 +171,7 @@ def fig_f5(eval_dir: Path, out: Path, note: str = "") -> list[Path]:
                 f"{mode}: AUC gain over random",
                 ref=0.0,
             )
-            axes[i, j].set_title(f"{mode}, {s} (n {g['ecg_id'].nunique()})")
-    fig.suptitle("F5: faithfulness under each replacement strategy (> 0 = better than a random ranking)")
+            _facet(axes[i, j], f"{mode}, {s}")
     return _save(fig, out, "F5", note)
 
 
@@ -184,7 +184,7 @@ def fig_f6(eval_dir: Path, out: Path, note: str = "", seed_dir: Path | None = No
         a = a[a["both_non_control"] & ~a["temporal"]]
         per = a.groupby(["ecg_id", "level"])["spearman"].mean().unstack("level")
         _box(axes[0], {lv: per[lv].to_numpy() for lv in ("time", "group_segment", "group") if lv in per}, "Spearman")
-        axes[0].set_title(f"method agreement (pairs of non-control methods; n {len(per)})")
+        _facet(axes[0], "agreement between methods")
     sdir = seed_dir or eval_dir
     if (sdir / "seed.parquet").is_file():
         s = pd.read_parquet(sdir / "seed.parquet")
@@ -193,8 +193,7 @@ def fig_f6(eval_dir: Path, out: Path, note: str = "", seed_dir: Path | None = No
             r = pd.read_parquet(eval_dir / "arch.parquet")
             data |= {f"{m} R1 vs R3": g["spearman"].to_numpy() for m, g in r.groupby("method") if m not in CONTROLS}
         _box(axes[1], data, "Spearman (group_segment)", ref=0.7)
-        axes[1].set_title("stability across seeds / architecture (dashed: P5.2 threshold)")
-    fig.suptitle("F6: agreement and stability")
+        _facet(axes[1], "stability across seeds and architectures")
     return _save(fig, out, "F6", note)
 
 
@@ -214,10 +213,9 @@ def fig_f7(eval_dir: Path, out: Path, note: str = "") -> list[Path]:
             ref=1.0,
             log=True,
         )
-        ax.set_title(f"{c} (n {g['ecg_id'].nunique()})")
+        _facet(ax, c)
     for ax in list(axes.flat)[len(subs) :]:
         ax.axis("off")
-    fig.suptitle("F7: localisation against clinical lead-group x wave masks (plausibility is not faithfulness, P6.3)")
     return _save(fig, out, "F7", note)
 
 

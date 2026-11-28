@@ -57,6 +57,26 @@ def make_t2(run: str) -> None:
     _write(
         t2(info["verdicts"], load_prereg(), methods), "T2_dev", f"T2 (development, probe_val, {run}): trust scorecard"
     )
+    v2 = RES / "xai_eval_v2" / run / "probe_val" / "summary.csv"  # Q6 battery (with infill), when imported
+    src = v2 if v2.is_file() else v.with_name("summary.csv")
+    _write(
+        p31_n_table(pd.read_csv(src)),
+        "T2_P31n_dev",
+        f"P3.1 valid / excluded samples per strategy ({src.parent.parent.parent.name}, development)",
+    )
+
+
+P31_RULE = (
+    "SPEC §9: samples with abs(f(x) - f(b)) < 0.1 are excluded for every method and the random floor, and counted"
+)
+
+
+def p31_n_table(summary: pd.DataFrame) -> pd.DataFrame:
+    """(mode, strategy, n_valid, n_excluded) of the P3.1 rows of a battery summary, with the exclusion rule."""
+    q = summary[summary.check.isin(["P3.1_deletion", "P3.1_insertion"])].drop_duplicates(["check", "strategy"])
+    out = q.assign(mode=q.check.str.replace("P3.1_", "", regex=False))[["mode", "strategy", "n", "n_nan"]]
+    out = out.rename(columns={"n": "n_valid", "n_nan": "n_excluded"}).astype({"n_valid": int, "n_excluded": int})
+    return out.assign(rule=P31_RULE).reset_index(drop=True)
 
 
 # compact report views of the intervention tables (scripts/run_dev_intervention_tables.py, run_intervention.py)
@@ -176,6 +196,11 @@ def make_final_tables() -> None:
     sc = json.loads((FINAL / "scorecard_inputs.json").read_text())
     methods = [m for m in METHOD_SETS["course"] + METHOD_SETS["controls"] if m in sc["verdicts"]]
     _write(t2(sc["verdicts"], load_prereg(), methods), "T2_final", "T2 (fold-10 probe set, frozen): trust scorecard")
+    main_run = (RES / "main_run.txt").read_text().strip()
+    m14 = sorted((RES / "xai_eval_m14" / main_run).glob("*/summary.csv"))  # the single fold-10 probe-set battery
+    if len(m14) != 1:
+        raise SystemExit(f"expected one fold-10 probe-set battery under results/xai_eval_m14/{main_run}, found {m14}")
+    _write(p31_n_table(pd.read_csv(m14[0])), "T2_P31n_final", "P3.1 valid / excluded samples per strategy (fold 10)")
     for name, files in FINAL_SOURCES.items():
         frames = [pd.read_csv(FINAL / f"{f}.csv").assign(source=f) for f in files]
         df = pd.concat(frames, ignore_index=True)
@@ -183,6 +208,7 @@ def make_final_tables() -> None:
         keep = ["source"] + [c for c in dict.fromkeys(cols + ["eval", "macro_auprc", "p_value"]) if c in df.columns]
         title = INTERVENTION_TABLES[name][2].replace("(development, val_a)", "(fold 10, frozen)")
         title = title.replace("(development)", "(fold 10, frozen)")
+        title = title.replace("evaluated on val_a", "evaluated on fold 10")
         _write(df[keep], f"{name}_final", title)
 
 

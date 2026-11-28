@@ -1,12 +1,23 @@
 ---
 # pandoc metadata for report/main.md -> report/main.pdf (D-025). Default pandoc LaTeX template, xelatex.
 title: "Can a cardiologist trust these explanations? An end-to-end audit of the explanations of a 12-lead ECG classifier"
-subtitle: "Ethics and Explainability of AI — course project"
-date: "\\today"
+author: "Enrique Rodríguez Camacho"
+date: |
+  Máster en Inteligencia Artificial, ICAI -- Universidad Pontificia Comillas\
+  Ethics and Explainability of AI \quad \href{https://github.com/enriquerodriguezcamacho/ecg-xai-audit}{github.com/enriquerodriguezcamacho/ecg-xai-audit}
+abstract: |
+  Heatmaps that accompany ECG classifiers look convincing, but can a cardiologist trust them? I audited the
+  explanations of a 1D ResNet trained on PTB-XL (macro AUROC 0.927 on the test fold) with a pre-registered battery:
+  randomisation, faithfulness, robustness, stability, localisation, and a planted artefact meant to measure reliance
+  by intervention, a control that was not valid at its pre-registered bound. No explanation configuration meets all
+  the criteria; for Saliency and SmoothGrad, faithful and stable, this reflects inconclusive randomisation checks
+  rather than a demonstrated failure. What holds up are conformal prediction sets, which cover women's labels less
+  well than men's (recall 0.893 against 0.924), and an interpretable model with a comparable macro AUROC (equivalence
+  not tested), several of whose largest terms match clinical criteria.
 documentclass: article
 papersize: a4
 fontsize: 10pt
-geometry: "margin=2cm"
+geometry: "a4paper,left=1.7cm,right=1.7cm,top=1.6cm,bottom=1.8cm"
 mainfont: "TeX Gyre Pagella"
 sansfont: "TeX Gyre Heros"
 monofont: "Latin Modern Mono"
@@ -22,9 +33,27 @@ biblio-style: abbrvnat
 natbiboptions: "numbers,sort,compress"
 header-includes:
   - \usepackage{booktabs}
+  - \usepackage{etoolbox}
+  - \makeatletter\def\fps@figure{!htbp}\makeatother
+  - \renewcommand{\topfraction}{0.92}
+  - \renewcommand{\bottomfraction}{0.8}
+  - \renewcommand{\textfraction}{0.06}
+  - \renewcommand{\floatpagefraction}{0.85}
+  - \AtBeginEnvironment{longtable}{\small}
+  - \setlength{\LTpre}{4pt}
+  - \setlength{\LTpost}{2pt}
   - \usepackage{float}
-  - \usepackage[font=small,labelfont=bf]{caption}
+  - \usepackage[font=footnotesize,labelfont=bf]{caption}
+  - \captionsetup{skip=3pt}
   - \usepackage{microtype}
   - \usepackage[capitalise,noabbrev]{cleveref}
+  - \usepackage{titlesec}
+  - \titlespacing*{\section}{0pt}{1.6ex plus .4ex minus .2ex}{0.8ex plus .2ex}
+  - \titlespacing*{\subsection}{0pt}{1.2ex plus .3ex minus .2ex}{0.5ex plus .1ex}
+  - \setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+  - \setlength{\floatsep}{6pt plus 2pt minus 2pt}
+  - \setlength{\intextsep}{6pt plus 2pt minus 2pt}
+  - \AtBeginDocument{\renewcommand{\bibfont}{\small}\setlength{\bibsep}{0pt}}
   - \graphicspath{{../figures/}{figures/}}
+  - \makeatletter\renewcommand{\@maketitle}{\begin{center}{\Large\bfseries\@title\par}\vskip 0.6em{\large\@author\par}\vskip 0.3em{\small\@date\par}\end{center}\vskip 0.4em}\makeatother
 ...

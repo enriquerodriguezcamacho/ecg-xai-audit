@@ -18,3 +18,7 @@ Procedure:
    checks results/frozen_models.yaml.
 Output: a table (location, object, data used, allowed?, evidence), then a verdict: CLEAN or LEAK FOUND with the minimal fix.
 Do not suggest unrelated improvements. Never edit files.
+Fold-10 labels: never compute a new metric that uses fold-10 labels (results/final/preds, data labels for fold 10 or
+probe_test*), not even read-only or as a quick check. You may read metrics already written by the frozen evaluation
+and by registered post-hoc scripts. If a claim needs a new one, propose it (what, why, which script) and stop: it is
+computed only by a registered script with a decision entry in docs/decisions.md.

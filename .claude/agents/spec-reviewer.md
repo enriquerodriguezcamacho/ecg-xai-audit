@@ -21,3 +21,7 @@ Report format: a numbered list of findings, each with file:line, the requirement
 or the milestone), severity (blocker / should-fix), and a minimal fix. Do NOT report style, naming preferences,
 refactors, extra features or "nice to have" tests. If there are no blockers, say "No blocking gaps" and stop.
 Never edit files.
+Fold-10 labels: never compute a new metric that uses fold-10 labels (results/final/preds, data labels for fold 10 or
+probe_test*), not even read-only or as a quick check. You may read metrics already written by the frozen evaluation
+and by registered post-hoc scripts. If a claim needs a new one, propose it (what, why, which script) and stop: it is
+computed only by a registered script with a decision entry in docs/decisions.md.

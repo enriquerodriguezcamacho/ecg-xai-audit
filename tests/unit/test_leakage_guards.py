@@ -19,6 +19,12 @@ TEST_SPLIT_ALLOWED = {
     "src/ecgxai/xai/registry.py",
     "scripts/run_xai.py",
     "scripts/dgx/m14_inputs_manifest.py",  # refuses to upload any fold-10 path (D-043)
+    # reads the frozen evaluation's written outputs (fold-10 probe-set batteries) to fill the report; refuses to run
+    # before results/final/MANIFEST.json exists
+    "scripts/report_fill.py",
+    # report v2 figures: split sizes for the protocol panel and plots of written fold-10 outputs (results/final,
+    # the fold-10 probe-set batteries and stores); computes no metric
+    "src/ecgxai/viz/paper.py",
 }
 # val_b: written by the training loop (logits + labels for conformal), read only by the conformal intervention
 VAL_B_ALLOWED = {
@@ -27,6 +33,7 @@ VAL_B_ALLOWED = {
     "scripts/check_outputs.py",
     "scripts/check_runs.py",
     "src/ecgxai/interventions/calibration_conformal.py",
+    "src/ecgxai/viz/paper.py",  # val_b size only, for the protocol panel of Fig. 1
 }
 
 

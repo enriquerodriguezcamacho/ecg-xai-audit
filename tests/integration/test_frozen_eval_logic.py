@@ -254,10 +254,23 @@ def test_final_tables_and_output_check_on_a_fake_results_final(tmp_path, monkeyp
     mt = _load_script("make_tables")
     monkeypatch.setattr(mt, "FINAL", final)
     monkeypatch.setattr(mt, "OUT", tmp_path / "tables")
+    fake_res = tmp_path / "res"
+    (fake_res / "xai_eval_m14" / "main" / "heldout").mkdir(parents=True)
+    (fake_res / "main_run.txt").write_text("main\n")
+    pd.DataFrame(
+        [
+            {"check": c, "method": "edge", "strategy": st, "n": 240, "n_nan": 10}
+            for c in ("P3.1_deletion", "P3.1_insertion")
+            for st in ("zero", "infill")
+        ]
+    ).to_csv(fake_res / "xai_eval_m14" / "main" / "heldout" / "summary.csv", index=False)
+    monkeypatch.setattr(mt, "RES", fake_res)
     mt.make_final_tables()
     t3 = pd.read_csv(tmp_path / "tables" / "T3_final.csv")
     assert set(t3["source"]) == {"lead_reduction_roar", "lead_reduction_kar"}
     assert (tmp_path / "tables" / "T2_final.md").is_file() and (tmp_path / "tables" / "T6_final.csv").is_file()
+    n = pd.read_csv(tmp_path / "tables" / "T2_P31n_final.csv")
+    assert len(n) == 4 and set(n.n_valid) == {240} and set(n.n_excluded) == {10} and n.rule.str.contains("0.1").all()
     co = _load_script("check_outputs")
     res = {name: ok for name, ok, _ in co.check_final(final, frozen)}
     assert res["MANIFEST hashes match"] and res["MANIFEST runs == frozen_models.yaml"]

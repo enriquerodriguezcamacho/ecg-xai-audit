@@ -19,3 +19,7 @@ Given one claim and the result files it relies on, attempt to refute it:
 Output: verdict (supported / weakened / refuted / untestable with current results), the evidence (file paths and
 numbers), a safe wording for the report, and at most one cheapest additional test with the exact command.
 Never edit files.
+Fold-10 labels: never compute a new metric that uses fold-10 labels (results/final/preds, data labels for fold 10 or
+probe_test*), not even read-only or as a quick check. You may read metrics already written by the frozen evaluation
+and by registered post-hoc scripts. If a claim needs a new one, propose it (what, why, which script) and stop: it is
+computed only by a registered script with a decision entry in docs/decisions.md.
