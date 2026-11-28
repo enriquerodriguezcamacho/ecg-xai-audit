@@ -11,7 +11,7 @@ set -euo pipefail
 UPLOAD="${UPLOAD:-$HOME/ecgxai-upload}"
 REPO_DIR="${REPO_DIR:-$HOME/ecg-xai-audit}"
 REPO_URL="https://github.com/enriquerodriguezcamacho/ecg-xai-audit.git"
-SHA="${SHA:?set SHA to the commit to run (given in docs/DGX_RUNBOOK.md)}"
+SHA="${SHA:?set SHA to the commit to run (given in docs/dev/DGX_RUNBOOK.md)}"
 log() { echo "[bootstrap] $(date -Iseconds) $*"; }
 
 # ---- (a) code ----

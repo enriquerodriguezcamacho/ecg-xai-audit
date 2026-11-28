@@ -1,25 +1,25 @@
 #!/usr/bin/env bash
 # M14 end to end on the DGX (D-043): Q6 -> run_m14.sh -> [human unlock] -> post-unlock -> frozen evaluation -> bundle.
 # Resumable: every step leaves a marker in $WT/results/dgx_stages/chain_<step>.done and is skipped once done; the
-# inner scripts resume their own blocks. Launch in tmux:   bash ~/XAI/wt-m14/scripts/dgx/m14_chain.sh
-# (the first launch, before the worktree exists:  git -C ~/XAI/ecg-xai-audit fetch origin &&
-#  git -C ~/XAI/ecg-xai-audit show origin/feat/m14-final:scripts/dgx/m14_chain.sh > ~/XAI/m14_chain.sh &&
-#  bash ~/XAI/m14_chain.sh)
+# inner scripts resume their own blocks. Launch in tmux:   bash <DGX_HOME>/XAI/wt-m14/scripts/dgx/m14_chain.sh
+# (the first launch, before the worktree exists:  git -C <DGX_HOME>/XAI/ecg-xai-audit fetch origin &&
+#  git -C <DGX_HOME>/XAI/ecg-xai-audit show origin/feat/m14-final:scripts/dgx/m14_chain.sh > <DGX_HOME>/XAI/m14_chain.sh &&
+#  bash <DGX_HOME>/XAI/m14_chain.sh)
 # Steps:
-#  a) clean worktree ~/XAI/wt-m14 at origin/feat/m14-final (sha pinned at the first run), results/ assembled from
+#  a) clean worktree <DGX_HOME>/XAI/wt-m14 at origin/feat/m14-final (sha pinned at the first run), results/ assembled from
 #     m14_state.tar.gz (upload) + hard links to the GPU attribution store already on the DGX; every input verified
 #     against docs/m14_inputs_manifest.json (sha256); anything missing or different -> stop; the development parameters
 #     the frozen evaluation recomputes (thresholds, temperature, conformal controller, ThresholdOptimizer with
 #     random_state 0) must equal docs/m14_expected_dev_params.json (discrete exactly, continuous within 1e-6) -> else stop;
 #  b) stop unless results/frozen_models.yaml == docs/M14_frozen_models.yaml (the human copies it by hand);
 #  c) Q6: battery v2 on probe_val (P4.1 + infill), block timings -> the D-039 30-minute rule decides M14_STRATEGIES
-#     mechanically; times, decision and a P4.1 development summary appended to docs/DGX_STATUS.md for the human;
+#     mechanically; times, decision and a P4.1 development summary appended to docs/dev/DGX_STATUS.md for the human;
 #  d) run_m14.sh with that M14_STRATEGIES (fold-10 probe sets, no label-reading check);
 #  e) waits (checks every minute) until the human creates results/FINAL_EVAL_UNLOCKED; this script NEVER creates it;
 #  f) run_m14_post_unlock.sh, then `make final-eval` ONCE (--device cuda, forward only), make_tables --final,
 #     check_outputs --area final, figures of the fold-10 probe set;
-#  g) results_final.tar.gz + SHA256SUMS in ~/ondemand/xfer/ (results/final, final tables / figures, the Q6 / M14 /
-#     post-unlock bundles, docs/DGX_STATUS.md, logs).
+#  g) results_final.tar.gz + SHA256SUMS in <DGX_HOME>/ondemand/xfer/ (results/final, final tables / figures, the Q6 / M14 /
+#     post-unlock bundles, docs/dev/DGX_STATUS.md, logs).
 set -euo pipefail
 MAIN=${M14_MAIN:-$HOME/XAI/ecg-xai-audit}
 WT=${M14_WT:-$HOME/XAI/wt-m14}
@@ -118,7 +118,7 @@ for m in r.index:
     print(f"| {m} | {r.loc[m, 'avg_sensitivity']:.3g} | {r.loc[m, 'lle']:.3g} | {v.get(m, {}).get('P4.1')} | "
           f"{v.get(m, {}).get('P3.3')} |")
 PYEOF
-  { echo; cat results/dgx_stages/q6_summary.md; } >> "$MAIN/docs/DGX_STATUS.md"
+  { echo; cat results/dgx_stages/q6_summary.md; } >> "$MAIN/docs/dev/DGX_STATUS.md"
   tar -czf results_q6.tar.gz results/xai_eval_v2 results/dgx_stages/q6_decision.json results/dgx_stages/q6_summary.md logs/q6.log
   mark q6
 fi
@@ -171,7 +171,7 @@ items=(results/final results/dgx_stages results/frozen_models.yaml logs .m14_cha
 for p in results/tables results/figures_final results_q6.tar.gz results_m14.tar.gz results_m14_post.tar.gz; do
   [[ -e $p ]] && items+=("$p")
 done
-cp "$MAIN/docs/DGX_STATUS.md" results/dgx_stages/DGX_STATUS_snapshot.md
+cp "$MAIN/docs/dev/DGX_STATUS.md" results/dgx_stages/DGX_STATUS_snapshot.md
 tar -czf "$XFER/results_final.tar.gz.tmp" "${items[@]}" && mv "$XFER/results_final.tar.gz.tmp" "$XFER/results_final.tar.gz"
 (cd "$XFER" && sha256sum results_final.tar.gz > SHA256SUMS)
 log "g) $XFER/results_final.tar.gz ($(du -h "$XFER/results_final.tar.gz" | cut -f1)), SHA256SUMS written"

@@ -1,5 +1,69 @@
 # PROGRESS
 
+## Remaining for publication (written 2026-11-27; do these in order)
+State tonight: PR #10 (feat/m14-final) merged into master (merge commit 06f8bd0). feat/report (PR #11, draft) and
+chore/release (PR #12, draft) are rebased on master; CI not yet re-run on either. results/final verified against its
+MANIFEST (61/61 sha256, no unlisted file; check_outputs --area final 0 failed); the laptop copy of the bundle was then
+deleted. The gallery uses the fold-10 figures F4-F7; F3 stays a development figure by design.
+
+1. **Merge the report** (human authorisation needed), after green CI:
+   `gh pr checks 11 && gh pr ready 11 && gh pr merge 11 --merge`
+2. **Rebase this branch on master again.** feat/report edited PROGRESS.md at the repo root and this branch moved it
+   here, so expect a conflict:
+   ```bash
+   git checkout chore/release && git fetch origin && git rebase origin/master
+   # on a PROGRESS.md conflict: take master's content into docs/dev/PROGRESS.md, keep this section on top,
+   # replace personal paths with <WINDOWS_DOWNLOADS> / <DGX_HOME>, delete the root file, continue
+   git show origin/master:PROGRESS.md > /tmp/progress_master.md   # merge by hand into docs/dev/PROGRESS.md
+   git rm PROGRESS.md && git add docs/dev/PROGRESS.md && git rebase --continue
+   git grep -n -e "/mnt/c/Users" -e "/home/202213390" -e "alu.comillas"   # must print nothing
+   make lint && make test; git push --force-with-lease
+   ```
+3. **Apply the narrower guard** (approved 2026-11-26, after the frozen evaluation) and drop the proposal:
+   ```bash
+   cp docs/proposals/guard_bash_narrow.py .claude/hooks/guard_bash.py   # then remove "PROPOSED ... not active" from its docstring
+   git mv tests/unit/test_guard_proposal.py tests/unit/test_guard_bash.py
+   sed -i 's#"docs" / "proposals" / "guard_bash_narrow.py"#".claude" / "hooks" / "guard_bash.py"#' tests/unit/test_guard_bash.py
+   git rm -r docs/proposals
+   uv run pytest -q tests/unit/test_guard_bash.py
+   ```
+   Then update the two hook lines under "Gotchas" in CLAUDE.md (the guard now blocks only running the final script
+   and creating / moving / removing the flag) and the matching paragraph of docs/dev/release_checklist.md.
+4. **Cosmetic warning** "Mean of empty slice" at scripts/run_xai_eval.py:283 (`np.nanmean` over an all-NaN random
+   floor for a sample): wrap that call in `warnings.catch_warnings()` with `simplefilter("ignore", RuntimeWarning)`;
+   add a unit test that an all-NaN floor gives NaN without a warning. No output changes; do not re-run anything.
+5. **README and cards with the fold-10 numbers.** Replace the remaining [DEV] / [FINAL] markers
+   (`git grep -n -e "\[DEV\]" -e "\[FINAL\]" -- README.md docs/model_card.md docs/data_card.md`: 20 lines with markers) with numbers from
+   report/main.md, run xai-critic on the README claims (CLAUDE.md), and check the numbers with
+   `uv run python scripts/check_report_numbers.py --report README.md` (adapt it: README has no "# Results" heading).
+6. **Final rubric review** recorded below in this file (M17 acceptance).
+7. **Merge this branch** (human authorisation needed): `gh pr checks 12 && gh pr ready 12 && gh pr merge 12 --merge`.
+8. **Release assets** (outside the repo, e.g. `A=$(mktemp -d)`):
+   ```bash
+   uv run python scripts/release_checkpoints.py --pack --out $A        # checkpoints_v1.0.tar.gz + .sha256 (~275 MiB)
+   # results_public.tar.gz: decide first whether results/final/preds (per-record fold-10 logits and PTB-XL labels,
+   # CC BY 4.0) goes in; never include results/dgx_inbox (its logs hold DGX paths) or the results/xai stores
+   tar czf $A/results_public.tar.gz results/final results/tables results/figures_final results/reliance_m14 \
+     results/global results/repro results/posthoc \
+     $(find results/xai_eval_m14* -name summary.csv -o -name verdicts.json -o -name '*.parquet' -o -name p41_vs_input.csv)
+   (cd $A && sha256sum checkpoints_v1.0.tar.gz results_public.tar.gz > SHA256SUMS)
+   make report   # report/main.pdf
+   ```
+   Release notes in docs/dev/release_notes_v1.0.md (thesis, link to the gallery, what is in each asset, licences).
+9. **Make the repository public** (human only; docs/dev/release_checklist.md §3): visibility, then the ruleset on
+   master, then description and topics (exact commands there). Optional: connect Zenodo before step 10 for a DOI.
+10. **Release:**
+    `gh release create v1.0 report/main.pdf $A/checkpoints_v1.0.tar.gz $A/checkpoints_v1.0.tar.gz.sha256 $A/results_public.tar.gz $A/SHA256SUMS --title v1.0 --notes-file docs/dev/release_notes_v1.0.md`
+11. **Clean-clone reproduction** (M17 verification; hours on CPU because of `make data`, `make cache` and
+    `make test-all`: run it in tmux and paste the full output here):
+    ```bash
+    D=$(mktemp -d) && git clone . $D/repro && cd $D/repro && uv sync --frozen && make fetch-checkpoints && make data \
+      && make cache && make test-all && make figures && make tables && make gallery \
+      && uv run python scripts/check_outputs.py --area all
+    ```
+12. **After the release:** README links to the report PDF, the assets and the DOI; `doi` and `date-released` in
+    CITATION.cff; one commit `M17: release v1.0 links`.
+
 ## Current state
 - Active milestone: M6 done on GPU (39 runs imported and validated, see HANDOFF); next: M7-M9 XAI runs (code
   committed and toy-tested). M0-M5 closed; M2 closed 2026-11-23 13:40.
@@ -10,8 +74,8 @@
 - INTV_ARCH: resnet1d_wang (fixed by D-007/D-008; main model R1)
 
 ## HANDOFF 2026-11-26 (branch feat/m14-final, draft PR #10) — read this first
-D-043: the whole final chain runs on the DGX (scripts/dgx/m14_chain.sh; runbook docs/M14_DGX_RUNBOOK.md). Upload
-ready: C:\Users\pekik\Downloads\m14_state.tar.gz (340 946 157 bytes, sha256 376ba743...6fdb; 355 files from
+D-043: the whole final chain runs on the DGX (scripts/dgx/m14_chain.sh; runbook docs/dev/M14_DGX_RUNBOOK.md). Upload
+ready: <WINDOWS_DOWNLOADS>/m14_state.tar.gz (340 946 157 bytes, sha256 376ba743...6fdb; 355 files from
 docs/m14_inputs_manifest.json; no fold-10 file, no attribution maps). Dry run of step a) on the laptop: tar + hard
 links of the 77 manifest store files -> 440/440 verified, a stray file stops it. leakage-auditor on the chain: CLEAN;
 its 3 integrity items fixed (manifest-only linking + only-manifest check + fresh results/; import pre-checks clashes;
@@ -52,7 +116,7 @@ Nothing launched; the human uploads, copies frozen_models.yaml, launches, review
   read-only and exploratory; its number (0.0195, CI 0.003-0.034) is NOT used in the report or any table.
 
 ### Closing procedure after the DGX bundle arrives (mechanical; branch feat/report)
-1. `uv run python scripts/import_final.py /mnt/c/Users/pekik/Downloads/m14_final` (checks, merge, no overwrite).
+1. `uv run python scripts/import_final.py <WINDOWS_DOWNLOADS>/m14_final` (checks, merge, no overwrite).
 2. `uv run python scripts/posthoc_p6.py --split probe_test` (D-044; refuses unless the unlock flag and results/final
    exist).
 2b. `uv run python scripts/posthoc_p41.py --battery results/xai_eval_v2/resnet1d_wang_superdiag_s0_597f401/probe_val`
@@ -128,7 +192,7 @@ results/repro/import_report.json): provenance ok (09a2650 reference; 5306c09 / 7
 Cleanup done (authorised): bundles in ~/dgx_inbox and Downloads, empty files and .venv / caches of the old Windows kit.
 
 ## HANDOFF 2026-11-25 (00:20, superseded; branch feat/m10-m12-analysis, draft PR #9) — read this first
-**Nothing runs locally.** DGX (docs/DGX_STATUS.md d741b7e on master): run_all.sh done (stages a-d), and the whole
+**Nothing runs locally.** DGX (docs/dev/DGX_STATUS.md d741b7e on master): run_all.sh done (stages a-d), and the whole
 queue Q0-Q5 done by 00:12 (ckpt2 uploaded 23:44). Code provenance: Q1 at master 87cc72f (no src/scripts/configs
 diff vs 09a2650); Q2 at branch 01461dd; Q3-Q5 at branch 1f5de3d, which contains the D-036 commit (Q5 started 00:04,
 after D-036 was pushed). Those branch shas were rebased away: local tags dgx-queue-01461dd / dgx-queue-1f5de3d keep
@@ -237,7 +301,7 @@ Checks and anomalies (dev):
 
 - R4b prepared for Kaggle (D-031; not launched): code dataset of 60e5fa0 in results/kaggle_push/code_60e5fa0/
   (code.tar.gz: code only, no data / results / checkpoints / credentials; contains the R4b config, rule and queue),
-  copy in C:\\Users\\pekik\\Downloads\\ecgxai-r4b\\ with the cell (scripts/kaggle/interactive_cell_r4b.py); import later with
+  copy in <WINDOWS_DOWNLOADS>\\ecgxai-r4b\\ with the cell (scripts/kaggle/interactive_cell_r4b.py); import later with
   `import_runs.py --inbox results/kaggle_inbox/r4b --sha 60e5fa0` + reeval_runs.
 
 - Calibration + conformal (dev, M10 part; `make intervention NAME=conformal`; results/interventions/conformal/): R1 s0 GPU,
@@ -248,7 +312,7 @@ Checks and anomalies (dev):
   [TBD-FINAL] / [CRITIC] markers and no development numbers; drafts docs/model_card.md and docs/data_card.md
   (dataset facts verified: 21 799 records, 18 869 patients).
 
-- Plan change (D-035): R4b, GPU `make xai` and the battery run on the ICAI DGX (human executes; docs/DGX_RUNBOOK.md,
+- Plan change (D-035): R4b, GPU `make xai` and the battery run on the ICAI DGX (human executes; docs/dev/DGX_RUNBOOK.md,
   scripts/dgx/). Kaggle R4b package superseded. CPU `make xai` keeps running in tmux `xai` as backup / reproducibility
   check (tolerances fixed in D-035 before any GPU result). XAI / battery / global accept `--device cuda`; CUDA
   equivalence tests in tests/unit/test_device.py run on the DGX in stage (a).
@@ -261,7 +325,7 @@ Checks and anomalies (dev):
   slower, so it is machine-side (contention / laptop suspend), not the code; maps are complete. This store is the
   CPU reproducibility reference (D-035); official maps come from the DGX.
 - DGX facts (20:32): H200 MIG 1g slice, 16 GiB, CUDA 13.0 (cu130), PyPI / PhysioNet / GitHub reachable, tmux / uv /
-  gh / git present; work dir ~/XAI. Runbook updated.
+  gh / git present; work dir <DGX_HOME>/XAI. Runbook updated.
 
 ### IG baseline (superseded by D-030: the rule decides; the a-priori note below has no weight)
 Proposal: choose the default IG baseline on probe_val with R1 s0 GPU, by this rule (record it as a D-row before

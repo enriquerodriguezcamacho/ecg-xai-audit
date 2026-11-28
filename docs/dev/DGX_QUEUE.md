@@ -1,18 +1,18 @@
 # DGX queue (written by the laptop session on branch feat/m10-m12-analysis; read on the DGX with `git fetch`)
 
 Run AFTER `scripts/dgx/run_all.sh` has finished (its 4 stages are the first priority). Run the stages in order, one
-at a time, from `~/XAI/ecg-xai-audit` with `.venv/bin/python` (never `uv run`, which would reinstall CPU torch).
+at a time, from `<DGX_HOME>/XAI/ecg-xai-audit` with `.venv/bin/python` (never `uv run`, which would reinstall CPU torch).
 Each stage says whether it needs code from this branch; if it does:
 `git fetch origin feat/m10-m12-analysis && git checkout --detach origin/feat/m10-m12-analysis` (detached, read-only;
 `git checkout master` afterwards). Every output records sha / torch / CUDA / GPU / device (`runtime`). After each
 stage, add it to results_dgx.tar.gz: `bash scripts/dgx/bundle_extra.sh` (Q2+) or the tar line given in the stage.
-Status updates go to docs/DGX_STATUS.md on master (DGX session). Fold 10 / probe_test* is never used here.
+Status updates go to docs/dev/DGX_STATUS.md on master (DGX session). Fold 10 / probe_test* is never used here.
 
 ## Q0. Upload (human, once): `ckpt2.tar.gz`
-`C:\Users\pekik\Downloads\ecgxai-dgx\ckpt2.tar.gz` (17.6 MB) -> `~/XAI/ecgxai-upload/`. Contents: R1 s2, s3, s4 and
+`<WINDOWS_DOWNLOADS>/ecgxai-dgx\ckpt2.tar.gz` (17.6 MB) -> `<DGX_HOME>/XAI/ecgxai-upload/`. Contents: R1 s2, s3, s4 and
 the six R9 runs (rho 0 / 0.5 / 0.9 x seeds 0-1), sha 597f401, with results/ckpt2_manifest.sha256.
 ```bash
-cd ~/XAI/ecg-xai-audit && tar -xzf ~/XAI/ecgxai-upload/ckpt2.tar.gz --skip-old-files && sha256sum -c --quiet results/ckpt2_manifest.sha256 && echo ckpt2-ok
+cd <DGX_HOME>/XAI/ecg-xai-audit && tar -xzf <DGX_HOME>/XAI/ecgxai-upload/ckpt2.tar.gz --skip-old-files && sha256sum -c --quiet results/ckpt2_manifest.sha256 && echo ckpt2-ok
 ```
 
 ## Q1. XAI maps for R1 s2-s4 + seed stability over R1 s0-s4 (P5.2) — needs ckpt2; code: master is enough
@@ -34,7 +34,7 @@ git fetch origin feat/m10-m12-analysis && git checkout --detach origin/feat/m10-
 .venv/bin/python scripts/select_ig_baseline.py      # -> results/xai_eval/<R1 s0>/probe_val/ig_baseline_selection.json
 ```
 Output: winner (ig_zero | ig_lowpass | ig_normbeat), whether it passes P3.6, the mean-only robustness check.
-Seconds. Post the printed JSON line in docs/DGX_STATUS.md.
+Seconds. Post the printed JSON line in docs/dev/DGX_STATUS.md.
 
 ## Q3. Global explanations + lead ranking (M8) — needs: Q1 (R1 s2 maps), Q2; code: branch
 ```bash
@@ -70,9 +70,9 @@ course methods on 125 records for 6 models, about 6x stage (c) for one run minus
 
 ## Q6. Core battery v2 on probe_val: P4.1 robustness + infill strategy (D-039) — needs: nothing new; code: branch feat/m14-final
 ```bash
-cd ~/XAI/wt-feat && git fetch origin && git checkout --detach origin/feat/m14-final
+cd <DGX_HOME>/XAI/wt-feat && git fetch origin && git checkout --detach origin/feat/m14-final
 R1=resnet1d_wang_superdiag_s0_597f401
-PYTHONPATH=$PWD/src ~/XAI/ecg-xai-audit/.venv/bin/python scripts/run_xai_eval.py --run $R1 --split probe_val --suite core \
+PYTHONPATH=$PWD/src <DGX_HOME>/XAI/ecg-xai-audit/.venv/bin/python scripts/run_xai_eval.py --run $R1 --split probe_val --suite core \
   --shuffled-run resnet1d_wang_superdiag_shuffled_s0_597f401 --seed-runs resnet1d_wang_superdiag_s1_597f401 \
   --arch-run xresnet1d50_superdiag_s0_597f401 --sub-run resnet1d_wang_subdiag_s0_597f401 --device cuda \
   --out results/xai_eval_v2 2>&1 | tee logs/q6.log

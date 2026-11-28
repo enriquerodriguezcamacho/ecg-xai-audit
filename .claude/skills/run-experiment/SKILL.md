@@ -18,8 +18,8 @@ Arguments: $ARGUMENTS
 3. Launch detached so it survives disconnects:
    `tmux new -d -s <run_id> "uv run python scripts/train.py --config <config> --seed <s> --device cpu 2>&1 | tee logs/<run_id>.log"`
    For a grid: `make grid GRID=<id>` (sequential CPU queue, one run at a time; order as in docs/MILESTONES.md).
-4. Record in PROGRESS.md under "Running jobs": run_id, grid, config, seed, start time, host. Do not wait for the job.
+4. Record in docs/dev/PROGRESS.md under "Running jobs": run_id, grid, config, seed, start time, host. Do not wait for the job.
 5. When finished (next session): `uv run python scripts/check_runs.py --run <run_id>` (checks model.safetensors,
    normalizer.json, history.csv, preds_val_a.npz, metrics_val.json). Paste the output and update the status.
-6. Copy finished checkpoints to the backup location listed in PROGRESS.md.
+6. Copy finished checkpoints to the backup location listed in docs/dev/PROGRESS.md.
 7. Never evaluate on fold 10 here.

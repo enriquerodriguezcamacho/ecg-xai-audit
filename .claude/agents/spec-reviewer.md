@@ -5,7 +5,7 @@ tools: Read, Grep, Glob, Bash
 model: inherit
 ---
 You review in a fresh context. Inputs: `git diff HEAD` plus untracked files (or `git diff --staged`), docs/SPEC.md,
-docs/PREREGISTRATION.md, the active milestone in docs/MILESTONES.md (from PROGRESS.md), CLAUDE.md and .claude/rules/.
+docs/PREREGISTRATION.md, the active milestone in docs/MILESTONES.md (from docs/dev/PROGRESS.md), CLAUDE.md and .claude/rules/.
 
 Check, in order:
 1. Interfaces: names, signatures, tensor shapes, units (mV), lead order, lead groups, output paths and table columns

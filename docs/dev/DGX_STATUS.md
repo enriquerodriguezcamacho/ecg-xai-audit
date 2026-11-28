@@ -16,9 +16,9 @@ logged deviation allowed by D-035), `torch.cuda.is_available()` True.
 | Q2 IG-baseline selection | **ok** (worktree, branch 01461dd) | 22:52 | 22:52 | 2 s | — | see Queue below |
 | Q0 ckpt2 | **ok** | 23:45 | 23:45 | seconds | — | uploaded by the human; 72 files, `sha256sum -c results/ckpt2_manifest.sha256` OK |
 | Q1 R1 s2-s4 maps + P5.2 seeds | **ok** (master 87cc72f) | 23:45 | 23:50 | 4.4 min (80 s per run + 12 s seed check) | 1.7 GiB | EXIT 0; logs/q1.log |
-| Q3 global + lead ranking | **ok** (worktree, branch 1f5de3d) | 23:50 | 23:54 | 3.3 min (+ bundle) | 1.6 GiB | EXIT 0; IG baseline lowpass (Q2); not run: {}; ~/XAI/wt-feat/logs/q3.log |
-| Q4 R5 XAI-subset runs | **ok** (worktree, branch 1f5de3d) | 23:55 | 00:03 | 8.5 min (k1 5.7 min, k6 2.7 min) | 5.2 GiB | EXIT 0; 2 runs trained, 2 not retrained (identical subsets); ~/XAI/wt-feat/logs/q4.log |
-| Q5 R9 reliance | **ok** (worktree, branch 1f5de3d) | 00:04 | 00:12 | 7.4 min (6 models) | 1.6 GiB | EXIT 0; results/reliance/<R9 run>/probe_val.parquet + summary.json (partial false); ~/XAI/wt-feat/logs/q5.log |
+| Q3 global + lead ranking | **ok** (worktree, branch 1f5de3d) | 23:50 | 23:54 | 3.3 min (+ bundle) | 1.6 GiB | EXIT 0; IG baseline lowpass (Q2); not run: {}; <DGX_HOME>/XAI/wt-feat/logs/q3.log |
+| Q4 R5 XAI-subset runs | **ok** (worktree, branch 1f5de3d) | 23:55 | 00:03 | 8.5 min (k1 5.7 min, k6 2.7 min) | 5.2 GiB | EXIT 0; 2 runs trained, 2 not retrained (identical subsets); <DGX_HOME>/XAI/wt-feat/logs/q4.log |
+| Q5 R9 reliance | **ok** (worktree, branch 1f5de3d) | 00:04 | 00:12 | 7.4 min (6 models) | 1.6 GiB | EXIT 0; results/reliance/<R9 run>/probe_val.parquet + summary.json (partial false); <DGX_HOME>/XAI/wt-feat/logs/q5.log |
 | **Queue** | **all stages done** (Q0-Q5), queue file unchanged at 1f5de3d (00:12) | | | | | nothing running on the GPU |
 
 ## Fixes / incidents
@@ -77,14 +77,14 @@ logged deviation allowed by D-035), `torch.cuda.is_available()` True.
 ## Provenance notes
 - Runs record `git_sha` from HEAD when each script starts: stage b R4b carries 09a2650; stage c / d outputs carry
   later master shas (e.g. the battery a0f1bdd) because DGX_STATUS commits landed on master while run_all ran. Those
-  commits touch only docs/DGX_STATUS.md (`git diff --stat 09a2650 a0f1bdd -- src scripts tests configs` empty), so
+  commits touch only docs/dev/DGX_STATUS.md (`git diff --stat 09a2650 a0f1bdd -- src scripts tests configs` empty), so
   the code is identical to 09a2650.
-- Queue stages run from the worktree ~/XAI/wt-feat (detached at origin/feat/m10-m12-analysis) with
-  `PYTHONPATH=~/XAI/wt-feat/src .venv/bin/python` (overrides the editable install of master); data/, results/ and
+- Queue stages run from the worktree <DGX_HOME>/XAI/wt-feat (detached at origin/feat/m10-m12-analysis) with
+  `PYTHONPATH=<DGX_HOME>/XAI/wt-feat/src .venv/bin/python` (overrides the editable install of master); data/, results/ and
   .venv are symlinks to the main repo, logs/ is the worktree's own (logs/q2_select_ig_baseline.log). The branch
   contains every DGX fix (merged master up to 742d450). The master checkout was not changed.
 
-## Queue (docs/DGX_QUEUE.md on origin/feat/m10-m12-analysis, read 22:51)
+## Queue (docs/dev/DGX_QUEUE.md on origin/feat/m10-m12-analysis, read 22:51)
 - Q2 done: `{"winner": "ig_lowpass", "passes_P3.6": true, "winner_changes_with_mean_only": false}`. P3.1 scores
   ({interp, mean}): ig_zero 4.420 (P3.6 fail -> not eligible), ig_lowpass 4.314 (pass), ig_normbeat 3.011 (pass);
   mean-only: 7.278 / 6.964 / 5.042, same winner. Output results/xai_eval/<R1 s0>/probe_val/ig_baseline_selection.json.
@@ -112,4 +112,4 @@ None (ckpt2.tar.gz arrived ~23:44; Q0 -> Q1 -> Q3 -> Q4 -> Q5 continue).
 ## Result bundles
 | Bundle | Path | Size |
 |---|---|---|
-| after stage a | ~/XAI/ecg-xai-audit/results_dgx.tar.gz (cumulative, rebuilt after each stage) | 8.1 MB (21:47); 10 MB after stage b (22:24); 191 MB after stage c (22:31) |
+| after stage a | <DGX_HOME>/XAI/ecg-xai-audit/results_dgx.tar.gz (cumulative, rebuilt after each stage) | 8.1 MB (21:47); 10 MB after stage b (22:24); 191 MB after stage c (22:31) |

@@ -7,7 +7,7 @@ uv run python scripts/import_dgx.py <results_dgx.tar.gz> [<results_dgx_extra.tar
    outputs is checked against the DGX code sha (--code-sha, default 09a2650): a different sha is accepted only if
    `git diff --stat <code-sha> <sha> -- src scripts configs` is empty (e.g. the DGX_STATUS commits that landed on master
    during run_all: stage c / d carry a0f1bdd) or, for queue-stage outputs, if it is the feature-branch code of
-   docs/DGX_QUEUE.md; the result goes to results/repro/import_report.json;
+   docs/dev/DGX_QUEUE.md; the result goes to results/repro/import_report.json;
 3. the laptop CPU store results/xai -> results/xai_cpu (once); the GPU store -> results/xai (new run/method dirs only);
    results/xai_eval, xai_eval_r4b, xai_eval_seeds, global, reliance copied without overwriting anything;
 4. R4b (if present) imported with scripts/kaggle/import_runs.py and re-evaluated on CPU (reeval_runs.py);
@@ -40,7 +40,7 @@ PY = sys.executable
 R1, R1S1 = "resnet1d_wang_superdiag_s0_597f401", "resnet1d_wang_superdiag_s1_597f401"
 R2, R3 = "resnet1d_wang_subdiag_s0_597f401", "xresnet1d50_superdiag_s0_597f401"
 DGX_CODE_SHA = "09a2650"  # master with every DGX fix (TF32 off, deterministic flags; D-037)
-QUEUE_PREFIXES = (  # outputs of docs/DGX_QUEUE.md stages run from the feature-branch worktree
+QUEUE_PREFIXES = (  # outputs of docs/dev/DGX_QUEUE.md stages run from the feature-branch worktree
     "xai_eval_seeds/",
     "global/",
     "reliance/",

@@ -128,7 +128,7 @@ def classify_shas(
 
     "reference": sha == ref; "same code": only files outside src / scripts / configs changed (e.g. the DGX_STATUS
     commits that landed on master while run_all ran); "queue branch": different code, but every output is a queue
-    stage (paths starting with one of ``queue_prefixes``, run from the feature-branch worktree, docs/DGX_QUEUE.md);
+    stage (paths starting with one of ``queue_prefixes``, run from the feature-branch worktree, docs/dev/DGX_QUEUE.md);
     "code differs" / "unknown sha" otherwise -> ``ok`` False."""
     rows, ok = [], True
     for sha, paths in sorted(shas.items()):

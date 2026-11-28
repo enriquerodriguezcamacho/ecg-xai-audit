@@ -3,7 +3,7 @@
 How to run each milestone: start a fresh session (`/clear` or a new `claude`), switch to plan mode (Shift+Tab until
 plan mode is shown), paste the kickoff prompt, review and correct the plan, approve, let Claude implement, require the
 verification output, ask for the `spec-reviewer` subagent on the diff, then run `/milestone-handoff M<k>` yourself.
-Every kickoff prompt assumes CLAUDE.md is loaded automatically. Days and tiers follow the plan in PROGRESS.md.
+Every kickoff prompt assumes CLAUDE.md is loaded automatically. Days and tiers follow the plan in docs/dev/PROGRESS.md.
 
 Tiers: Tier 0 secures every rubric item on validation data by the end of day 6 (gate G4). Tier 1 makes the audit
 complete. Tier 2 and 3 are optional. Cut rule when late: drop Tier 3, then Tier 2 (except the static gallery), then
@@ -30,7 +30,7 @@ recorded in docs/decisions.md; the smoke test runs one tiny call each of captum 
 Verification: `make lint && make test && uv run python -c "import ecgxai; print(ecgxai.__version__)"`
 Out of scope: data download, models, any src/ module beyond utils.
 Kickoff prompt:
-> Milestone M0 in docs/MILESTONES.md. Read PROGRESS.md and docs/SPEC.md §1. The repo currently contains only the kit
+> Milestone M0 in docs/MILESTONES.md. Read docs/dev/PROGRESS.md and docs/SPEC.md §1. The repo currently contains only the kit
 > (CLAUDE.md, docs/, .claude/, Makefile skeleton, CI). Plan: pyproject.toml with the pins of SPEC §1 (resolve torchvision
 > for torch 2.15.0 and the uv CPU-index syntax; record both in docs/decisions.md), uv.lock, package skeleton
 > src/ecgxai/ with utils.seed_everything, pytest markers in tests/conftest.py, and tests/unit/test_smoke_libs.py.
@@ -51,7 +51,7 @@ and fails loudly); docs/decisions.md day-1 rows filled for data items; PTB-XL+ f
 Verification: `make data && make checks && cat results/checks/data_checks.json && uv run pytest tests/unit/test_leads_basic.py tests/data/test_lead_order.py -q`
 Out of scope: labels, splits, full cache, models.
 Kickoff prompt:
-> Milestone M1. Read PROGRESS.md, docs/SPEC.md §2.1-2.2 and §3 (only LEADS, LIMB, INDEPENDENT, derive_limb,
+> Milestone M1. Read docs/dev/PROGRESS.md, docs/SPEC.md §2.1-2.2 and §3 (only LEADS, LIMB, INDEPENDENT, derive_limb,
 > limb_residual_uv). Plan a download script for PTB-XL 1.0.3 (CSVs + records100 only) and PTB-XL+ 1.0.1 (features +
 > ECGDeli fiducials) into data/raw/ with SHA256 verification, a `scripts/data_checks.py` that writes every key of SPEC
 > §2.2 to results/checks/data_checks.json, the minimal leads.py with float64 tests, and a data test that reorders by
@@ -69,11 +69,11 @@ Interfaces: SPEC §2.3, §2.4, §2.5.
 Acceptance: superclass counts before dropping equal NORM 9514, MI 5469, STTC 5235, CD 4898, HYP 2649 (or the
 difference is explained in docs/decisions.md); dropped count logged; splits patient-disjoint; normaliser fitted on
 train ids only (hash stored); segments partition every sample into the 6 waves; fallback rate reported; 20 random
-records plotted with shaded waves; probe_ids.json written once, sha256 recorded in PROGRESS.md.
+records plotted with shaded waves; probe_ids.json written once, sha256 recorded in docs/dev/PROGRESS.md.
 Verification: `make cache && uv run pytest tests/data tests/unit/test_normalizer.py -q && uv run python scripts/check_outputs.py --area data`
 Out of scope: models, augmentation, perturbations.
 Kickoff prompt:
-> Milestone M2. Read PROGRESS.md, docs/SPEC.md §2.3-2.6 and .claude/rules/data-leakage.md. Propose a plan for labels,
+> Milestone M2. Read docs/dev/PROGRESS.md, docs/SPEC.md §2.3-2.6 and .claude/rules/data-leakage.md. Propose a plan for labels,
 > splits (val_a / val_b by patient_id, seed 0), the memory-mapped cache, the per-lead normaliser (fit on train ids only),
 > quality flags, wave segments from ECGDeli fiducials (rate as recorded in docs/decisions.md) with the fallback windows
 > of SPEC §2.3, the probe sets of SPEC §2.4, and scripts/check_outputs.py with an area `data`. Write the tests first and
@@ -106,7 +106,7 @@ Goal: two re-implemented architectures that work with captum and zennit.
 Files: src/ecgxai/models/{layers,xresnet1d,resnet1d_wang,wrappers}.py, tests/unit/test_models.py.
 Interfaces: SPEC §4.
 Acceptance: forward shapes for T in {250, 1000} and in_leads in {12, 1, 2, 3, 6, 8}; parameter counts printed and
-recorded in PROGRESS.md; no inplace ReLU and no reused ReLU module; `ResidualSum` used for all residual additions;
+recorded in docs/dev/PROGRESS.md; no inplace ReLU and no reused ReLU module; `ResidualSum` used for all residual additions;
 `blocks_for_randomisation` returns the six named blocks; captum Saliency and LayerGradCam run; zennit EpsilonPlusFlat
 with SequentialMergeBatchNorm runs and relevance sum is within 5 % of the logit on random input (biases excluded);
 NormalizedModel output equals model(normalise(x)); IndependentInputWrapper reproduces the logits of the original x
@@ -147,7 +147,7 @@ comparison (P1.3) recorded. Grid cost (gate G2), recorded in docs/decisions.md:
 Verification: `uv run pytest tests/unit/test_metrics.py tests/unit/test_leakage_guards.py tests/integration/test_train_smoke.py -q && make train CFG=configs/train/pilot.yaml SEED=0 && uv run python scripts/check_runs.py --pattern pilot`
 Out of scope: the grid, glass-box models, XAI. Use the `run-experiment` skill for the CPU launch (tmux).
 Kickoff prompt:
-> Milestone M5. Read PROGRESS.md, docs/SPEC.md §5-7 and .claude/rules/{data-leakage,eval-statistics}.md. Plan the
+> Milestone M5. Read docs/dev/PROGRESS.md, docs/SPEC.md §5-7 and .claude/rules/{data-leakage,eval-statistics}.md. Plan the
 > config dataclasses (every option in SPEC §5, each with a dry-run test), the training loop with determinism flags,
 > metrics (macro AUROC, AUPRC, Fmax, F1 at val_a thresholds, ECE, Brier, patient bootstrap, paired bootstrap, DeLong,
 > temperature), scripts/train.py with --dry-run and early stopping, scripts/check_runs.py, and the pilot config.
@@ -162,14 +162,14 @@ Files: scripts/make_grid_configs.py, scripts/launch_grid.sh, configs/train/* (R1
 random subsets; after the M5 cuts), src/ecgxai/glassbox/{features,models}.py, scripts/run_glassbox.py, tests/unit/test_glassbox.py,
 results/main_run.txt (written when R1 s0 finishes).
 Interfaces: SPEC §5 (grid), §7 (baselines).
-Acceptance: day-3 CPU queue launched (see top of this file) and listed in PROGRESS.md; R1 s0-2, R2 s0,
+Acceptance: day-3 CPU queue launched (see top of this file) and listed in docs/dev/PROGRESS.md; R1 s0-2, R2 s0,
 R3 s0 and R4 finished with history, val predictions and metrics (checked the next morning); LR (age+sex), LR
 (features) and EBM fitted on train with hyperparameters chosen on val_a; results/glassbox/val_a_metrics.csv with
 macro AUROC and CI for prevalence, LR, EBM and the CNN; `test_glassbox_fit_train_only` passes.
 Verification: `uv run python scripts/check_runs.py --expect R1:0-2,R2:0,R3:0,R4:0 && make glassbox && cat results/glassbox/val_a_metrics.csv`
 Out of scope: fold-10 numbers; XAI.
 Kickoff prompt:
-> Milestone M6. Read PROGRESS.md (gate G2, grid cost and cuts), docs/SPEC.md §5 and §7 and the run-experiment skill.
+> Milestone M6. Read docs/dev/PROGRESS.md (gate G2, grid cost and cuts), docs/SPEC.md §5 and §7 and the run-experiment skill.
 > Plan: scripts/make_grid_configs.py for R1-R10 (skipping runs cut at M5), the sequential CPU queue script, launching
 > the day-3 queue from the top of docs/MILESTONES.md, then the glass-box pipeline (Uni-G features + age + sex; imputer
 > and scaler fitted on train ids only) while the queue runs (leave CPU cores for it). Run the leakage-auditor subagent on the glass-box code. Wait for approval. Done = paste the
@@ -192,7 +192,7 @@ figures F1 and F2 (dev inputs) produced by `uv run python scripts/make_figures.p
 Verification: `uv run pytest tests/unit/test_xai_local.py -q && make xai METHODS=course,controls SPLIT=probe_val && uv run python scripts/check_outputs.py --area xai`
 Out of scope: TIMING, LRP, Shapley, counterfactuals, prototypes (M11); evaluation metrics (M9).
 Kickoff prompt:
-> Milestone M7. Read PROGRESS.md, docs/SPEC.md §8.1, §8.2 and §8.4 and .claude/rules/xai-implementation.md. Plan the
+> Milestone M7. Read docs/dev/PROGRESS.md, docs/SPEC.md §8.1, §8.2 and §8.4 and .claude/rules/xai-implementation.md. Plan the
 > Explanation dataclass, registry, the course explainers and controls with the exact parameters of SPEC §8.2, the
 > attribution store and scripts/run_xai.py (batching over records, one target per pair). Tests first on a tiny model.
 > Wait for approval. Out of scope: frontier methods and metrics. Done = paste the M7 verification output and the
@@ -215,7 +215,7 @@ figure F3 (dev).
 Verification: `uv run pytest tests/unit/test_global.py -q && make global && uv run python scripts/check_outputs.py --area global`
 Out of scope: fold-10 global numbers (final_eval.py only).
 Kickoff prompt:
-> Milestone M8. Read PROGRESS.md, docs/SPEC.md §7 (regions), §8.3 and §11.1. Plan the global functions, the
+> Milestone M8. Read docs/dev/PROGRESS.md, docs/SPEC.md §7 (regions), §8.3 and §11.1. Plan the global functions, the
 > feature-to-region map for PTB-XL+ Uni-G features, scripts/run_global.py and the lead ranking. All perturbations go
 > through ecgxai.perturb. Tests first. Development data only (rank_val, probe_val). After this milestone, generate and
 > launch the R5 XAI-subset configs with the run-experiment skill. Done = paste the M8 verification output and the ranking.
@@ -227,7 +227,7 @@ Files: configs/prereg.yaml, configs/clinical_masks.yaml (verbatim copies; commit
 {randomization,faithfulness,agreement,stability,localization,complexity,amplitude}.py, scripts/run_xai_eval.py,
 scripts/make_tables.py and src/ecgxai/viz/tables.py (T1, T2), tests/unit/{test_xai_eval,test_prereg}.py, scripts/check_outputs.py (area `xai_eval`).
 Interfaces: SPEC §9; docs/PREREGISTRATION.md P2, P3.1-P3.4, P3.6, P5, P6; docs/CLINICAL_MASKS.md.
-Acceptance: prereg.yaml and clinical_masks.yaml committed before any battery run (hash in PROGRESS.md) and
+Acceptance: prereg.yaml and clinical_masks.yaml committed before any battery run (hash in docs/dev/PROGRESS.md) and
 `test_prereg_matches_doc` passes; cascading MPRT, label randomisation (R4) and random logit for all course methods
 and controls; deletion and insertion with zero, mean and interp plus random floor; agreement at time, group_segment and
 group; seed stability R1 s0-2 (s3-4 added when available) and R1 vs R3; localisation on R2 s0 with bootstrap CIs and
@@ -237,7 +237,7 @@ xai-sanity-battery skill).
 Verification: `uv run pytest tests/unit/test_xai_eval.py tests/unit/test_prereg.py -q && make xai-eval SPLIT=probe_val SUITE=core && make tables && uv run python scripts/check_outputs.py --area xai_eval`
 Out of scope: infill strategy, comprehensiveness / sufficiency, robustness, reliance (M12); fold 10.
 Kickoff prompt:
-> Milestone M9. Read PROGRESS.md, docs/SPEC.md §9, docs/PREREGISTRATION.md and docs/CLINICAL_MASKS.md, and
+> Milestone M9. Read docs/dev/PROGRESS.md, docs/SPEC.md §9, docs/PREREGISTRATION.md and docs/CLINICAL_MASKS.md, and
 > .claude/rules/{xai-implementation,eval-statistics}.md. The first step of your plan must be: create configs/prereg.yaml
 > and configs/clinical_masks.yaml as verbatim machine copies, add test_prereg_matches_doc, and commit, before any
 > battery code runs (both files are frozen by a hook once created, so get them right). Then plan the core
@@ -255,11 +255,11 @@ Acceptance: KAR table for k in {1, 2, 3, 6, 8} with XAI, clinical and random sub
 MetricFrame by sex and age bin, ThresholdOptimizer per class fitted on val_a with before/after TPR gaps (AUROC unchanged
 by construction, stated in the table note); temperature scaling and CRC (calibrated on val_b, dev recall reported on
 val_a) with the 10 largest sets explained; `test_val_b_usage` passes; leakage-auditor verdict CLEAN; Tier 1 part of
-the CPU queue launched; figures F10 (KAR), F11 (fairness part), F12 and tables T3, T4, T6 (dev). Gate G4: PROGRESS.md shows every rubric row of the plan with a validation artefact.
+the CPU queue launched; figures F10 (KAR), F11 (fairness part), F12 and tables T3, T4, T6 (dev). Gate G4: docs/dev/PROGRESS.md shows every rubric row of the plan with a validation artefact.
 Verification: `make intervention NAME=lead_reduction_kar && make intervention NAME=fairness && make intervention NAME=conformal && uv run python scripts/check_outputs.py --area interventions_t0`
 Out of scope: retraining-based arms (M13), fold 10.
 Kickoff prompt:
-> Milestone M10. Read PROGRESS.md, docs/SPEC.md §11.1, §11.2, §11.4 and docs/PREREGISTRATION.md P8. Plan the KAR lead
+> Milestone M10. Read docs/dev/PROGRESS.md, docs/SPEC.md §11.1, §11.2, §11.4 and docs/PREREGISTRATION.md P8. Plan the KAR lead
 > reduction (removed independent leads replaced with replace_u "mean"), the fairness audit with MetricFrame and a
 > prefit ThresholdOptimizer per class on val_a, and calibration + MAPIE CRC on val_b (verify the controller signature
 > against the installed version first and record it in docs/decisions.md). Tables use exactly the columns of SPEC §11.
@@ -279,7 +279,7 @@ k-NN neighbour-label agreement; all frontier methods added to the M9 core batter
 Verification: `uv run pytest tests/unit/test_xai_frontier.py -q && make xai METHODS=frontier,shapley_gs SPLIT=probe_val && make examples SPLIT=probe_val && make xai-eval SPLIT=probe_val SUITE=core && uv run python scripts/check_outputs.py --area xai_frontier`
 Out of scope: Dynamask / ExtremalMask unless Tier 3 time exists; CDIG.
 Kickoff prompt:
-> Milestone M11. Read PROGRESS.md, docs/SPEC.md §8.2 and docs/THIRD_PARTY.md. Check the TIMING repository license
+> Milestone M11. Read docs/dev/PROGRESS.md, docs/SPEC.md §8.2 and docs/THIRD_PARTY.md. Check the TIMING repository license
 > first and record it; implement TIMING from the paper equation (masks shared across all 12 leads). Plan LRP with zennit
 > (verify the 1.0.0 API on a toy net before the real model), Shapley over 42 group x wave players with replace_groups,
 > and the example-based methods. Tests first. Wait for approval. Done = paste the M11 verification output.
@@ -298,7 +298,7 @@ P7.1 validity reported first; ROAR segment table if R10 finished; scorecard T2 r
 Verification: `uv run pytest tests/unit/test_xai_eval_ext.py -q && make xai-eval SPLIT=probe_val SUITE=extended && make reliance SPLIT=probe_val && make tables && uv run python scripts/check_outputs.py --area xai_eval_ext`
 Out of scope: changing any threshold; retraining.
 Kickoff prompt:
-> Milestone M12. Read PROGRESS.md, docs/SPEC.md §9-§10 and §11.5 and docs/PREREGISTRATION.md P3-P4 and P7. Plan the
+> Milestone M12. Read docs/dev/PROGRESS.md, docs/SPEC.md §9-§10 and §11.5 and docs/PREREGISTRATION.md P3-P4 and P7. Plan the
 > robustness metrics with gaussian_electrode_noise, the infill strategy, comprehensiveness / sufficiency, and
 > reliance.py (same records with and without the artefact; intervention is the ground truth). Report P7.1 before
 > interpreting P7.2-P7.3. Tests first. Wait for approval. Done = paste the M12 verification output and the reliance table.
@@ -316,7 +316,7 @@ updated (dev).
 Verification: `make intervention NAME=lead_reduction_roar && make intervention NAME=noise && make intervention NAME=reweight && make intervention NAME=subgroup_explanations && uv run python scripts/check_outputs.py --area interventions_t1`
 Out of scope: fold 10; new training runs (whatever is not finished by the G5 freeze is dropped).
 Kickoff prompt:
-> Milestone M13. Read PROGRESS.md (finished runs), docs/SPEC.md §11 and docs/PREREGISTRATION.md P8. Plan the ROAR
+> Milestone M13. Read docs/dev/PROGRESS.md (finished runs), docs/SPEC.md §11 and docs/PREREGISTRATION.md P8. Plan the ROAR
 > analysis over the finished R5 runs, the noise and pacemaker audit with R7/R8, the reweighting arm (R6) and the
 > subgroup explanation differences. Use only val_a. Run the leakage-auditor subagent before committing. Wait for
 > approval. Done = paste the M13 verification output and the tables.
@@ -332,11 +332,11 @@ Human steps: review results/frozen_models.yaml; then create `results/FINAL_EVAL_
 terminal outside Claude Code).
 Acceptance: XAI, battery and reliance computed on probe_test / probe_test_sub only for frozen run_ids; one
 `make final-eval` run writes results/final/*.csv and MANIFEST.json; figures and tables regenerated from results only;
-PROGRESS.md lists the final numbers next to the dev numbers without editing either.
+docs/dev/PROGRESS.md lists the final numbers next to the dev numbers without editing either.
 Verification: `make xai-final && make final-eval && make figures && make tables && uv run python scripts/check_outputs.py --area final`
 Out of scope: any change to models, thresholds or criteria after the unlock.
 Kickoff prompt:
-> Milestone M14. Read PROGRESS.md, docs/SPEC.md §12 and CLAUDE.md data-split rules. Step 1: write
+> Milestone M14. Read docs/dev/PROGRESS.md, docs/SPEC.md §12 and CLAUDE.md data-split rules. Step 1: write
 > results/frozen_models.yaml listing every run_id the report uses and stop so I can review it. Step 2 (after my OK):
 > implement scripts/final_eval.py as the only entry point for fold-10 label metrics and test its functions in
 > tests/integration/test_frozen_eval_logic.py on synthetic data; run `make xai-final` (probe_test sets, frozen runs
@@ -350,11 +350,11 @@ Files: report/main.tex (or report/main.md if no TeX; decision in docs/decisions.
 docs/model_card.md, docs/data_card.md, docs/domain_insights.md (one page for a cardiologist), scripts/check_report_numbers.py.
 Acceptance: sections Introduction, Data and Methods, Results, Actions and Insights, Discussion; <= 8 pages; every number
 found in results/final/*.csv; limitations, ethics, stakeholder misinterpretation risks and regulation present; every
-explanation claim was checked with the `xai-critic` subagent and its verdict is recorded in PROGRESS.md.
+explanation claim was checked with the `xai-critic` subagent and its verdict is recorded in docs/dev/PROGRESS.md.
 Verification: `make report && uv run python scripts/check_report_numbers.py && pdfinfo report/main.pdf | grep Pages`
 Out of scope: new analyses.
 Kickoff prompt:
-> Milestone M15. Read PROGRESS.md, docs/FIGURES.md, docs/PREREGISTRATION.md and results/final/. Plan the report
+> Milestone M15. Read docs/dev/PROGRESS.md, docs/FIGURES.md, docs/PREREGISTRATION.md and results/final/. Plan the report
 > skeleton with the page budget in docs/FIGURES.md (report outline), the model and data cards, the domain-insights sheet, and
 > scripts/check_report_numbers.py. For each claim about what the model uses, run the xai-critic subagent first and
 > keep only supported or explicitly weakened claims. Wait for approval. Done = paste the verification output.
@@ -381,10 +381,10 @@ Goal: anyone can reproduce every figure and table on CPU from a fresh clone.
 Files: scripts/release_checkpoints.py, Makefile target fetch-checkpoints, README.md (final), CITATION.cff, LICENSE.
 Acceptance: frozen checkpoints published (GitHub release or HF Hub) with the model card; a fresh clone in a temporary directory runs
 SPEC §13 end to end; README has the problem, stakeholders, results table, main figure, demo link and commands; final
-rubric review recorded in PROGRESS.md.
+rubric review recorded in docs/dev/PROGRESS.md.
 Verification: `D=$(mktemp -d) && git clone . $D/repro && cd $D/repro && uv sync --frozen && make fetch-checkpoints && make data && make cache && make test-all && make figures && make tables && make gallery && uv run python scripts/check_outputs.py --area all`
 Out of scope: new results.
 Kickoff prompt:
-> Milestone M17. Read PROGRESS.md and docs/SPEC.md §13. Plan the checkpoint release, the fetch target and the
+> Milestone M17. Read docs/dev/PROGRESS.md and docs/SPEC.md §13. Plan the checkpoint release, the fetch target and the
 > clean-clone reproduction in a fresh temporary directory (never `rm -rf` near data/: the bash hook blocks it). Fix only reproduction bugs; do not change results. Wait for approval.
 > Done = paste the full clean-clone verification output.
