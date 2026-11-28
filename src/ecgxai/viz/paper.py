@@ -234,21 +234,17 @@ def _panel_actions(axes) -> None:
 
 
 def fig_summary(out: Path = OUT) -> list[Path]:
-    """Fig. 1: (a) data protocol, (b) what the model sees, (c) the battery and the P9 rule. (The actions panel of v3
-    repeated Table 4 and was dropped in v4; ``_panel_actions`` is kept for the gallery.)"""
+    """Fig. 1: (a) data protocol, (b) what the model sees. (The battery panel and the actions panel of earlier versions
+    repeated Methods, Table 3 and Table 4 and were dropped in v4; their helpers are kept for the gallery.)"""
     apply()
-    fig = plt.figure(figsize=(TEXTWIDTH, 3.45))
-    gs = fig.add_gridspec(2, 1, height_ratios=[0.74, 2.0], hspace=0.4)
+    fig = plt.figure(figsize=(TEXTWIDTH, 2.75))
+    gs = fig.add_gridspec(2, 1, height_ratios=[0.74, 1.75], hspace=0.35)
     a = fig.add_subplot(gs[0])
     _panel_protocol(a)
     panel(a, "a", x=0.0, y=0.92)
-    sub = gs[1].subgridspec(1, 2, width_ratios=[1.1, 1.0], wspace=0.22)
-    b = fig.add_subplot(sub[0, 0])
+    b = fig.add_subplot(gs[1].subgridspec(1, 2, width_ratios=[1.0, 0.18], wspace=0.0)[0, 0])
     _panel_ecg(b)
-    panel(b, "b", x=-0.06, y=1.04)
-    c = fig.add_subplot(sub[0, 1])
-    _panel_battery(c)
-    panel(c, "c", x=0.0, y=1.02)
+    panel(b, "b", x=-0.04, y=1.04)
     return save(fig, out, "fig1_summary")
 
 
@@ -277,7 +273,7 @@ def fig_sanity(battery: Path = M14 / "probe_test", post: Path | None = None, out
     The controls are left out: they do not depend on the model's parameters, labels or class."""
     apply()
     post = post or RES / "xai_eval_m14_post" / R1 / battery.name
-    fig, axes = plt.subplots(1, 3, figsize=(TEXTWIDTH, 2.05), gridspec_kw={"width_ratios": [1.3, 1, 1]})
+    fig, axes = plt.subplots(1, 3, figsize=(TEXTWIDTH, 1.9), gridspec_kw={"width_ratios": [1.3, 1, 1]})
     d = pd.read_parquet(battery / "mprt.parquet")
     steps = d.drop_duplicates("step").sort_values("step")
     markers = dict(zip(COURSE, "os^vD<>p", strict=True))
@@ -373,7 +369,7 @@ def fig_local(
         z = np.load(RES / "xai" / R1 / m / f"{split}.npz", allow_pickle=True)
         i = int(np.flatnonzero(z["ids"] == eid)[0])
         maps[m] = np.asarray(z["group_time"][i], float)
-    fig = plt.figure(figsize=(TEXTWIDTH, 3.25))
+    fig = plt.figure(figsize=(TEXTWIDTH, 2.95))
     gs = fig.add_gridspec(1, 1)[0].subgridspec(2 + len(methods), 2, width_ratios=[2.15, 1],
                               height_ratios=[1.0, 1.0] + [0.62] * len(methods), hspace=0.18, wspace=0.22)  # fmt: skip
     waves = seg["seg"][r].astype(bool)
@@ -450,8 +446,8 @@ def fig_global(out: Path = OUT) -> list[Path]:
     wa = pd.read_csv(RES / "final" / "wave_ablation.csv")
     wa = wa[wa["strategy"] == "interp"].pivot(index="wave", columns="class", values="delta_auroc")
     wa = wa.reindex(index=[w for w in WAVES if w in wa.index], columns=classes)
-    fig = plt.figure(figsize=(TEXTWIDTH, 3.45))
-    outer = fig.add_gridspec(2, 1, height_ratios=[1.85, 1.2], hspace=0.62)
+    fig = plt.figure(figsize=(TEXTWIDTH, 3.15))
+    outer = fig.add_gridspec(2, 1, height_ratios=[1.7, 1.1], hspace=0.62)
     top = outer[0].subgridspec(1, 2, wspace=0.18)
     axes = [fig.add_subplot(top[0, 0]), fig.add_subplot(top[0, 1])]
     vmax = float(np.nanmax([pfi.to_numpy().max(), wa.to_numpy().max()]))
