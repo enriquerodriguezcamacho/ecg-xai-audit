@@ -16,14 +16,12 @@ suggested diagnosis, look again, or reject it. A manufacturer may also cite such
 and human oversight under the EU Medical Device Regulation and the AI Act. Neither reader can tell from the picture
 whether it shows what the model uses or only what looks clinically plausible.
 
-This report asks whether that cardiologist can trust the explanations, for one concrete model. I trained a 1D ResNet
-on PTB-XL, explained it with six attribution methods (eight configurations, since Integrated Gradients runs with
-three baselines) and two global methods, and tested the explanations against criteria I pre-registered before
-computing the first one (\cref{fig:summary}). Perturbations are algebraically consistent across the 12 leads; a planted artefact measures
-reliance by intervention rather than by attribution [@lapuschkin2019cleverhans]; and the explanations drive actions,
-each with a before/after number. With this battery and these sample sizes, no explanation configuration meets all
-the pre-registered criteria for a cardiologist to trust it as it is, while the model discriminates well, has a low
-calibration error, and an interpretable model reaches a comparable macro AUROC.
+This report asks whether that cardiologist can trust the explanations of one 1D ResNet trained on PTB-XL, explained
+with six attribution methods (eight configurations, as Integrated Gradients runs with three baselines) and two global
+methods, tested against criteria pre-registered before the first explanation (\cref{fig:summary}), with a planted
+artefact to measure reliance by intervention [@lapuschkin2019cleverhans] and actions with before/after numbers. With
+this battery and these sample sizes, no configuration meets all the criteria, while the model discriminates well, has
+a low calibration error, and an interpretable model reaches a comparable macro AUROC.
 
 ![Summary of the audit. (a) Data protocol: folds 1–8 train the models; fold 9 is split by patient into val_a (model
 selection, thresholds, every explanation choice, development probe sets) and val_b (conformal calibration only); fold
@@ -31,11 +29,7 @@ selection, thresholds, every explanation choice, development probe sets) and val
 record with ecg_id 7 (the first NORM-only training record with a clean ECGDeli delineation), in mV,
 1.25 mV between traces, with the ECGDeli wave segments shaded (P, PR, QRS in blue, ST, T; TP unshaded). Explanations
 are compared on seven lead groups: the limb group and V1–V6. Perturbations edit the eight independent leads (black)
-and regenerate III, aVR, aVL and aVF (grey) from I and II. (c) The battery: six pre-registered families of checks
-feed a fixed rule (P9) that gives each method one label. (d) Actions on fold 10, before (grey) and after (blue):
-eight independent leads against twelve (macro AUROC, 95 % CI); largest female-male true-positive-rate gap for R1,
-reweighted training (R6) and a ThresholdOptimizer (TO), one point per seed; expected calibration error before and
-after temperature scaling; conformal recall overall, for women (F, vermillion) and men (M) against the 0.9 target.
+and regenerate III, aVR, aVL and aVF (grey) from I and II.
 \label{fig:summary}](fig1_summary.pdf){width=100%}
 
 # Data and Methods
@@ -67,7 +61,7 @@ on Uni-G features and an explainable boosting machine (EBM) [@nori2019interpretm
 
 **Algebraically consistent perturbations.** III, aVR, aVL and aVF are linear combinations of I and II
 [@wagner2024explaining]. Editing one limb lead alone produces an ECG that cannot exist, so every perturbation edits
-the eight independent leads in mV and regenerates the other four before the per-lead z-score, which the model applies
+the eight independent leads in mV and propagates the change to the other four before the per-lead z-score, which the model applies
 internally; noise is generated at electrode level. This keeps the 12 leads consistent with each other; it does not
 make a perturbed record physiologically realistic. Removed signal is
 replaced by zero, the training mean, linear interpolation or the same samples of a real NORM record (infill).
@@ -78,18 +72,18 @@ pair. A random map, the input itself and an edge detector are controls: they app
 every table and get no label. The default IG baseline was chosen on development data by a rule fixed in advance:
 keep baselines that pass completeness, take the best faithfulness score.
 
-| Technique | Scope | Why it fits a 12-lead ECG | What limits its reading |
-|------------------------------------------|---------|--------------------------------------------------|-----------------------------------|
-| Saliency [@simonyan2014saliency], SmoothGrad [@smilkov2017smoothgrad] | local | per sample and lead; SmoothGrad averages over electrode noise | a sensitivity, not a contribution |
-| Input × Gradient [@shrikumar2016ixg] | local | signed contribution (logit units), sums over a lead group | follows amplitude; no completeness |
-| Integrated Gradients [@sundararajan2017ig]: zero, low-pass (0.5 Hz), median NORM beat | local | adds up to the logit change; two baselines built from ECG signal | baseline-dependent; may not converge |
-| Occlusion [@zeiler2014occlusion], 200 ms × lead group | local | removes chunks through the eight independent leads | coarse; replacement-dependent |
-| Grad-CAM-1D [@selvaraju2017gradcam] | local | time profile of the last convolutional block | no lead resolution |
-| Grouped permutation importance | global | permutes whole lead groups; model-agnostic | limb group holds two leads |
-| Wave ablation | global | removes one ECGDeli wave per beat, as a cardiologist reads | delineation-dependent |
-| EBM on Uni-G features | transparent | additive terms on measured ECG features | features from an unaudited pipeline |
+| Technique | Why it fits a 12-lead ECG | What limits its reading |
+|------------------------------------------------|----------------------------------------------------|-----------------------------------|
+| Saliency [@simonyan2014saliency], SmoothGrad [@smilkov2017smoothgrad] | per sample and lead; SmoothGrad averages over electrode noise | a sensitivity, not a contribution |
+| Input × Gradient [@shrikumar2016ixg] | signed contribution (logit units), sums over a lead group | follows amplitude; no completeness |
+| Integrated Gradients [@sundararajan2017ig]: zero, low-pass (0.5 Hz), median NORM beat | adds up to the logit change; two baselines built from ECG signal | baseline-dependent; may not converge |
+| Occlusion [@zeiler2014occlusion], 200 ms × lead group | removes chunks through the eight independent leads | coarse; replacement-dependent |
+| Grad-CAM-1D [@selvaraju2017gradcam] | time profile of the last convolutional block | no lead resolution |
+| Grouped permutation importance (global) | permutes whole lead groups; model-agnostic | limb group holds two leads |
+| Wave ablation (global) | removes one ECGDeli wave per beat, as a cardiologist reads | delineation-dependent |
+| EBM on Uni-G features (transparent) | additive terms on measured ECG features | features from an unaudited pipeline |
 
-Table: Explanation techniques. \label{tab:methods}
+Table: Explanation techniques (local unless marked). \label{tab:methods}
 
 **Evaluation.** Each check has a pre-registered threshold and a patient-level bootstrap where it applies
 [@hedstrom2023quantus]. Randomisation [@adebayo2018sanity]: maps should change when weights are re-initialised from
@@ -102,8 +96,8 @@ measures plausibility, not faithfulness. A fixed rule turns the verdicts into on
 trustworthy (within this audit), use with caution, or not trustworthy. All thresholds were fixed a priori and none
 was calibrated on data. P2.1 passes below a median Spearman of 0.2 after the top two blocks and fails above 0.5 after
 all of them, and P7.1 asks for less than 0.1 logit and 0.005 AUROC at $\rho = 0$ and more than 0.5 logit at
-$\rho = 0.9$; neither cites an external reference. P4.1's bound of 0.5 is marked in the pre-registration as an
-engineering judgement.
+$\rho = 0.9$; neither cites an external reference or is marked as a judgement. P1.2, P2.3, P4.1, P4.2 and P5.2 are
+marked in the pre-registration as engineering judgements.
 
 **Salience vs reliance.** A one-sample 1.5 mV spike is added at the left-leg electrode 40 ms before each R peak in part
 of the training records, correlated with the CD label with strength $\rho \in \{0, 0.5, 0.9\}$ (R9, two seeds each).
@@ -118,10 +112,9 @@ occlusion are my own), MAPIE, fairlearn, interpret and scikit-learn; exact versi
 the code with Claude Code, a generative AI assistant, under versioned guards (hooks that keep fold 10 closed and the
 pre-registration frozen, and reviewer agents); the design, the analysis and the decisions are mine.
 
-**Deviations.** No threshold or mask was changed. Two decisions came after results were seen: an extra
-label-randomisation control (R4b), because R4 did not fit its shuffled labels, and pooling the fairness and noise
-results over seeds, when every per-seed result was already negative. The analyses marked exploratory never replace a
-pre-registered verdict. The full log is in docs/decisions.md.
+**Deviations.** No threshold or mask was changed; R4b (because R4 did not fit its shuffled labels) and the pooling
+over seeds of already negative fairness and noise results came after results were seen, and the exploratory analyses
+never replace a verdict (docs/decisions.md).
 
 # Results
 
@@ -136,33 +129,32 @@ early stopping halted training after 22–28 epochs, at the best val_a epoch 17�
 0.946 for NORM, 0.932 for MI, 0.934 for STTC, 0.919 for CD and 0.905 for HYP, and the macro F1 at val_a thresholds is
 0.740–0.747 (seeds 0–2). The EBM on Uni-G features reaches 0.931; paired on the same patients, the EBM minus the
 five-seed CNN mean is $+0.004$ (CI $-0.0004$ to $0.008$, exploratory): a comparable observed macro AUROC;
-equivalence was not tested. Its terms are examined under Actions. The shuffled-label controls are at chance (R4 0.536, R4b 0.498).
+equivalence was not tested. Its terms are examined under Actions. An LR on age and sex reaches 0.687 and the
+prevalence baseline 0.500. The shuffled-label controls are at chance (R4 0.536, R4b 0.498).
 
 | Model | Train (seed range) | val_a | Fold 10 | Fold 10, seed range | Fold 10, patient 95 % CI (seed 0) |
-|------------------------------------|----------------------|--------|---------|---------------------|------------------------|
+|---------------------------------|-------------------|-------|--------|--------------|----------------------|
 | R1 resnet1d_wang, seeds 0–4 (mean) | 0.961 (0.956–0.971) | 0.936 | 0.927 | 0.927–0.928 | 0.919–0.935 |
 | R3 xresnet1d50, seeds 0–2 (mean) | | | 0.929 | 0.928–0.931 | 0.922–0.936 |
 | EBM on Uni-G features | | | 0.931 | one fit | 0.924–0.938 |
 | Elastic-net LR on Uni-G features | | | 0.913 | one fit | 0.904–0.921 |
-| LR on age and sex / prevalence | | | 0.687 / 0.500 | one fit | |
 
 Table: Macro AUROC. \label{tab:t1}
 
 ## The trust scorecard
 
-No configuration meets all the pre-registered criteria, so none is labelled "trustworthy" or "use with caution"
-(\cref{tab:t2}). The basis differs. IG and occlusion fail weight randomisation (P2.1). Saliency and SmoothGrad are
-faithful and stable, but both randomisation checks came out inconclusive, and the artefact control that could have
-lifted them could not be evaluated: their reliability is not established rather than shown to be absent, which is
-partly a limit of the methods and partly of the protocol. "Use with caution" needs a pass on P2.1 or P2.2 together
-with at least partial faithfulness; Grad-CAM-1D is the only method that passes P2.2, against R4 only, and it is not
-faithful under any replacement strategy. Every method is "robust" by P4.1.
+No configuration meets all the pre-registered criteria, so none is "trustworthy" (\cref{tab:t2}), and none reaches
+"use with caution", which needs a pass on P2.1 or P2.2 with at least partial faithfulness. IG and occlusion fail
+weight randomisation (P2.1). Saliency and SmoothGrad are faithful and stable, but both randomisation checks came out
+inconclusive, so their reliability is not established rather than shown to be absent, partly a limit of the methods
+and partly of the protocol; the artefact control could not have changed their label. Grad-CAM-1D is the only method
+that passes P2.2, against R4 only, and it is not faithful under any replacement strategy. Every method is "robust" by P4.1.
 
 | Method | P2.1 | P2.2 | P3.3 | P3.6 | P5.2 | Label | Basis |
-|--------------------|----------|----------|--------------|------|------------|-----------------|------------------------------------------------|
-| Saliency | inconcl. | inconcl. | faithful | n/a | stable | not trustworthy | randomisation inconclusive; P7 not evaluable |
-| SmoothGrad | inconcl. | inconcl. | faithful | n/a | stable | not trustworthy | randomisation inconclusive; P7 not evaluable |
-| Input × Gradient | inconcl. | inconcl. | partially | n/a | not stable | not trustworthy | randomisation inconclusive |
+|---------------|--------|--------|------------|-----|----------|------------------|----------------------------------|
+| Saliency | inconcl. | inconcl. | faithful | n/a | stable | not trustworthy | randomisation inconcl. (no P2 pass) |
+| SmoothGrad | inconcl. | inconcl. | faithful | n/a | stable | not trustworthy | randomisation inconcl. (no P2 pass) |
+| Input × Gradient | inconcl. | inconcl. | partially | n/a | not stable | not trustworthy | randomisation inconcl. (no P2 pass) |
 | IG-zero | fail | inconcl. | partially | pass | not stable | not trustworthy | fails P2.1 |
 | IG-low-pass | fail | fail | partially | pass | stable | not trustworthy | fails P2.1 and P2.2 |
 | IG-NORM-beat | fail | inconcl. | partially | pass | not stable | not trustworthy | fails P2.1 |
@@ -171,8 +163,9 @@ faithful under any replacement strategy. Every method is "robust" by P4.1.
 
 Table: Trust scorecard on fold 10 (R1 s0). P2.1: maps change when the weights are re-initialised from the top down;
 P2.2: maps of R1 and of a model trained on shuffled labels differ; P3.3: deletion and insertion beat random orderings
-under all (faithful), some (partially) or none of the informative replacement strategies; P3.6: IG completeness on R1
-s0; P5.2: median Spearman between seeds of at least 0.7. P4.1 is "robust" and P7.2 "inconclusive" for every method.
+(relative gain of at least 0.15, CI excluding 0) under all (faithful), at least half (partially) or none of the
+informative replacement strategies; P3.6: IG completeness on R1 s0; P5.2: median pairwise Spearman over R1 seeds 0–4
+at lead-group × wave level of at least 0.7. P4.1 is "robust" and P7.2 "inconclusive" for every method.
 \label{tab:t2}
 
 ## Sanity checks
@@ -240,8 +233,8 @@ its best, with a single-point cause: the spike lifts the CD logit of the $\rho =
 IG-low-pass puts its largest limb-group values on the spike samples. The second case, picked by another fixed rule
 (not shown), is the MI record the model misses nearest its threshold (MI probability 0.440 against 0.462; it calls the record
 NORM). IG-low-pass still puts 57 % of its relevance on the limb group and 75 % on the QRS, while occlusion spreads it
-over the limb group (29 %), V1 (19 %) and V5 (16 %): on a missed case the two methods do not agree even on where to
-look.
+over the limb group (29 %), V1 (19 %) and V5 (16 %) where IG concentrates it, and IG's QRS share is no higher than the
+edge control's: on a missed case the methods agree only at the coarsest level, the limb group.
 
 ![Local explanations. (a) Fold-10 probe record ecg_id 12870, picked by a fixed rule: the MI probe record with the highest MI probability of R1 s0 (0.9995) among those it predicts as MI. Rows: lead II and V2 with the waves shaded (P, PR, QRS in blue, ST,
 T); then the group-time maps of four methods for the MI logit, one row per lead group (limb, V1–V6). Signed maps:
@@ -264,15 +257,13 @@ EBM term contributions to the MI logit of the record of \cref{fig:local}a (× ma
 \label{fig:global}](fig4_global.pdf){width=100%}
 
 **Explanations by sex (exploratory).** On the 250 probe records (122 from women, 128 from men), compared within
-each probe class, IG-low-pass puts more of its relevance on the ST segment for women (share 0.113 against 0.092;
-difference 0.021, CI 0.011 to 0.033, $p < 0.002$, significant after Holm correction across waves) and less on V4
-(0.092 against 0.104, also significant); the share of the limb group barely differs (0.016, CI $-0.003$ to 0.038).
-Within single classes, with 17 to 33 records per sex, no difference survives the correction: n is too small to say
-more per class. The input control (the absolute signal per group; for the limb group, lead II) shifts the same way
-for women (ST share 0.100 against 0.089; difference 0.011, CI 0.005 to 0.017, significant after correction), about
-half of IG's shift; this check was added after the IG result was seen. At least part of the ST shift is therefore in
-the signal; whether the rest reflects the model was not tested, and a difference in maps would not show different
-evidence in any case.
+each probe class, IG-low-pass puts more relevance on the ST segment for women (share 0.113 against 0.092; difference
+0.021, CI 0.011 to 0.033, $p < 0.002$, significant after Holm correction) and less on V4 (0.092 against 0.104, also
+significant), while the limb share barely differs (0.016, CI $-0.003$ to 0.038). Within single classes (17 to 33
+records per sex) no difference survives the correction. The input control (absolute signal per group; lead II for the
+limb group), added after the IG result was seen, shifts the same way (ST share 0.100 against 0.089; difference 0.011,
+CI 0.005 to 0.017, significant), about half of IG's shift. At least part of the ST shift is therefore in the signal;
+whether the rest reflects the model was not tested, and a difference in maps would not show different evidence anyway.
 
 # Actions and Insights
 
@@ -281,7 +272,9 @@ construction. A model on the eight independent leads loses $-0.005$ macro AUROC 
 outside the pre-registered equivalence margin (P8.2 fails). The IG ranking of independent leads (II, I, V2, V1, V3, V5,
 V4, V6, fixed on development data) recovers the clinical sets {I, II} and {I, II, V2}. Retrained on three leads, that
 set beats random three-lead subsets ($+0.020$, CI $0.013$ to $0.028$), the only size of four where P8.1 holds, and
-both random draws there lacked a limb lead. Without retraining, XAI-ranked subsets beat random ones at k = 2, 3 and 6.
+both random draws there lacked a limb lead. Without retraining, XAI-ranked subsets beat random ones at k = 2, 3 and 6,
+and {I, II, V2} ranks second of all 56 three-lead subsets, behind {II, V2, V5} (exploratory; median AUROC 0.78 with
+both limb leads, 0.71 with one or none).
 For spurious correlations, the planted spike is the test case: at $\rho = 0.9$ the model learns it and every map
 marks it. At $\rho = 0$, where the model reacts only weakly (0.13–0.15 logits against 5.7–7.8), IG, Input × Gradient,
 occlusion and Grad-CAM-1D already over-mark it 1.3–4.2 times, so a highlighted artefact alone does not show how much
@@ -293,31 +286,32 @@ with V1 being where bundle-branch QRS morphology is read and with V5 in the volt
 limb group leads partly because it holds two independent leads, and for HYP the top unit changed between development
 and fold 10. The local cases (\cref{fig:local}) show the limit of the maps: they agree at best on where to look, not on why.
 The EBM, read directly from its terms (\cref{fig:global}c–d; exploratory), points to the same places in clinical
-units. Its largest terms are the R′ amplitude in V1 for CD, the Q-wave duration in aVF and the R amplitude in V2 for
-MI, the R amplitude in V5 for HYP and T-wave amplitudes in V4–V6 for STTC. Its CD term rises to +2.6 once the R′ wave
-in V1 reaches 0.17 mV, and its MI term to about +1.3 once the Q wave in aVF lasts 36 ms, consistent with an R′ in V1
-as the mark of a right bundle branch pattern and with the duration used for pathological Q waves. For the record of
-\cref{fig:local}a, where the CNN's maps could only point at the limb group, the EBM names the evidence: a 58 ms Q
-wave in aVF and Q waves in III and aVF, an inferior pattern. The CNN's importances say where; the EBM says what, on
-features from a pipeline this audit did not check.
-Part of the ST shift for women is already in the signal. For a cardiologist, the advice is to use the global profile
-as a list of the lead groups and waves whose removal hurts the model most; to read the limb leads on the
-ECG itself, since the limb row of a map pools six leads that carry two independent signals and cannot say which one
-mattered; and not to read a difference between women's and men's maps as evidence that the model uses different
-features without a control such as the input map.
+units. Its largest terms (mean absolute term scores on the training data) are the R′ amplitude in V1 for CD, the
+Q-wave duration in aVF and the R amplitude in V2 for MI, T-wave amplitudes in V4–V6 for STTC, and age, then the R
+amplitude in V5, for HYP; age and sex are also among the top five for MI. The CD term jumps from about +0.3 to +2.2
+between 0.12 and 0.14 mV of R′ in V1, and the MI term steps from about $-0.1$ to +1.2 between 22 and 30 ms of Q-wave
+duration in aVF, the 30 ms used to call a Q wave pathological; the pre-specified CD term, QRS duration, adds at most
++0.28. For the record of \cref{fig:local}a the EBM, a different model, scores MI mainly from a 58 ms Q wave in aVF and
+Q waves in III and aVF, an inferior pattern. That explains the EBM's decision, not the CNN's, and rests on features
+from a pipeline this audit did not check.
+Part of the ST shift for women is already in the signal. A cardiologist should read the global profile as the lead groups and waves whose
+removal hurts the model most, read the limb leads on the ECG itself (the limb row pools six leads with two
+independent signals), and not take a difference between women's and men's maps as different features without a
+control such as the input map.
 
 **Deployment.** The EBM reaches a comparable observed macro AUROC (equivalence not tested) and explains itself in
 measured ECG features [@rudin2019stop]. Temperature scaling, one temperature per class fitted on val_a, lowers the
-expected calibration error (15 equal-width bins, mean over classes) from 0.028 to 0.023 (P8.6 holds); the Brier score
+expected calibration error (15 equal-width bins, mean over classes) from 0.028 to 0.023 (P8.6 holds: 4 of 5 classes, the pre-registered minimum); the Brier score
 after scaling is 0.081 (the value before was not stored). Conformal risk control [@angelopoulos2024crc], calibrated
 on val_b for a recall of 0.9, reaches 0.909 (P8.5 holds) with 1.83 labels per record for women and men alike. It
-guarantees the expected recall marginally, over records exchangeable with the calibration set; it promises nothing
+guarantees the expected recall marginally, in expectation over the calibration draw and over records exchangeable
+with it; it promises nothing
 for a given sex or a given record.
 
 **Fairness and robustness.** The model separates classes less well for women than for men (macro AUROC 0.917 against
 0.936 for R1 s0); the TPR gap, the largest absolute female − male difference in true-positive rate over the five classes, is
-0.06–0.10 over seeds. Reweighting by sex and age (R6) widened the gap in all three seeds (pooled relative reduction
-$-45$ %, CI $-93$ % to $+12$ %; P8.3 fails). A
+0.06–0.10 over seeds. Reweighting by sex and age (R6) widened the gap in all three seeds (mean relative reduction over
+three seeds $-45$ %, CI $-93$ % to $+12$ %; P8.3 fails). A
 ThresholdOptimizer with equal true-positive rates, fitted on val_a where there was no AUROC gap, halved the gap for
 one seed and widened it for two; thresholds per group fitted on about 500 records per sex should not be deployed
 without validation on independent data. The conformal guarantee is marginal (exploratory): the same set size buys a
@@ -325,24 +319,28 @@ recall of 0.893 (CI 0.872 to 0.910) for women and 0.924 (0.908 to 0.938) for men
 $-0.054$ to $-0.007$). Noise augmentation (R7) did not
 change AUROC on records annotated as noisy (pooled $+0.000$, CI $-0.004$ to $0.005$; P8.4 fails).
 
-| Intervention | Metric | Before | After (95 % CI) | Verdict |
-|----------------------------------|----------------------|--------------|----------------------------------------|------------------------|
-| 8 independent leads instead of 12 | macro AUROC | 0.927 | 0.922 ($-0.005$; $-0.009$ to $-0.002$) | P8.2 fails |
-| XAI three-lead set vs random three | macro AUROC | 0.896–0.897 | 0.917 ($+0.020$; 0.013 to 0.028) | P8.1 holds at k = 3 only |
-| Sex × age reweighting (R6) | TPR gap F − M | 0.083 (s0) | 0.104 (s0); pooled $-45$ % | P8.3 fails |
-| ThresholdOptimizer | TPR gap F − M | 0.083 (s0) | 0.095 (s0); 1 of 3 seeds halves it | P8.3 fails |
-| Noise augmentation (R7) | AUROC, noisy records | 0.921 (s0) | 0.923 (s0); pooled $+0.000$ | P8.4 fails |
-| Temperature scaling | ECE | 0.028 | 0.023 | P8.6 holds |
-| Conformal risk control | recall | target 0.9 | 0.909; women 0.893 (0.872 to 0.910) | P8.5 holds overall |
-
-Table: Actions on fold 10. \label{tab:actions}
+\begin{table}[!htbp]
+\centering\small\setlength{\tabcolsep}{3pt}
+\caption{Actions on fold 10.}\label{tab:actions}
+\begin{tabular}{lllll}
+\toprule
+Intervention & Metric & Before & After (95 \% CI) & Verdict \\ \midrule
+8 independent leads (vs 12) & macro AUROC & 0.927 & 0.922 ($-0.005$; $-0.009$ to $-0.002$) & P8.2 fails \\
+XAI three leads vs random three & macro AUROC & 0.896–0.897 & 0.917 ($+0.020$; 0.013 to 0.028) & P8.1 holds at k = 3 only \\
+Sex × age reweighting (R6) & TPR gap |F $-$ M| & 0.083 (s0) & 0.104 (s0); seed mean $-45$ \% & P8.3 fails \\
+ThresholdOptimizer & TPR gap |F $-$ M| & 0.083 (s0) & 0.095 (s0); 1 of 3 seeds halves it & P8.3 fails \\
+Noise augmentation (R7) & noisy AUROC & 0.921 (s0) & 0.923 (s0); pooled $+0.000$ & P8.4 fails \\
+Temperature scaling & ECE & 0.028 & 0.023 & P8.6 holds \\
+Conformal risk control & recall & target 0.9 & 0.909; women 0.893 (0.872 to 0.910) & P8.5 holds overall \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 # Discussion
 
 **The thesis, with its qualifiers.** With this pre-registered battery and these sample sizes, no explanation
 configuration meets all the criteria for a cardiologist to trust it as it is. For IG and occlusion that is a failed
-test; for Saliency and SmoothGrad it reflects inconclusive randomisation checks and an artefact control that could
-not be evaluated, not a demonstrated failure. Part of this is a limit of the methods and part a limit of the
+test; for Saliency and SmoothGrad it reflects inconclusive randomisation checks, not a demonstrated failure. Part of this is a limit of the methods and part a limit of the
 protocol. It is not a verdict that the methods are useless: on fold 10 Saliency and SmoothGrad are faithful and stable, IG puts more
 relevance in the clinical masks than random maps do, and the IG lead ranking reproduces the clinical lead sets.
 
@@ -368,7 +366,8 @@ Table: Claims that changed between development (probe_val / val_a) and fold 10. 
 
 **The controls needed controlling.** R4 did not fit its shuffled labels and R4b changed four verdicts (Sanity
 checks); the $\rho = 0$ artefact model reacts to the spike without any change in AUROC (Salience vs reliance). With
-0.2 logit instead of 0.1 (exploratory; the pre-registered verdict stands), the artefact control would be valid in both
+0.2 logit instead of 0.1 (exploratory, a bound chosen after these reactions were seen; the pre-registered verdict
+stands), the artefact control would be valid in both
 seeds, and P7.2 would flag all three IG variants, Input × Gradient, occlusion and Grad-CAM-1D, with Saliency and
 SmoothGrad inconclusive because the seeds disagree. Bounds calibrated on a null model, for P7.1 as for P4.1, would
 have settled this in advance.
@@ -380,9 +379,8 @@ faithful. A reader who already suspects a diagnosis may find it in a map that hi
 is a risk this audit could not measure without a user study. And a stable map is not a faithful one: Saliency is the most stable
 method across seeds and still keeps a rank correlation of 0.27 with a fully random network.
 
-**Reproducibility and limitations.** A few Saliency and Input × Gradient maps missed the CPU–GPU tolerance on
-development data, without changing any metric or flag. PTB-XL comes from one archive (PTB, Berlin, 1989–1996),
-recorded at several sites on a few Schiller device models, so nothing here says how the model or its maps behave
+**Reproducibility and limitations.** A few maps missed the CPU–GPU tolerance without changing any verdict. PTB-XL comes from one archive (PTB, Berlin), recorded at
+several sites on a few Schiller device models, so nothing here says how the model or its maps behave
 elsewhere. P3.2 validates a replacement strategy with the same methods it then judges, which is circular. Grad-CAM-1D
 has no lead resolution, which puts it at a disadvantage under deletion by lead-group × time chunks. The battery and
 the global importances ran on R1 seed 0, the latter without patient CIs; stability across seeds is measured (P5.2),
