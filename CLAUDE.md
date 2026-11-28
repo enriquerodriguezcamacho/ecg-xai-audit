@@ -81,8 +81,8 @@ Figures/tables: docs/FIGURES.md. Decisions: docs/decisions.md. Handoff between s
 - 50 Hz mains noise sits exactly at Nyquist for 100 Hz data: do not simulate it.
 - captum `LayerGradCam` returns (N, 1, T'); upsample with `LayerAttribution.interpolate` to T.
 - zennit `SequentialMergeBatchNorm` needs each Conv1d immediately followed by its BatchNorm1d in module order.
-- The bash hook blocks any command mentioning `final_eval.py` (including pytest paths) until the human unlocks M14:
-  name test files `test_frozen_eval_logic.py`, never `test_final_eval.py`.
+- The bash hook blocks running `final_eval.py` (python / uv run / `make final-eval`) until the human unlocks M14, and
+  any command that creates, moves or removes the unlock flag; reading, grepping or mentioning them passes.
 - The bash hook blocks `rm -r...` on paths containing `data`; use a fresh temp directory instead of deleting.
 - Compute is CPU only (WSL2 laptop, D-007/D-008): main model resnet1d_wang (R1, 5 seeds), second architecture
   xresnet1d50 (R3, 3 seeds); early stopping on every run except R4; level 2 (R8, R10) is optional.

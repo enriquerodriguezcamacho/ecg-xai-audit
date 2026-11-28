@@ -17,6 +17,7 @@ import hashlib
 import json
 import os
 import time
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -71,6 +72,14 @@ CORE_CHECKS = (
 CORE_STRATEGIES = ("zero", "mean", "interp", "infill")  # PREREGISTRATION P3.1; infill added by D-039
 CONTROLS = set(METHOD_SETS["controls"])
 SEED = 0
+
+
+def nanmean_quiet(a: np.ndarray) -> np.ndarray:
+    """Mean over axis 0 ignoring NaN; a column that is all NaN (a sample whose random-floor curves are all undefined)
+    gives NaN without numpy's "Mean of empty slice" RuntimeWarning. Same values as ``np.nanmean(a, axis=0)``."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        return np.nanmean(a, axis=0)
 
 
 class Battery:
@@ -280,7 +289,7 @@ def run_checks(b: Battery, only: set[str], args) -> tuple[dict[str, pd.DataFrame
                         donors=_donors(donors, idx, s, x),
                     )
                     return pd.DataFrame(
-                        {"sample": idx, "auc_rand": np.nanmean(np.stack([curve_auc(c) for c in fl]), axis=0)}
+                        {"sample": idx, "auc_rand": nanmean_quiet(np.stack([curve_auc(c) for c in fl]))}
                     )
 
                 floor = ck.get(f"{mode}/_floor/{s}/{_bkey(idx)}", floor_block)
