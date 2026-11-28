@@ -29,7 +29,7 @@ are not installed, so the scan used their main rules as regular expressions.
 | `/home/enriquerodriguezcamacho` | none |
 | The laptop's Windows user folder (`/mnt/c/Users/<user>`, `C:\Users\<user>`) | 18 lines; in the current tree in docs/dev/PROGRESS.md, docs/dev/DGX_QUEUE.md, docs/dev/DGX_RUNBOOK.md, docs/dev/M14_DGX_RUNBOOK.md and the default OUT of scripts/dgx/make_bundles.sh |
 | `hpc.comillas.edu` | none |
-| `202213390@alu.comillas.edu` | not in any file, but it is the author and committer e-mail of 147 of the 148 commits (the other one uses the GitHub noreply address) |
+| `<student e-mail>` | not in any file, but it is the author and committer e-mail of 147 of the 148 commits (the other one uses the GitHub noreply address) |
 | Institution / machine | "ICAI DGX", H200 MIG slice, driver and CUDA versions in docs/dev/DGX_STATUS.md, DGX_RUNBOOK.md, docs/dev/PROGRESS.md and decisions.md (D-035); `<DGX_HOME>/XAI/...` and `<DGX_HOME>/ondemand/xfer` paths in the DGX scripts and runbooks |
 
 Options for the student e-mail in commit metadata (decision for the human; nothing done):
