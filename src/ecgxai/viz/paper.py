@@ -306,7 +306,7 @@ def fig_sanity(battery: Path = M14 / "probe_test", post: Path | None = None, out
         ax.set_xlabel(xl)
     axes[1].set_xlim(-0.6, 1.0)
     axes[2].set_xlim(0, 1.0)
-    panel(axes[0], "a", x=-0.2, y=1.0)
+    panel(axes[0], "a", x=-0.05, y=1.08)
     panel(axes[1], "b", x=-0.05, y=1.0)
     panel(axes[2], "c", x=-0.05, y=1.0)
     fig.tight_layout(w_pad=0.6)
@@ -446,8 +446,8 @@ def fig_global(out: Path = OUT) -> list[Path]:
     wa = pd.read_csv(RES / "final" / "wave_ablation.csv")
     wa = wa[wa["strategy"] == "interp"].pivot(index="wave", columns="class", values="delta_auroc")
     wa = wa.reindex(index=[w for w in WAVES if w in wa.index], columns=classes)
-    fig = plt.figure(figsize=(TEXTWIDTH, 3.15))
-    outer = fig.add_gridspec(2, 1, height_ratios=[1.7, 1.1], hspace=0.62)
+    fig = plt.figure(figsize=(TEXTWIDTH, 3.35))
+    outer = fig.add_gridspec(2, 1, height_ratios=[1.7, 1.3], hspace=0.62)
     top = outer[0].subgridspec(1, 2, wspace=0.18)
     axes = [fig.add_subplot(top[0, 0]), fig.add_subplot(top[0, 1])]
     vmax = float(np.nanmax([pfi.to_numpy().max(), wa.to_numpy().max()]))
@@ -475,8 +475,13 @@ def fig_global(out: Path = OUT) -> list[Path]:
     loc = pd.read_csv(RES / "posthoc" / "ebm_local.csv")
     loc = loc[loc["class"] == "MI"].head(6).iloc[::-1]
     e = fig.add_subplot(bottom[0, 1])
-    e.barh(range(len(loc)), loc["contribution"], color=ACCENT, height=0.6)
-    e.set_yticks(range(len(loc)), [t.replace("_", " ").replace(" & ", " ×\n") for t in loc["term"]], fontsize=6.5)
+    e.barh(range(len(loc)), loc["contribution"], color=ACCENT, height=0.5)
+    e.set_yticks(
+        range(len(loc)),
+        [t.replace("_", " ").replace(" & ", " ×\n") for t in loc["term"]],
+        fontsize=6.5,
+        linespacing=0.95,
+    )
     e.set_xlabel("contribution to MI logit")
     e.axvline(0, color=GREYS[2], lw=0.6)
     panel(e, "d", x=-0.42, y=1.04)
