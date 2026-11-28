@@ -1,10 +1,10 @@
-"""The proposed narrower bash guard (docs/proposals/guard_bash_narrow.py, not active yet) on example commands."""
+"""The bash guard (.claude/hooks/guard_bash.py, active since 2026-11-28) on example commands."""
 
 import importlib.util
 
 from ecgxai.data import REPO_ROOT
 
-_spec = importlib.util.spec_from_file_location("guard", REPO_ROOT / "docs" / "proposals" / "guard_bash_narrow.py")
+_spec = importlib.util.spec_from_file_location("guard", REPO_ROOT / ".claude" / "hooks" / "guard_bash.py")
 G = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(G)
 SCRIPT = "scripts/" + "final" + "_eval.py"
